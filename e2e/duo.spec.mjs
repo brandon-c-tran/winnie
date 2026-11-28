@@ -12,7 +12,10 @@ const box = (page, selector) =>
     return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
   });
 
-// Visible controls, text and pictures that sit across the middle of the screen.
+// Visible controls, text and pictures that sit across the middle of the screen. Each box is
+// cut down to what its clipping ancestors let through: the map draws its canvas wider than
+// the map and clips it, and only the part a person can see counts. A left page that clips
+// must not hide overflow either, so pages that scroll sideways are reported as well.
 const acrossFold = (page) =>
   page.evaluate(() => {
     const fold = document.documentElement.clientWidth / 2;
@@ -21,11 +24,26 @@ const acrossFold = (page) =>
       "#experience :is(button, a, input, select, canvas, img, svg, h1, h2, h3, p, li, summary, label), #tabbar, #toast:not([hidden])",
     )) {
       const r = el.getBoundingClientRect();
-      if (r.width && r.height && r.left < fold - 1 && r.right > fold + 1)
+      if (!r.width || !r.height) continue;
+      let { left, right } = r;
+      if (getComputedStyle(el).position !== "fixed")
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const style = getComputedStyle(a);
+          if (style.overflowX !== "visible") {
+            const box = a.getBoundingClientRect();
+            left = Math.max(left, box.left);
+            right = Math.min(right, box.right);
+          }
+          if (style.position === "fixed") break;
+        }
+      if (left < fold - 1 && right > fold + 1)
         found.push(
-          `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${[...el.classList].join(".")} [${Math.round(r.left)}..${Math.round(r.right)}]`,
+          `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${[...el.classList].join(".")} [${Math.round(left)}..${Math.round(right)}]`,
         );
     }
+    for (const el of document.querySelectorAll(".page-a"))
+      if (el.scrollWidth > el.clientWidth + 1)
+        found.push(`${el.className} scrolls sideways by ${el.scrollWidth - el.clientWidth}`);
     return {
       sideways:
         document.documentElement.scrollWidth -
@@ -100,6 +118,12 @@ test.describe("iPhone Duo open as a book", () => {
       ['[data-insights-view="compare"]', "Insights compare"],
     ]) {
       await page.locator(open).click();
+      // Check Places with its map drawn, not in the moment before the atlas loads.
+      if (label === "Places")
+        await expect(page.locator("#travel-map")).toHaveAttribute(
+          "data-ready",
+          "true",
+        );
       expect(await acrossFold(page), label).toEqual(clear);
     }
   });
@@ -143,8 +167,13 @@ test.describe("iPhone Duo open and upright", () => {
     expect(bar.left).toBe(0);
     expect(bar.right).toBeCloseTo(UPRIGHT.width, 0);
     expect(bar.bottom).toBeCloseTo(UPRIGHT.height, 0);
-    const room = await box(page, "#room");
-    expect(room.right - room.left).toBeGreaterThan(UPRIGHT.width - 8);
+    // The room is first sized while Today is hidden; wait for its deferred resize.
+    await expect
+      .poll(async () => {
+        const room = await box(page, "#room");
+        return room.right - room.left;
+      })
+      .toBeGreaterThan(UPRIGHT.width - 8);
     await expect(page.locator("#timeline-index")).toBeHidden();
     for (const tab of ["#plans-tab", "#story-tab", "#insights-tab", "#today-tab"]) {
       await page.locator(tab).click();
