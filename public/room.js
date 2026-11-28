@@ -404,6 +404,12 @@ export function createRoom(canvas, opts = {}) {
       cssW = canvas.parentElement.clientWidth || 390;
     k = Math.max(1, Math.round((cssW * dpr) / 220));
     if (k > 1 && (cssW * dpr) / k < 180) k--;
+    // A layout with height to spare (the open iPhone Duo) sets --room-art-min to ask for
+    // the largest art pixel that still leaves the room at least that many art pixels wide.
+    const artMin = parseFloat(
+      getComputedStyle(canvas.parentElement).getPropertyValue("--room-art-min"),
+    );
+    if (artMin > 0) k = Math.max(k, Math.floor((cssW * dpr) / artMin));
     W = Math.floor((cssW * dpr) / k);
     for (const c of [scene, out, relit, mask, roomCache, skyLayer, beamLayer]) {
       c.width = W;

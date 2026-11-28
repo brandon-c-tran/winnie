@@ -1,0 +1,208 @@
+import { test, expect } from "@playwright/test";
+import { code, join } from "./helpers.mjs";
+
+// iPhone Duo. Folded it is a phone, which every other spec covers. Open like a book
+// Safari reports about 951x669; open and turned upright, about 669x951.
+const BOOK = { width: 951, height: 669 };
+const UPRIGHT = { width: 669, height: 951 };
+
+const box = (page, selector) =>
+  page.locator(selector).first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  });
+
+// Visible controls, text and pictures that sit across the middle of the screen. Each box is
+// cut down to what its clipping ancestors let through: the map draws its canvas wider than
+// the map and clips it, and only the part a person can see counts. A left page that clips
+// must not hide overflow either, so pages that scroll sideways are reported as well.
+const acrossFold = (page) =>
+  page.evaluate(() => {
+    const fold = document.documentElement.clientWidth / 2;
+    const found = [];
+    for (const el of document.querySelectorAll(
+      "#experience :is(button, a, input, select, canvas, img, svg, h1, h2, h3, p, li, summary, label), #tabbar, #toast:not([hidden])",
+    )) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      let { left, right } = r;
+      if (getComputedStyle(el).position !== "fixed")
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const style = getComputedStyle(a);
+          if (style.overflowX !== "visible") {
+            const box = a.getBoundingClientRect();
+            left = Math.max(left, box.left);
+            right = Math.min(right, box.right);
+          }
+          if (style.position === "fixed") break;
+        }
+      if (left < fold - 1 && right > fold + 1)
+        found.push(
+          `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${[...el.classList].join(".")} [${Math.round(left)}..${Math.round(right)}]`,
+        );
+    }
+    for (const el of document.querySelectorAll(".page-a"))
+      if (el.scrollWidth > el.clientWidth + 1)
+        found.push(`${el.className} scrolls sideways by ${el.scrollWidth - el.clientWidth}`);
+    return {
+      sideways:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      found: found.slice(0, 8),
+    };
+  });
+
+test.describe("iPhone Duo open as a book", () => {
+  test.use({ viewport: BOOK });
+
+  test("Today keeps the room and log buttons on the left page while the day scrolls on the right", async ({
+    page,
+  }, info) => {
+    await join(page, code(info, "-large"));
+    const fold = BOOK.width / 2;
+    const rail = await box(page, "#tabbar");
+    expect(rail.left).toBe(0);
+    expect(rail.right).toBeLessThan(90);
+    expect(rail.bottom - rail.top).toBeCloseTo(BOOK.height, 0);
+    expect((await box(page, ".today-console")).right).toBeCloseTo(fold, 0);
+    expect((await box(page, ".today-record")).left).toBeCloseTo(fold, 0);
+    const tiles = await box(page, "#care-actions");
+    expect(tiles.bottom).toBeLessThan(BOOK.height);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+    expect((await box(page, "#care-actions")).top).toBeCloseTo(tiles.top, 0);
+    expect((await box(page, "#room")).top).toBeGreaterThanOrEqual(0);
+  });
+
+  test("a sheet opens on the page beside the one that was touched", async ({
+    page,
+  }, info) => {
+    await join(page, code(info));
+    const fold = BOOK.width / 2;
+    await page.locator('#log-row [data-log="meal"]').click();
+    await expect(page.locator("#dialog")).toHaveAttribute("open", "");
+    await expect(page.locator("#dialog")).toHaveAttribute("data-side", "right");
+    await expect
+      .poll(async () => (await box(page, "#dialog")).left)
+      .toBeGreaterThanOrEqual(fold - 1);
+    await page.locator("#dialog-close").click();
+    await expect(page.locator("#dialog")).not.toHaveAttribute("open", "");
+    await page.locator("#routine-care .routine-done").first().click();
+    await expect(page.locator("#dialog")).toHaveAttribute("open", "");
+    await expect(page.locator("#dialog")).toHaveAttribute("data-side", "left");
+    // The sheet slides in from the left, so wait for it to settle beside the rail.
+    const rail = (await box(page, "#tabbar")).right;
+    await expect
+      .poll(async () => (await box(page, "#dialog")).left)
+      .toBeGreaterThanOrEqual(rail - 1);
+    expect((await box(page, "#dialog")).right).toBeLessThanOrEqual(fold + 1);
+  });
+
+  test("no view puts anything across the fold or scrolls sideways", async ({
+    page,
+  }, info) => {
+    await join(page, code(info, "-large"));
+    const clear = { sideways: 0, found: [] };
+    expect(await acrossFold(page), "Today").toEqual(clear);
+    await page.locator('#care-actions [data-log="pee"]').click();
+    await expect(page.locator("#toast")).toBeVisible();
+    expect(await acrossFold(page), "toast after a log").toEqual(clear);
+    for (const [open, label] of [
+      ["#plans-tab", "Plans"],
+      ["#story-tab", "Timeline"],
+      ["#places-home", "Photos"],
+      ['[data-filter="places"]', "Places"],
+      ['[data-story="care"]', "Care log"],
+      ["#insights-tab", "Insights"],
+      ['[data-insights-view="lifetime"]', "Insights over time"],
+      ['[data-insights-view="compare"]', "Insights compare"],
+    ]) {
+      await page.locator(open).click();
+      // Check Places with its map drawn, not in the moment before the atlas loads.
+      if (label === "Places")
+        await expect(page.locator("#travel-map")).toHaveAttribute(
+          "data-ready",
+          "true",
+        );
+      expect(await acrossFold(page), label).toEqual(clear);
+    }
+  });
+
+  test("Story keeps search on the left page and lists the ages beside the timeline", async ({
+    page,
+  }, info) => {
+    await join(page, code(info));
+    const fold = BOOK.width / 2;
+    await page.locator("#story-tab").click();
+    await expect(page.locator("#life-jump")).toBeHidden();
+    await page
+      .locator("#timeline-index")
+      .getByRole("button", { name: "2 months old" })
+      .click();
+    await expect(page.locator("#life-day-2025-10-04")).toBeFocused();
+    await page.locator('[data-story="care"]').click();
+    await expect(page.locator("#timeline-index")).toBeHidden();
+    expect((await box(page, "#story-search")).right).toBeLessThan(fold);
+    expect((await box(page, "#story-items")).left).toBeGreaterThan(fold);
+    await page.locator("#story-search").fill("breakfast");
+    await expect(page.locator("#story-count")).toHaveText("1 entry");
+    await page.locator('[data-filter="places"]').click();
+    await expect(page.locator("#travel-map")).toBeVisible();
+    const map = await box(page, ".travel-map-block");
+    expect(map.right).toBeLessThan(fold);
+    expect(map.bottom).toBeLessThanOrEqual(BOOK.height);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    expect((await box(page, ".travel-map-block")).top).toBeCloseTo(map.top, 0);
+  });
+});
+
+test.describe("iPhone Duo open and upright", () => {
+  test.use({ viewport: UPRIGHT });
+
+  test("one column fills the screen with the tab bar along the bottom", async ({
+    page,
+  }, info) => {
+    await join(page, code(info));
+    const bar = await box(page, "#tabbar");
+    expect(bar.left).toBe(0);
+    expect(bar.right).toBeCloseTo(UPRIGHT.width, 0);
+    expect(bar.bottom).toBeCloseTo(UPRIGHT.height, 0);
+    // The room is first sized while Today is hidden; wait for its deferred resize.
+    await expect
+      .poll(async () => {
+        const room = await box(page, "#room");
+        return room.right - room.left;
+      })
+      .toBeGreaterThan(UPRIGHT.width - 8);
+    await expect(page.locator("#timeline-index")).toBeHidden();
+    for (const tab of ["#plans-tab", "#story-tab", "#insights-tab", "#today-tab"]) {
+      await page.locator(tab).click();
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+        tab,
+      ).toBe(0);
+    }
+    await page.locator('[data-act="more"]').click();
+    await expect(page.locator("#dialog")).toHaveAttribute("open", "");
+    const sheet = await box(page, "#dialog");
+    expect(sheet.left).toBe(0);
+    expect(sheet.right).toBeCloseTo(UPRIGHT.width, 0);
+  });
+});
+
+test("folded, the phone layout keeps the bottom tab bar and the age menu", async ({
+  page,
+}, info) => {
+  await join(page, code(info));
+  const width = page.viewportSize().width;
+  const bar = await box(page, "#tabbar");
+  expect(bar.right - bar.left).toBeCloseTo(width, 0);
+  expect(bar.top).toBeGreaterThan(400);
+  await page.locator("#story-tab").click();
+  await expect(page.locator("#life-jump")).toBeVisible();
+  await expect(page.locator("#timeline-index")).toBeHidden();
+});

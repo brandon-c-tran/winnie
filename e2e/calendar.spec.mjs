@@ -31,9 +31,12 @@ test("connect shared calendar, browse history, confirm once, refresh and disconn
   await expect(page.locator("#history-view")).toBeVisible();
   await page.locator('[data-calendar-period="past"]').click();
   await page.getByLabel("Visits", { exact: true }).selectOption("trainer");
-  const row = page.locator("#calendar-results .calendar-entry");
+  // The feed's November 2026 sessions join the past as the real date moves on, so follow
+  // the one fixed visit instead of counting every past session.
+  const row = page.locator("#calendar-results .calendar-entry", {
+    hasText: "Oct 28, 2025",
+  });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText("Oct 28, 2025");
   await row.getByRole("button", { name: "Log completed visit" }).click();
   await expect(row).toContainText("View care record");
   await page.getByRole("button", { name: "Refresh now", exact: true }).click();

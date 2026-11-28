@@ -4,8 +4,8 @@ import {
   recordDay,
   selectedPhotos,
   usable,
-} from "./lifetime.js?v=4.30";
-import { ageMonth } from "./story-album.js?v=4.30";
+} from "./lifetime.js?v=4.31";
+import { ageMonth } from "./story-album.js?v=4.31";
 
 // A memory has a capture day; its care entry retains its own occurrence time.
 export function lifeTimeline(events, today = recordDay({ time: Date.now() })) {

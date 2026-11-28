@@ -1,14 +1,14 @@
-import { loadCities, placeDay } from "./places.js?v=4.30";
+import { loadCities, placeDay } from "./places.js?v=4.31";
 import {
   travelAtlas,
   regionKey,
   regionName,
   travelDate,
   travelRange,
-} from "./travel.js?v=4.30";
-import { ageAt } from "./lifetime.js?v=4.30";
+} from "./travel.js?v=4.31";
+import { ageAt } from "./lifetime.js?v=4.31";
 import { icon } from "./icons.js?v=4.0";
-import { createTravelMap } from "./travel-map.js?v=4.30";
+import { createTravelMap } from "./travel-map.js?v=4.31";
 
 export function createPlacesView({ root, esc, entry, hydratePhotos }) {
   let events = [],
@@ -124,6 +124,12 @@ export function createPlacesView({ root, esc, entry, hydratePhotos }) {
     const interactive = !matchMedia("(pointer: coarse)").matches;
     return `<section class="travel-map-block" aria-label="Winnie's travel map"><div class="travel-map-tools"><button class="text-button" data-map-fit>Show all in view</button><button class="text-button" data-map-interact aria-pressed="${interactive}">${interactive ? "Done moving" : "Move map"}</button></div><div class="travel-map" id="travel-map" aria-label="Map of saved destinations"></div><p class="travel-map-status fine" data-map-status hidden></p></section><div id="travel-selection">${selection()}</div>`;
   }
+  // On an open iPhone Duo the map is pinned to the left page, so scrolling to it does
+  // nothing. Bring what it selected into view on the right page instead.
+  function mapPinned() {
+    const block = root.querySelector(".travel-map-block");
+    return !!block && getComputedStyle(block).position === "fixed";
+  }
   function mountMap() {
     const node = root.querySelector("#travel-map");
     if (!node) return;
@@ -143,6 +149,10 @@ export function createPlacesView({ root, esc, entry, hydratePhotos }) {
         }
         root.querySelector("#travel-selection").innerHTML = selection();
         hydratePhotos();
+        if (mapPinned())
+          root
+            .querySelector("#travel-selection")
+            .scrollIntoView({ block: "nearest" });
       },
     });
   }
@@ -295,7 +305,7 @@ export function createPlacesView({ root, esc, entry, hydratePhotos }) {
       frame = null;
       render();
       root
-        .querySelector(".travel-map-block")
+        .querySelector(mapPinned() ? "#travel-selection" : ".travel-map-block")
         ?.scrollIntoView({ block: "start" });
     } else if (b.hasAttribute("data-trip-close")) {
       outing = null;
