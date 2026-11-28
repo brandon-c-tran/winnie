@@ -8,6 +8,7 @@ Run `npm ci`, then `npm run dev` (or `npm run dev:large` for a log about the siz
 
 ## Project
 
+- iPhone Duo: folded it uses the phone layout; open it gets a navigation rail and two pages that meet at the fold (840px wide and up), or one wide column when upright (600px and up). The rules are the last section of `public/styles.css`, the page wrappers are `.page-a` / `.page-b` in `index.html`, and `DESIGN.md` describes each view. To preview, size a browser window to 951×669 or 669×951. `e2e/duo.spec.mjs` covers all three sizes.
 - `public/app.js`: startup only. `public/app/`: one module per job (format, state, services, ui, nav, today, logging, entries, forms, library, settings, photos, trainer, clicks).
 - Connected grooming: `public/app/logging.js` owns the Now / Yesterday / Pick date completion sheet used by Today, Plans and Earlier. It can link a due reminder to the saved care entry; undo allows that occurrence to be completed again. `public/care-plans.js` supplies reminder state and completion IDs.
 - Unfinished work: `public/app/ui.js` coordinates Resume and Discard for entry, grooming and photo-composer drafts. `public/draft-store.js` persists household-scoped drafts in device-local IndexedDB, encoding selected photo blobs as ArrayBuffers for WebKit. Drafts survive reopening when local storage succeeds and are never shared until submitted; storage failures show a warning.

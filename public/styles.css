@@ -1241,8 +1241,15 @@ main:focus {
 #care-upcoming,
 #history-library,
 #photos-library,
-#places-view {
+#places-view,
+.index-tools {
   padding: 0 var(--gut);
+}
+.plans-calendar-link {
+  margin-left: calc(var(--gut) - 2px);
+}
+.timeline-index {
+  display: none;
 }
 .care-plan-list {
   display: grid;
@@ -1916,7 +1923,7 @@ label {
 .plans-section {
   margin: 28px 0;
 }
-#plans-view > .plans-section {
+#plans-view > div > .plans-section {
   padding: 0 var(--gut);
 }
 .supply-row {
@@ -3844,3 +3851,300 @@ details {
 @media(min-width:700px) { .discovery-pair, .discovery-saved { max-width:660px; } }
 
 .evidence-row > p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; }
+
+/* ---------- iPhone Duo and other large screens ----------
+   Folded, the Duo is a phone and uses everything above.
+   Open and upright (about 669pt wide), one wide column fills the screen.
+   Open as a book (about 951pt wide), a navigation rail and two pages meet at
+   the fold, so nothing sits across the middle of the screen. Both layouts need
+   520px of height, which keeps ordinary phones turned sideways on the phone layout. */
+@media (min-width: 600px) and (min-height: 520px) {
+  .shell,
+  .tabbar {
+    max-width: 720px;
+  }
+  .toast {
+    max-width: 696px;
+  }
+  #dialog {
+    width: min(720px, 100%);
+  }
+}
+@media (min-width: 840px) and (min-height: 520px) {
+  :root {
+    --shell-w: min(100vw, 1040px);
+    --shell-x: calc((100vw - var(--shell-w)) / 2);
+    --rail-w: calc(68px + env(safe-area-inset-left, 0px));
+    --safe-r: env(safe-area-inset-right, 0px);
+    /* Height of the Story heading and navigation, where the pinned atlas starts. */
+    --index-head: calc(env(safe-area-inset-top, 0px) + 136px);
+  }
+  .shell {
+    max-width: 1040px;
+    padding-bottom: 0;
+  }
+  #experience {
+    padding-left: var(--rail-w);
+  }
+
+  /* The tab bar stands up as a rail under the left thumb. */
+  .tabbar {
+    top: 0;
+    left: var(--shell-x);
+    right: auto;
+    width: var(--rail-w);
+    max-width: none;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 4px
+      calc(8px + var(--bottom)) calc(4px + env(safe-area-inset-left, 0px));
+    border-right: 3px solid #0b0d24;
+    box-shadow: none;
+  }
+  .tabbar button {
+    min-height: 60px;
+    font-size: 12px;
+  }
+
+  /* Two pages. The left one ends at the centre of the screen, where the Duo folds. */
+  #today-view,
+  #plans-view,
+  #story-view {
+    display: grid;
+    grid-template-columns: calc(50% - var(--rail-w) / 2) minmax(0, 1fr);
+    align-items: start;
+  }
+  .page-a {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    min-width: 0;
+    overflow-y: auto;
+    border-right: 3px solid var(--edge);
+  }
+  .page-b,
+  #history-view,
+  #photos-view {
+    min-width: 0;
+    min-height: 100dvh;
+    padding-right: var(--safe-r);
+    padding-bottom: calc(28px + var(--bottom));
+  }
+
+  /* Today: the room and the log buttons hold still while the day scrolls beside them. */
+  .today-console {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(16px + var(--bottom));
+  }
+  .today-console > * {
+    flex: none;
+  }
+  .today-console .log-big {
+    margin-top: auto;
+  }
+  .room {
+    /* room.js draws the largest art pixel that keeps the room this many art pixels wide. */
+    --room-art-min: 184;
+  }
+  .today-record {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .plans-schedule,
+  #history-view,
+  #photos-view {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 22px);
+  }
+  .plans-schedule > .plans-section:first-child {
+    margin-top: 6px;
+  }
+
+  /* Story and Insights: heading, navigation, search and filters stay on the left page.
+     Gingham endpaper fills whatever the tools leave. */
+  .story-index {
+    display: flex;
+    flex-direction: column;
+  }
+  .story-index > * {
+    flex: none;
+  }
+  .story-index::after {
+    content: "";
+    flex: 1 0 40px;
+    margin-top: 18px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(92 122 214 / 0.1) 0 10px,
+        transparent 10px 20px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgb(92 122 214 / 0.1) 0 10px,
+        transparent 10px 20px
+      );
+  }
+
+  /* Timeline: the ages are a contents list on the left page. */
+  .timeline-index {
+    display: block;
+    padding-top: 18px;
+  }
+  .timeline-index h2 {
+    font: 600 14px var(--px);
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .timeline-index > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .timeline-index button {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    font: 600 15px var(--px);
+    text-align: left;
+  }
+  .life-browse label {
+    display: none;
+  }
+  .life-browse {
+    justify-content: flex-end;
+  }
+
+  /* Insights: one spread. Charts flow down the left page, then the right. */
+  #story-view.is-insights {
+    display: block;
+    columns: 2;
+    column-gap: calc(2 * var(--gut));
+    /* The spine, drawn as a background so it runs the full height of the page. */
+    background: linear-gradient(var(--edge), var(--edge))
+      calc(var(--shell-w) / 2 - var(--rail-w) - 3px) 0 / 3px 100% no-repeat;
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top, 0px) + 22px)
+      calc(max(var(--rail-w), var(--safe-r)) + var(--gut))
+      calc(28px + var(--bottom)) var(--gut);
+  }
+  .is-insights .story-index {
+    position: static;
+    display: block;
+    height: auto;
+    overflow: visible;
+    border-right: 0;
+  }
+  .is-insights .story-index::after {
+    content: none;
+  }
+  .is-insights .view-head {
+    padding: 0 0 6px;
+  }
+  .is-insights .view-seg,
+  .is-insights #history-library {
+    padding-inline: 0;
+  }
+  .is-insights #history-view {
+    min-height: 0;
+    padding: 0;
+  }
+  .is-insights .rhythm-answer,
+  .is-insights .rhythm-question,
+  .is-insights .insight-section,
+  .is-insights .comparison-controls,
+  .is-insights #compare-result,
+  .is-insights details {
+    break-inside: avoid;
+  }
+
+  /* Places: the atlas holds the left page while destinations scroll on the right. */
+  #places-view .travel-map-block {
+    position: fixed;
+    z-index: 1;
+    top: var(--index-head);
+    bottom: calc(16px + var(--bottom));
+    left: calc(var(--shell-x) + var(--rail-w) + var(--gut));
+    width: calc(var(--shell-w) / 2 - var(--rail-w) - 3px - 2 * var(--gut));
+    display: flex;
+    flex-direction: column;
+  }
+  #places-view .travel-map {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  #travel-selection {
+    scroll-margin-block: calc(env(safe-area-inset-top, 0px) + 20px) 20px;
+  }
+
+  /* Sheets open over the right page, so the left page stays in view. */
+  #dialog {
+    margin: 0 var(--shell-x) 0 auto;
+    width: calc(var(--shell-w) / 2);
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px)
+      calc(var(--gut) + var(--safe-r)) calc(24px + var(--bottom)) var(--gut);
+    box-shadow: -3px 0 0 0 var(--ink);
+  }
+  #dialog[open] {
+    animation-name: sheet-side-in;
+  }
+  #dialog.closing {
+    animation-name: sheet-side-out;
+  }
+  /* A sheet opened from the right page takes the left one. */
+  #dialog[data-side="left"] {
+    margin: 0 auto 0 calc(var(--shell-x) + var(--rail-w));
+    width: calc(var(--shell-w) / 2 - var(--rail-w));
+    padding-right: var(--gut);
+    box-shadow: 3px 0 0 0 var(--ink);
+  }
+  #dialog[data-side="left"][open] {
+    animation-name: sheet-left-in;
+  }
+  #dialog[data-side="left"].closing {
+    animation-name: sheet-left-out;
+  }
+  /* Half the screen stays in view beside a sheet, so it is dimmed less. */
+  #dialog::backdrop {
+    background: rgb(10 12 36 / 0.34);
+  }
+  .grab {
+    visibility: hidden;
+  }
+  .toast {
+    left: calc(var(--shell-x) + var(--shell-w) / 2 + 12px);
+    right: calc(var(--shell-x) + var(--safe-r) + 12px);
+    bottom: calc(14px + var(--bottom));
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+@keyframes sheet-side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-side-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-left-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sheet-left-out {
+  to {
+    transform: translateX(-100%);
+  }
+}

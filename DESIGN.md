@@ -309,13 +309,31 @@ Both are preloaded in `index.html` with `font-display: swap`, and `font-synthesi
 
 ## Layout
 
-A single phone column, `max-width: 560px`, centred. Above 640px the page behind the column shows a faint gingham backdrop and the column gets 3px ink rails left and right; nothing else changes at desktop width.
+On a phone, and on a folded iPhone Duo, the app is a single column, `max-width: 560px`, centred. Above 640px the page behind the column shows a faint gingham backdrop and the column gets 3px ink rails left and right. Two wider layouts exist for the open iPhone Duo; see "iPhone Duo and large screens" below.
 
 The side gutter is `gut` (16px), dropping to `gut-narrow` (12px) under 370px. Vertical rhythm on Today: 12px above the log rows, 14px between the two big tiles and 12px between the four chips, 18px above each card, 26px above the day log. Inside cards, 10px gaps; rows use a three-column grid of icon square, flexible text, trailing action.
 
 **Today's order, top to bottom:** the room's full-bleed HUD ledge (64 CSS px plus the top safe area), followed by its canvas (112 art px tall, about 224 CSS px on a phone) with a physical Room lights rocker beside the door; the status line; pending and active-care notices when present; the two big log tiles (Pee, Poop) in a 2-column grid; the optional post-poop controls; the four-chip row (Meal, Photo, Earlier, More); permanent Care rows; Also today when present; Up next; Notes; On this day when present; and the day log. The room wrapper includes both ledge and canvas height. The tab bar is fixed to the bottom and the shell pads `76px + safe-area` under it. Safe-area insets are respected at the top of the room and the bottom of the tab bar, toast and sheet.
 
 Grids elsewhere: 3-column type and food grids in sheets (14px gap), 2-column notes, 2-column photo grid (3 columns at 520px and up).
+
+### iPhone Duo and large screens
+
+The Duo is three screens. Folded it is a phone and uses the phone layout unchanged. The two open layouts are chosen by viewport size alone, because Safari reports nothing about the fold. Both need at least 520px of height, which keeps ordinary phones turned sideways on the phone layout. All of it lives in the last section of `public/styles.css`.
+
+**Open and upright (600px wide and up, about 669×951 on the Duo).** One column fills the screen up to 720px. The room draws at about three CSS px per art pixel, and the bottom tab bar and bottom sheet span the full width. Nothing else changes.
+
+**Open as a book (840px wide and up, about 951×669 on the Duo).** A navigation rail and two pages.
+- **The fold.** The Duo folds down the middle of this screen. The left page ends exactly at the centre of the shell and carries a 3px `edge` spine there. No control, picture or line of text sits across the centre; `e2e/duo.spec.mjs` checks every view for that.
+- **Rail.** The tab bar stands up along the left edge: ink fill, 68px plus the left safe area, the four tabs stacked and centred, same icons, labels and gingham current-tab square. It replaces the bottom bar, so the shell has no bottom padding.
+- **Pages.** Each view is a two-column grid of `.page-a` and a right page. The left page is `calc(50% - rail / 2)` of the content area, which lands its right edge on the fold. It is sticky and full height, and scrolls on its own only when its content is taller than the screen. The right page scrolls with the document, so every existing scroll position and `window.scrollTo` call still applies.
+- **Today.** Left page: the room, status line, notices, Pee and Poop tiles, post-poop controls and the four chips. The tiles and chips sit at the bottom of the page, under the thumb; spare height goes between the status line and the tiles. Right page: Care, Also today, Up next, Notes, On this day and the day log. `--room-art-min` asks `room.js` for the largest art pixel that keeps the room at least 184 art px wide.
+- **Plans.** Left page: heading, Supplies and food. Right page: Winnie's calendar and Reminders.
+- **Story.** Left page: heading, the Timeline / Photos / Places / Care log row, then that view's search, filters and count, over a faint gingham endpaper that fills the rest. Timeline lists its ages there as a two-column Jump to an age list, and the age menu in the stream is hidden. Right page: the stream, grid or directory. In Places the atlas is pinned to the left page under the navigation at full height; choosing a marker or an outing scrolls its details into view on the right page.
+- **Insights.** One spread instead of an index page: heading, navigation, filters and chart cards flow down the left page and then the right in two equal CSS columns, so the pair is symmetrical about the fold. Cards do not break across pages.
+- **Sheets.** The one dialog becomes a full-height side sheet that covers one page. It opens on the page beside the one that was touched (`data-side`, set in `openDialog` from the last pointer position or the focused control), so the thing that opened it stays in view. It slides in from that side, has an ink edge toward the other page and no grab bar, and the backdrop dims the other page less than on a phone.
+- **Toast.** Bottom of the right page.
+- **Safe areas.** The rail absorbs the left inset and the right page the right inset, separately; the top inset is added to the room ledge, the view headings and the top of each right page.
 
 ## Elevation & Depth
 

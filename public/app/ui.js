@@ -1,9 +1,9 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
 import { icon } from "../icons.js?v=4.0";
-import { $ } from "./format.js?v=4.30";
-import { room, sync } from "./services.js?v=4.30";
-import { state } from "./state.js?v=4.30";
-import { createDraftStore } from "../draft-store.js?v=4.30";
+import { $ } from "./format.js?v=4.31";
+import { room, sync } from "./services.js?v=4.31";
+import { state } from "./state.js?v=4.31";
+import { createDraftStore } from "../draft-store.js?v=4.31";
 
 let toastTimer;
 export function toast(message, undo = null, actions = []) {
@@ -218,12 +218,37 @@ export function requestCloseDialog() {
   if (dirty && !confirm("Discard your unsaved changes?")) return;
   closeDialog();
 }
+// On an open iPhone Duo a sheet takes the page beside the one that was touched, so
+// whatever opened it stays in view. Phones ignore the side and use the bottom sheet.
+let lastPointerX = null;
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    lastPointerX = event.clientX;
+  },
+  { capture: true, passive: true },
+);
+document.addEventListener(
+  "keydown",
+  () => {
+    lastPointerX = null;
+  },
+  { capture: true },
+);
+function sheetSide() {
+  const box = document.activeElement?.getBoundingClientRect?.();
+  const x = lastPointerX ?? (box?.width ? box.left + box.width / 2 : 0);
+  return x > innerWidth / 2 ? "left" : "right";
+}
 export function openDialog(html) {
   document.dispatchEvent(new Event("winnie:surface-change"));
   const d = $("dialog");
   clearTimeout(closingTimer);
   d.classList.remove("closing");
-  if (!d.open) state.dialogReturn = document.activeElement;
+  if (!d.open) {
+    state.dialogReturn = document.activeElement;
+    d.dataset.side = sheetSide();
+  }
   $("dialog-content").innerHTML = html;
   draftKey = null;
   draftResume = null;

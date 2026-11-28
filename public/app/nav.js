@@ -1,8 +1,8 @@
 // Tabs and day navigation.
 import { icon } from "../icons.js?v=4.0";
-import { $, dayKey } from "./format.js?v=4.30";
-import { render } from "./today.js?v=4.30";
-import { state } from "./state.js?v=4.30";
+import { $, dayKey } from "./format.js?v=4.31";
+import { render } from "./today.js?v=4.31";
+import { state } from "./state.js?v=4.31";
 
 $("day-picker").value = dayKey(Date.now());
 let historySection = "care",
@@ -35,6 +35,11 @@ export function setTab(next) {
   $("story-view").hidden = !inStory && next !== "insights" && !calendar;
   $("history-view").hidden = !["history", "insights"].includes(next);
   $("photos-view").hidden = next !== "photos";
+  // Each view's search and filters live beside the navigation, outside the view itself.
+  $("history-index").hidden = $("history-view").hidden;
+  $("photos-index").hidden = $("photos-view").hidden;
+  $("timeline-index").hidden = !(next === "photos" && photosSection === "memories");
+  $("story-view").classList.toggle("is-insights", next === "insights");
   for (const t of ["today", "plans", "story", "insights"]) {
     if (t === (calendar ? "plans" : inStory ? "story" : next))
       $(`${t}-tab`).setAttribute("aria-current", "page");

@@ -1,24 +1,24 @@
 // Winnie: startup. Everything else lives in ./app/.
-import { protectAppSelection } from "./selection.js?v=4.30";
-import { sync } from "./app/services.js?v=4.30";
-import { render } from "./app/today.js?v=4.30";
-import { detail, refreshReactions } from "./app/entries.js?v=4.30";
-import { $ } from "./app/format.js?v=4.30";
-import { setTab } from "./app/nav.js?v=4.30";
-import { error, hasDialogDrafts, restoreDrafts } from "./app/ui.js?v=4.30";
-import "./app/format.js?v=4.30";
-import "./app/services.js?v=4.30";
-import "./app/ui.js?v=4.30";
-import "./app/nav.js?v=4.30";
-import "./app/today.js?v=4.30";
-import "./app/library.js?v=4.30";
-import "./app/entries.js?v=4.30";
-import "./app/logging.js?v=4.30";
-import "./app/forms.js?v=4.30";
-import "./app/settings.js?v=4.30";
-import "./app/photos.js?v=4.30";
-import "./app/clicks.js?v=4.30";
-import "./app/trainer.js?v=4.30";
+import { protectAppSelection } from "./selection.js?v=4.31";
+import { sync } from "./app/services.js?v=4.31";
+import { render } from "./app/today.js?v=4.31";
+import { detail, refreshReactions } from "./app/entries.js?v=4.31";
+import { $ } from "./app/format.js?v=4.31";
+import { setTab } from "./app/nav.js?v=4.31";
+import { error, hasDialogDrafts, restoreDrafts } from "./app/ui.js?v=4.31";
+import "./app/format.js?v=4.31";
+import "./app/services.js?v=4.31";
+import "./app/ui.js?v=4.31";
+import "./app/nav.js?v=4.31";
+import "./app/today.js?v=4.31";
+import "./app/library.js?v=4.31";
+import "./app/entries.js?v=4.31";
+import "./app/logging.js?v=4.31";
+import "./app/forms.js?v=4.31";
+import "./app/settings.js?v=4.31";
+import "./app/photos.js?v=4.31";
+import "./app/clicks.js?v=4.31";
+import "./app/trainer.js?v=4.31";
 
 if (["localhost", "127.0.0.1"].includes(location.hostname))
   document.querySelectorAll('img[src^="/.netlify/images"]').forEach((img) => {

@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#eef1fb",
   "theme_color": "#eef1fb",
-  "orientation": "portrait",
+  "orientation": "any",
   "icons": [
     {
       "src": "icons/winnie-v2-192.png",
