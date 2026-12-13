@@ -12,10 +12,13 @@ const root = path.resolve("public"),
     photos: new MemoryStore(),
     backup: new MemoryStore(),
   };
-// WINNIE_DEV_SEED=large gives winnie-local-demo a log about the size of the real one.
+const useLargeSeed =
+  process.env.WINNIE_DEV_SEED === "large" || process.argv.includes("--large");
 await stores.legacy.setJSON(
   "winnie-local-demo",
-  process.env.WINNIE_DEV_SNAPSHOT ? JSON.parse(await fs.readFile(process.env.WINNIE_DEV_SNAPSHOT,"utf8")) : process.env.WINNIE_DEV_SEED === "large" ? largeLog() : smallLog(),
+  process.env.WINNIE_DEV_SNAPSHOT
+    ? JSON.parse(await fs.readFile(process.env.WINNIE_DEV_SNAPSHOT, "utf8"))
+    : useLargeSeed ? largeLog() : smallLog(),
 );
 // Browser tests get a fresh, isolated log for any code that starts with winnie-e2e-.
 const legacyGet = stores.legacy.get.bind(stores.legacy);

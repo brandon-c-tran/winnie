@@ -1,10 +1,11 @@
 // Tabs and day navigation.
-import { icon } from "../icons.js?v=4.0";
-import { $, dayKey } from "./format.js?v=4.31";
-import { render } from "./today.js?v=4.31";
-import { state } from "./state.js?v=4.31";
+import { icon } from "../icons.js?v=4.32";
+import { careDay, advanceDay } from "../care-plans.js?v=4.32";
+import { $ } from "./format.js?v=4.32";
+import { render } from "./today.js?v=4.32";
+import { state } from "./state.js?v=4.32";
 
-$("day-picker").value = dayKey(Date.now());
+let selectedDay = null;
 let historySection = "care",
   photosSection = "memories",
   photoCollection = "moments",
@@ -173,14 +174,28 @@ document.addEventListener("click", (ev) => {
     setTab(insights ? "insights" : "history");
   }
 });
-$("day-picker").onchange = render;
-const shiftDay = (n) => {
-  const d = new Date(($("day-picker").value || dayKey(Date.now())) + "T12:00");
-  d.setDate(d.getDate() + n);
-  const key = dayKey(d.getTime());
-  if (key > dayKey(Date.now())) return;
-  $("day-picker").value = key;
+// A null selection follows Today through midnight and after a phone wakes.
+export function daySelection(today) {
+  const picker = $("day-picker");
+  picker.max = today;
+  if (selectedDay >= today) selectedDay = null;
+  picker.value = selectedDay || today;
+  return picker.value;
+}
+function selectDay(day) {
+  selectedDay = day && day < careDay() ? day : null;
   render();
+}
+$("day-picker").onchange = e => selectDay(e.target.value);
+const shiftDay = n => selectDay(advanceDay($("day-picker").value || careDay(), n, "day"));
+$("day-reset").onclick = () => {
+  selectDay(null);
+  $("day-title").focus({ preventScroll: true });
+};
+$("day-jump").onclick = () => {
+  selectDay(null);
+  $("day-title").focus({ preventScroll: true });
+  $("day-title").closest(".daylog").scrollIntoView({ block: "start" });
 };
 $("day-prev").onclick = () => shiftDay(-1);
 $("day-next").onclick = () => shiftDay(1);

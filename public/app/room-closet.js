@@ -1,6 +1,6 @@
-import { sync, room } from './services.js?v=4.31';
-import { $, esc } from './format.js?v=4.31';
-import { openDialog, closeDialog, safe, toast } from './ui.js?v=4.31';
+import { sync, room } from './services.js?v=4.32';
+import { $, esc } from './format.js?v=4.32';
+import { openDialog, closeDialog, safe, toast } from './ui.js?v=4.32';
 
 const outfits = [
   ['bandanna', 'Blue bandanna', '/photos/winnie-room-v3.png'],

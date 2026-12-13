@@ -1,30 +1,31 @@
-import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.31';
-import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.31';
-import { selectedPhotos, recordDay } from '../lifetime.js?v=4.31';
-import { isCarePhoto, winniePhotos } from "../keepsakes.js?v=4.31";
-import { renderMemories } from "./memories-view.js?v=4.31";
-import { foodPoopStats } from "../pantry.js?v=4.31";
+import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.32';
+import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.32';
+import { selectedPhotos, recordDay } from '../lifetime.js?v=4.32';
+import { isCarePhoto, winniePhotos } from "../keepsakes.js?v=4.32";
+import { renderMemories } from "./memories-view.js?v=4.32";
+import { foodPoopStats } from "../pantry.js?v=4.32";
 // History, Trends, and Photos: search, filters, counters, charts, evidence.
-import { placeLabel } from "../places.js?v=4.31";
-import { elapsed } from "../care-state.js?v=4.31";
-import { icon } from "../icons.js?v=4.0";
+import { placeLabel } from "../places.js?v=4.32";
+import { advanceDay } from "../care-plans.js?v=4.32";
+import { elapsed } from "../care-state.js?v=4.32";
+import { icon } from "../icons.js?v=4.32";
 import {
   rhythmInsights,
   clockMinute,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.31";
-import { insightsView } from "../insight-view.js?v=4.31";
-import { photoCaption } from "../everyday.js?v=4.31";
-import { html, openDialog } from "./ui.js?v=4.31";
-import { $, TYPES, dateLabel, dayKey, esc, person } from "./format.js?v=4.31";
-import { facts, places } from "./services.js?v=4.31";
-import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.31";
-import { addPhotos } from "./photos.js?v=4.31";
-import { earlierSheet } from "./logging.js?v=4.31";
-import { state } from "./state.js?v=4.31";
-import { renderCalendarHistory } from './calendar-view.js?v=4.31';
-import { renderPhotoDiscovery, discoveryMatch, collectionPhotoIds } from './photo-discovery-view.js?v=4.31';
+} from "../insights.js?v=4.32";
+import { insightsView } from "../insight-view.js?v=4.32";
+import { photoCaption } from "../everyday.js?v=4.32";
+import { html, openDialog } from "./ui.js?v=4.32";
+import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.32";
+import { facts, places } from "./services.js?v=4.32";
+import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.32";
+import { addPhotos } from "./photos.js?v=4.32";
+import { earlierSheet } from "./logging.js?v=4.32";
+import { state } from "./state.js?v=4.32";
+import { renderCalendarHistory } from './calendar-view.js?v=4.32';
+import { renderPhotoDiscovery, discoveryMatch, collectionPhotoIds } from './photo-discovery-view.js?v=4.32';
 
 let patternDays = 28,
   insightData = null,
@@ -174,7 +175,7 @@ function renderGallery() {
             .slice(0, state.limit)
             .map(
               (e, i, a) =>
-                `${i === 0 || recordDay(e) !== dayKey(a[i - 1].time) ? '<h2 class="history-day">' + dateLabel(e.time) + "</h2>" : ""}${entry(e, { photoRecord: true, fullPhoto: true })}`,
+                `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + dateLabel(new Date(recordDay(e)+"T12:00").getTime()) + "</h2>" : ""}${entry(e, { photoRecord: true, fullPhoto: true })}`,
             )
             .join("")
         : '<div class="photo-grid">' +
@@ -255,8 +256,8 @@ export function renderPatterns() {
   html(
     "story-items",
     state.insightView === "lifetime" ? lifeInsightsHTML() : state.insightView === "compare" ? changesHTML(facts()) : insightsView(insightData, state.insightTopic,
-      (state.insightTopic === "nights" ? "" : countsHTML(facts())) +
-      (state.insightTopic === "poop" ? foodPoopHTML(facts()) : "")),
+      (state.insightTopic === "nights" ? "" : countsHTML(insightData)) +
+      (state.insightTopic === "poop" ? foodPoopHTML(insightData.recent) : "")),
   );
   document.querySelectorAll('[data-insights-view]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.insightsView === state.insightView));
@@ -276,13 +277,7 @@ export function renderPatterns() {
   };
 }
 function foodPoopHTML(events) {
-  const start = new Date();
-  start.setDate(start.getDate() - patternDays + 1);
-  const rows = foodPoopStats(
-    events.filter(
-      (e) => e.time <= Date.now() && dayKey(e.time) >= dayKey(+start),
-    ),
-  );
+  const rows = foodPoopStats(events);
   const total = rows.reduce((n, r) => n + r.tagged, 0);
   const body =
     total < 3
@@ -293,28 +288,23 @@ function foodPoopHTML(events) {
             return `<div class="by-food"><b>${esc(r.food)}</b><span class="q-bar" role="img" aria-label="${esc(r.food)}: ${r.firm} firm, ${r.soft} soft, ${r.loose} loose"><i class="firm" style="width:${pct(r.firm)}%"></i><i class="soft" style="width:${pct(r.soft)}%"></i><i class="loose" style="width:${pct(r.loose)}%"></i></span><span class="muted">${r.soft + r.loose} of ${r.tagged} soft or loose</span></div>`;
           })
           .join("");
-  return `<section class="rhythm-answer"><h3>Poop by food</h3><p class="muted">The first poop within a day after each meal.</p>${body}<div class="legend"><span><i class="firm"></i>Firm</span><span><i class="soft"></i>Soft</span><span><i class="loose"></i>Loose</span></div></section>`;
+  return `<section class="rhythm-answer"><h3>Poop by food</h3><p class="muted">The first poop before the next meal, within 24 hours. Both entries must fall in this period.</p>${body}<div class="legend"><span><i class="firm"></i>Firm</span><span><i class="soft"></i>Soft</span><span><i class="loose"></i>Loose</span></div></section>`;
 }
-function countsHTML(events) {
-  const days = Array.from({ length: patternDays }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - patternDays + 1 + i);
-    return dayKey(d.getTime());
-  });
-  const rows = days.map((k) => {
-    const day = events.filter((e) => e.time <= Date.now() && dayKey(e.time) === k);
-    return [
-      k,
-      day.filter((e) => e.type === "pee").length,
-      day.filter((e) => e.type === "poop").length,
-    ];
-  });
+function countsHTML({ start, recent }) {
+  const days = Array.from({ length: patternDays }, (_, i) => advanceDay(start, i, "day"));
+  const counts = new Map(days.map(day => [day, [day, 0, 0]]));
+  for (const event of recent) {
+    if (event.type !== "pee" && event.type !== "poop") continue;
+    const row = counts.get(localParts(event.time).day);
+    row[event.type === "pee" ? 1 : 2]++;
+  }
+  const rows = [...counts.values()];
   const max = Math.max(1, ...rows.map(([, p, q]) => p + q)),
     logged = rows.filter(([, p, q]) => p + q),
     avg = (n) =>
       logged.length
         ? (logged.reduce((s, r) => s + r[n], 0) / logged.length).toFixed(1)
-        : "0";
+        : "–";
   const short = (k) =>
     new Date(k + "T12:00").toLocaleDateString([], {
       month: "short",

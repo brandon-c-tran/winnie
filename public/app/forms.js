@@ -1,14 +1,14 @@
 // Entry, shared plan, and place forms.
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.31";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.32";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.31";
-import { GROOMING } from "../icons.js?v=4.0";
-import { normalizeFood } from "../everyday.js?v=4.31";
-import { autoPlace, facts, fridge, sync } from "./services.js?v=4.31";
+} from "../care-state.js?v=4.32";
+import { GROOMING } from "../icons.js?v=4.32";
+import { normalizeFood } from "../everyday.js?v=4.32";
+import { autoPlace, facts, fridge, sync } from "./services.js?v=4.32";
 import {
   $,
   TYPES,
@@ -17,7 +17,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.31";
+} from "./format.js?v=4.32";
 import {
   closeDialog,
   openDialog,
@@ -28,10 +28,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.31";
-import { render } from "./today.js?v=4.31";
-import { detail, eventLabel } from "./entries.js?v=4.31";
-import { state } from "./state.js?v=4.31";
+} from "./ui.js?v=4.32";
+import { render } from "./today.js?v=4.32";
+import { detail, eventLabel } from "./entries.js?v=4.32";
+import { state } from "./state.js?v=4.32";
 
 export function editForm(
   type = "note",
@@ -71,7 +71,7 @@ export function editForm(
       )
       .join(
         "",
-      )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown"].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
+      )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const f = $("event-form");
   retainDialogDraft(draftKey, undefined, undefined, () => ({
@@ -116,41 +116,52 @@ export function editForm(
     const submit = f.querySelector("[type=submit]");
     submit.disabled = true;
     try {
-      const input = new FormData(f),
-        payload = {
-          type: input.get("type"),
-          ...(input.get("type") === "meal"
-            ? {
-                foods: String(input.get("foods") || "")
-                  .split(",")
-                  .map(normalizeFood)
-                  .filter(Boolean),
-              }
-            : {}),
-          time: new Date(input.get("time")).getTime(),
-          end_time:
-            input.get("end_time") && !$("end-label").hidden
-              ? new Date(input.get("end_time")).getTime()
-              : null,
-          note: input.get("note").trim(),
-          who: input.get("who"),
-          tags: input
-            .get("tags")
-            .split(",")
-            .map((x) => x.trim())
-            .filter(Boolean),
-          location:
-            input.get("location") === placeName(e)
-              ? e.location || ""
-              : input.get("location"),
-          ...(input.get("location") !== placeName(e) ? { placePin: null } : {}),
-          time_precision: input.get("time_precision"),
-          ...(input.get("type") === "grooming"
-            ? { careTitle: String(input.get("careTitle") || "").trim() }
-            : {}),
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          retroactive: true,
-        };
+      // Native minute fields discard seconds and the original offset. A
+      // note-only edit must not move a record (especially in a repeated hour).
+      const input = new FormData(f);
+      const sameStart = id && input.get("time") === dateTime(e.time);
+      const sameEnd =
+        id && e.end_time && input.get("end_time") === dateTime(e.end_time);
+      const payload = {
+        type: input.get("type"),
+        ...(input.get("type") === "meal"
+          ? {
+              foods: String(input.get("foods") || "")
+                .split(",")
+                .map(normalizeFood)
+                .filter(Boolean),
+            }
+          : {}),
+        time: sameStart ? e.time : new Date(input.get("time")).getTime(),
+        end_time:
+          input.get("end_time") && !$("end-label").hidden
+            ? sameEnd
+              ? e.end_time
+              : new Date(input.get("end_time")).getTime()
+            : null,
+        note: input.get("note").trim(),
+        who: input.get("who"),
+        tags: input
+          .get("tags")
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean),
+        location:
+          input.get("location") === placeName(e)
+            ? e.location || ""
+            : input.get("location"),
+        ...(input.get("location") !== placeName(e) ? { placePin: null } : {}),
+        time_precision: input.get("time_precision"),
+        ...(input.get("type") === "grooming"
+          ? { careTitle: String(input.get("careTitle") || "").trim() }
+          : {}),
+        ...(sameStart
+          ? {}
+          : {
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              retroactive: true,
+            }),
+      };
       if (payload.end_time != null && payload.end_time < payload.time)
         throw new Error("The end time must be after the start.");
       if (
@@ -180,7 +191,12 @@ export function editForm(
       persistDialogDraft();
       while (state.formPhotos.length) {
         const photo = state.formPhotos[0];
-        await sync.addPhoto(eventId, photo.blob || photo, photo.metadata || null, photo.photoId);
+        await sync.addPhoto(
+          eventId,
+          photo.blob || photo,
+          photo.metadata || null,
+          photo.photoId,
+        );
         state.formPhotos.shift();
         savedRevision = sync
           .view()

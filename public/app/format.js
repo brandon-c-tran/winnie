@@ -1,5 +1,5 @@
 // Formatting helpers and type metadata. No app imports: evaluated first.
-import { TYPES as TYPE_META } from "../icons.js?v=4.0";
+import { TYPES as TYPE_META } from "../icons.js?v=4.32";
 
 export const $ = (id) => document.getElementById(id);
 export const TYPES = TYPE_META;
@@ -49,5 +49,4 @@ export const when = (time) => {
   if (dayKey(time) === dayKey(Date.now())) return clock(time);
   return shortDateFormat.format(time);
 };
-export const active = (e) => !e.deletedAt && !e.historical && e.end_time == null;
 export const uid = () => crypto.randomUUID();

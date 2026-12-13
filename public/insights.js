@@ -1,4 +1,4 @@
-import { eraFor } from './lifetime.js?v=4.31';
+import { eraFor } from './lifetime.js?v=4.32';
 // Summaries use San Francisco calendar days, even when a phone is travelling.
 // A missing entry is never treated as a missed care event.
 const DAY = 86400000;
@@ -199,6 +199,7 @@ export function rhythmInsights(events, days = 28, now = Date.now()) {
     previousStart,
     previousEnd: shiftDay(start, -1),
     total: recent.length,
+    recent,
     activeDays: daysOf(recent),
     allCount: valid.length,
     first,

@@ -2,11 +2,11 @@ import {
   CALENDAR_KINDS,
   calendarMatch,
   calendarStats,
-} from "../calendar.js?v=4.31";
-import { $, esc } from "./format.js?v=4.31";
-import { facts, sync } from "./services.js?v=4.31";
-import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.31";
-import { state } from "./state.js?v=4.31";
+} from "../calendar.js?v=4.32";
+import { $, esc } from "./format.js?v=4.32";
+import { facts, sync } from "./services.js?v=4.32";
+import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.32";
+import { state } from "./state.js?v=4.32";
 
 let period = "upcoming",
   kind = "",

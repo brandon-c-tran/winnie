@@ -1,7 +1,7 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.31';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.31';
+import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.32';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.32';
 // Photo picking, resizing, and saving.
-import { $, clock, dateLabel, esc, uid } from "./format.js?v=4.31";
+import { $, clock, dateLabel, esc, uid } from "./format.js?v=4.32";
 import {
   closeDialog,
   openDialog,
@@ -13,13 +13,13 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.31";
-import { isCarePhoto } from "../keepsakes.js?v=4.31";
-import { facts, sync, photoURLs } from "./services.js?v=4.31";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.31";
-import { icon } from "../icons.js?v=4.0";
-import { render } from "./today.js?v=4.31";
-import { state } from "./state.js?v=4.31";
+} from "./ui.js?v=4.32";
+import { isCarePhoto } from "../keepsakes.js?v=4.32";
+import { facts, sync, photoURLs } from "./services.js?v=4.32";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.32";
+import { icon } from "../icons.js?v=4.32";
+import { render } from "./today.js?v=4.32";
+import { state } from "./state.js?v=4.32";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;
@@ -327,6 +327,8 @@ for (const id of ["camera-input", "library-input"])
       $("form-error").textContent = "";
       renderDraft();
     }
+    const undo = state.quickPhotoId === target && $("undo-quick");
+    if (undo) undo.disabled = true;
     toast("Preparing photo");
     try {
       for (const file of files) {
@@ -377,6 +379,7 @@ for (const id of ["camera-input", "library-input"])
         render();
       } else toast("Photo attached. Save to keep it.");
     } finally {
+      if (undo) undo.disabled = false;
       if (target === "album" && albumDraft === draft) {
         albumDraft.preparing = false;
         renderDraft();

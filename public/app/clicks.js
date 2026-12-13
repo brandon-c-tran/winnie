@@ -1,45 +1,45 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
-import { sleepContext } from "../everyday.js?v=4.31";
+import { careDay } from "../care-plans.js?v=4.32";
+import { sleepContext } from "../everyday.js?v=4.32";
 import {
   closeDialog,
   openDialog,
   safe,
   toast,
   requestCloseDialog,
-} from "./ui.js?v=4.31";
-import { $, active, clock, dayKey, esc } from "./format.js?v=4.31";
+} from "./ui.js?v=4.32";
+import { $, clock, dayKey, esc } from "./format.js?v=4.32";
 import {
   earlierSheet,
-  endSleep,
-  finishWalk,
+  correctTimer,
+  exploreRoom,
+  finishTimer,
   log,
   logCare,
   routineSheet,
   moreCare,
   saveEarlier,
   saveMeal,
-} from "./logging.js?v=4.31";
-import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.31";
-import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.31";
-import { showEvidence } from "./library.js?v=4.31";
-import { detail } from "./entries.js?v=4.31";
+} from "./logging.js?v=4.32";
+import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.32";
+import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.32";
+import { showEvidence } from "./library.js?v=4.32";
+import { detail } from "./entries.js?v=4.32";
 import {
   autoPlace,
   autoPlaceEnabled,
-  facts,
   photoURLs,
-  room,
   sync,
-} from "./services.js?v=4.31";
-import { addPhotos, choosePhoto, download } from "./photos.js?v=4.31";
-import { review, settings, updatePushStatus } from "./settings.js?v=4.31";
-import { openHistory } from "./nav.js?v=4.31";
-import { render, roomObject } from "./today.js?v=4.31";
-import { state } from "./state.js?v=4.31";
-import { QUALITY } from "../pantry.js?v=4.31";
-import { postcard, setRecapYear } from "./memories-view.js?v=4.31";
+} from "./services.js?v=4.32";
+import { addPhotos, choosePhoto, download } from "./photos.js?v=4.32";
+import { review, settings, updatePushStatus } from "./settings.js?v=4.32";
+import { openHistory } from "./nav.js?v=4.32";
+import { render, roomObject } from "./today.js?v=4.32";
+import { state } from "./state.js?v=4.32";
+import { QUALITY } from "../pantry.js?v=4.32";
+import { postcard, setRecapYear } from "./memories-view.js?v=4.32";
 
 // Disable the button while an async handler runs, so a double tap can't repeat it.
 const busy = (fn) => async (b) => {
@@ -88,15 +88,15 @@ const BY_ATTRIBUTE = [
     (b) => has(b, "earlyAgo"),
     (b) => earlierSheet({ ago: Number(b.dataset.earlyAgo) }),
   ],
-  [(b) => flag(b, "data-early-save"), () => saveEarlier()],
+  [(b) => flag(b, "data-early-save"), busy(saveEarlier)],
   [
     (b) => flag(b, "data-early-form"),
     () => {
-      const time = Date.now() - state.early.ago * 60000;
+      const time = state.early.time;
       if (state.early.type === "grooming")
         return routineSheet("Bath", null, time);
       return editForm(
-        state.early.type === "sleep" ? sleepContext().type : state.early.type,
+        state.early.type === "sleep" ? sleepContext(time).type : state.early.type,
         null,
         { time },
       );
@@ -153,15 +153,7 @@ const BY_ATTRIBUTE = [
   [(b) => has(b, "place"), (b) => placePicker(b.dataset.place)],
   [(b) => has(b, "edit"), (b) => editForm(null, b.dataset.edit)],
   [(b) => has(b, "newType"), (b) => editForm(b.dataset.newType)],
-  [
-    (b) => has(b, "end"),
-    busy(async (b) => {
-      await sync.enqueue("edit", b.dataset.end, { end_time: Date.now() });
-      closeDialog();
-      room.react("heart");
-      toast("Sleep ended");
-    }),
-  ],
+  [(b) => has(b, "correctTimer"), b => correctTimer(b.dataset.correctTimer)],
   [(b) => flag(b, "data-form-camera"), () => choosePhoto("form", true)],
   [(b) => flag(b, "data-form-library"), () => choosePhoto("form")],
   [
@@ -258,6 +250,7 @@ const ACTIONS = {
   settings: () => settings(),
   close: () => requestCloseDialog(),
   more: () => moreCare(),
+  explore: () => exploreRoom(),
   review: () => review(),
   plan: () => plan(),
   moment: () => addPhotos(),
@@ -290,24 +283,21 @@ const ACTIONS = {
     closeDialog();
     await log("walk");
   },
-  "finish-walk": async () => {
+  "finish-walk": busy(async b => {
     closeDialog();
-    await finishWalk();
-  },
+    await finishTimer("walk", b.dataset.timer);
+  }),
   "start-sleep": async () => {
     closeDialog();
     await log("sleep");
   },
-  "end-sleep": async () => {
+  "end-sleep": busy(async b => {
     closeDialog();
-    const e = facts().find(
-      (e) => ["nap", "slumber"].includes(e.type) && active(e),
-    );
-    if (e) await endSleep(e);
-  },
+    await finishTimer("sleep", b.dataset.timer);
+  }),
   "also-done": () => {
     try {
-      localStorage.setItem("winnie:also-done", dayKey(Date.now()));
+      localStorage.setItem("winnie:also-done", careDay());
     } catch {}
     render();
   },

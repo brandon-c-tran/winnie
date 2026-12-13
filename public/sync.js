@@ -1,4 +1,4 @@
-import { notificationState } from "./everyday.js?v=4.31";
+import { notificationState } from "./everyday.js?v=4.32";
 const API = "/.netlify/functions/api";
 const empty = () => ({
   snapshot: {
