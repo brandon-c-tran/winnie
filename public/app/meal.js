@@ -136,6 +136,7 @@ export function mealPicker({
   precision = "approx",
   custom = "",
   expanded = false,
+  editing = false,
 } = {}) {
   track("meal_picker");
   const options = mealOptions();
@@ -279,6 +280,7 @@ export function mealPicker({
     precision,
     custom: form.elements.food.value,
     expanded: history.open,
+    editing: !times.hidden,
   });
   history.open = expanded;
   history.ontoggle = () => {
@@ -394,6 +396,11 @@ export function mealPicker({
       line.textContent =
         "Entries from the other phone may be missing. This phone will save your log.";
   };
+  if (editing) {
+    times.hidden = false;
+    exact.value = dateTime(time ?? Date.now());
+    exact.focus({ preventScroll: true });
+  }
   connectivity();
   sync.addEventListener("status", connectivity);
   window.addEventListener("offline", connectivity);
@@ -409,7 +416,6 @@ export function mealPicker({
     { once: true },
   );
 }
-
 // In-stock foods first, preserving rotation order (eaten longest ago first) within each group.
 function mealOptions() {
   const events = facts(),

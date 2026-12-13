@@ -2,6 +2,7 @@
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
 import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.35";
+import { mealPicker } from "./meal.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { careDay } from "../care-plans.js?v=4.35";
 import { sleepContext } from "../everyday.js?v=4.35";
@@ -94,6 +95,8 @@ const BY_ATTRIBUTE = [
     (b) => flag(b, "data-early-form"),
     () => {
       const time = state.early.time;
+      if (state.early.type === "meal")
+        return mealPicker({ time: Math.floor(time / 60000) * 60000, precision: "exact", editing: true });
       if (state.early.type === "grooming")
         return routineSheet("Bath", null, time);
       return editForm(

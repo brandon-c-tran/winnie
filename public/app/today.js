@@ -132,7 +132,7 @@ function greetPartner(theirs) {
   const newest = theirs[0];
   room.react(newest.type === "meal" ? "partnerMeal" : "partner");
   // When several updates arrive together the recap already lists them all.
-  if(theirs.length===1)dialogue(newest.loggedBy,`Logged ${eventLabel(newest).toLowerCase()} ${clock(newest.time)}`,newest.id);
+  if(theirs.length===1)dialogue(newest.loggedBy,`Logged ${eventLabel(newest).toLowerCase()} ${careStamp(newest,Date.now(),away)}`,newest.id);
 }
 // A Stardew-style dialogue box in the room when the other person logs something.
 let dialogueTimer = 0;
@@ -332,6 +332,24 @@ function consoleHistory(events, now, shown) {
   }
   html("console-history", rows.join(""));
 }
+function recordedAge(e, now, short = false) {
+  if (!hasClock(e)) return "Time unknown";
+  const age = elapsed(e.time, now);
+  if (e.time_precision !== "approx") return age;
+  if (age === "Just now") return "Just now";
+  return (short ? "≈" : "About ") + age;
+}
+function tileAge(e, now) {
+  if (hasClock(e) && dayKey(e.time) === dayKey(now))
+    return elapsed(e.time, now);
+  return recordedAge(e, now, true);
+}
+function tileClock(e, now) {
+  if (!e) return "None yet";
+  if (dayKey(e.time) !== dayKey(now)) return sfDate.format(e.time);
+  if (!hasClock(e)) return "Today";
+  return (e.time_precision === "approx" ? "≈" : "") + sfClock.format(e.time);
+}
 function renderToday(events, timers, running, now) {
   const last = events.find(
     (e) => e.time <= now && !["nap", "slumber", "walk"].includes(e.type),
@@ -342,12 +360,12 @@ function renderToday(events, timers, running, now) {
     `<small class="timing-comparison">First ${typical.period} ${last.type} · median ${wallClock(typical.minute)}${away?" SF":""} (${typical.count} days)</small>` : "";
   const shortcut = timers.length ? "" : mealShortcut(now);
   const compact = shortcut && last ? `<span class="status-compact" aria-hidden="true">
-    <strong>${esc(eventLabel(last))}${person(last.loggedBy)?" · "+person(last.loggedBy):""}</strong><span>${esc(elapsed(last.time,now))}</span>
+    <strong>${esc(eventLabel(last))}${person(last.loggedBy)?" · "+person(last.loggedBy):""}</strong><span>${esc(recordedAge(last,now,true))}</span>
   </span>`:"";
   const status = last
     ? `<button class="status-entry" data-open="${esc(last.id)}">
         <span class="status-icon" style="--c:${typeColor(last.type)}">${icon(typeIcon(last.type, last.careTitle), "ic sm")}</span>
-        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${elapsed(last.time, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.${comparison}</span>${compact}
+        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${recordedAge(last, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.${comparison}</span>${compact}
         ${icon("right", "ic sm")}
       </button>`
     : "<span>No care logged yet</span>";
@@ -367,22 +385,20 @@ function renderToday(events, timers, running, now) {
   const latest = latestCare(events, now);
   const tile = (type) => {
     const l = latest[type],
-      t = l?.time,
-      today = t && dayKey(t) === dayKey(now),
-      tm = !l ? "None yet" : today ? sfClock.format(t) : sfDate.format(t),
-      meta = l ? elapsed(t) : "",
+      tm = tileClock(l,now),
+      accessible = l ? careStamp(l,now,away) : tm,
+      meta = l ? tileAge(l,now) : "",
       logged = l && state.flashEntry === l.id;
-    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(tm)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
+    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
   html("care-actions", tile("pee") + tile("poop"));
   renderQuality(latest.poop);
   const meal = latest.meal;
-  const mealToday = meal && dayKey(meal.time) === dayKey(now);
-  const mealTime = !meal ? "None yet" : mealToday ? sfClock.format(meal.time) : sfDate.format(meal.time);
+  const mealTime = tileClock(meal,now);
   const food = meal?.foods?.join(" + ");
   const servedBy = person(meal?.loggedBy);
-  const mealAgo = meal ? elapsed(meal.time).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
-  const mealInfo = meal ? [mealTime, food, elapsed(meal.time), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
+  const mealAgo = meal ? tileAge(meal,now).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
+  const mealInfo = meal ? [careStamp(meal,now,away), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   html(
     "log-row",
     [
@@ -547,7 +563,7 @@ function renderDay(events) {
   html(
     "timeline",
     day.length
-      ? day.map((event) => entry(event, { photoRecord: true })).join("")
+      ? day.map((event) => entry(event, { photoRecord: true, today: true })).join("")
       : `<div class="empty"><p>Nothing logged ${isToday ? "yet today" : "this day"}.</p></div>`,
   );
 }

@@ -166,7 +166,7 @@ export async function log(type, extra = {}, capture = null) {
   const label = extra.repeatOf ? extra.foods[0] : TYPES[type][1];
   const original = {id:eventId,time,type,foods:extra.foods};
   toast(
-    `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${clock(time)}`,
+    `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${extra.time_precision === "approx" ? "About " : ""}${clock(time)}`,
     async () => {
       if(!await undoLog(original))return false;
       if (!timer) room.react("undo");
@@ -404,15 +404,17 @@ export async function saveEarlier() {
   closeDialog();
   room.react("heart");
   toast(
-    `${type === "grooming" ? "Bath" : TYPES[type][1]} logged for · ${clock(time)}`,
+    `${TYPES[type][1]} logged for · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}About ${clock(time)}`,
     () => undoLog({id:eventId,type,time}),
-    [],
+    ["pee","poop"].includes(type) ? [["Add photo", () => pottyPhoto(eventId,type,time), "photo"]] : [],
     timeAction(eventId,type),
   );
 }
 function pottyPhoto(id, type, originalTime) {
+  const row = facts().find((e) => e.id === id);
+  if (!row || row.type !== type) return toast("This log changed. Check the shared entry.");
   state.quickPhotoId = id;
-  const quick = type === "poop" && facts().find((e) => e.id === id);
+  const quick = type === "poop" && row;
   openDialog(
     `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision==="approx"?"about ":""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<p id="photo-progress" role="status" class="fine" hidden></p><div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
       type === "poop"
@@ -425,7 +427,7 @@ function pottyPhoto(id, type, originalTime) {
               }">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
           ).join("")}</div></section>`
         : ""
-    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${quick?.placePin?"Location saved with this entry.":quick?.retroactive?"No new location added for an earlier log.":autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
+    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${row.placePin?"Location saved with this entry.":row.retroactive?"No new location added for an earlier log.":autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
   );
   // The modal makes the toast inaccessible, and a photo decision can take
   // longer than the toast lasts. Bind this Undo to this specific entry.

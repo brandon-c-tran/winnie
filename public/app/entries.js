@@ -15,7 +15,7 @@ import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 import { nearbyButton } from "./nearby.js?v=4.35";
 import { placeSummary } from "./forms.js?v=4.35";
 import { state } from "./state.js?v=4.35";
-import { canAdjustTime } from "../care-context.js?v=4.35";
+import { canAdjustTime, hasClock } from "../care-context.js?v=4.35";
 import { changeTime } from "./correction.js?v=4.35";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
@@ -142,24 +142,42 @@ function entryFacts(e, duration) {
     .join("");
 }
 
+const homeZone = "America/Los_Angeles";
+const isAway = Intl.DateTimeFormat().resolvedOptions().timeZone !== homeZone;
 const clocks = new Map();
-const entryClock = (e, time = e.time) => {
-  if (time === e.time && ["date","day","unknown","interval"].includes(e.time_precision)) return "Time not exact";
+const entryClock = (e, time = e.time, timeZone = e.timezone || homeZone) => {
+  if (time === e.time && !hasClock(e)) return "Time not exact";
+  const prefix = e.time_precision === "approx" ? "About " : "";
   try {
-    const timeZone = e.timezone || "America/Los_Angeles";
-    if (!clocks.has(timeZone)) clocks.set(timeZone, new Intl.DateTimeFormat([], {
-      timeZone, hour: "numeric", minute: "2-digit",
-    }));
-    return clocks.get(timeZone).format(time);
-  } catch { return clock(time); }
+    if (!clocks.has(timeZone))
+      clocks.set(
+        timeZone,
+        new Intl.DateTimeFormat([], {
+          timeZone,
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      );
+    return prefix + clocks.get(timeZone).format(time);
+  } catch {
+    return prefix + clock(time);
+  }
 };
-const entryDay = e => dateLabel(new Date(recordDay(e)+"T12:00").getTime());
+const entryDay = (e) => dateLabel(new Date(recordDay(e) + "T12:00").getTime());
+function recordedZone(e) {
+  if (!e.timezone || e.timezone === homeZone || !hasClock(e)) return "";
+  const day = entryDay({ time: e.time, timezone: homeZone });
+  const local = entryClock(e),
+    sf = entryClock(e, e.time, homeZone);
+  if (day === entryDay(e) && sf === local) return "";
+  return `<p class="fine record-zone">${esc(e.timezone.replaceAll("_", " "))} time · ${esc(day)}, ${sf} SF</p>`;
+}
 function entryDate(e) {
   const start = entryDay(e);
-  const end = e.end_time != null && entryDay({ time: e.end_time, timezone: e.timezone });
+  const end =
+    e.end_time != null && entryDay({ time: e.end_time, timezone: e.timezone });
   return `<dl class="entry-dates"><div><dt>Date</dt><dd>${start}</dd></div><div><dt>${end ? "Started" : "Time"}</dt><dd>${entryClock(e)}</dd></div>${end ? `<div><dt>Ended</dt><dd>${end !== start ? end + "<br>" : ""}${entryClock(e, e.end_time)}</dd></div>` : ""}</dl>`;
 }
-
 function rowResult(e) {
   if (e.type === "poop") {
     const quality = (e.tags || []).filter((tag) => QUALITY.includes(tag));
@@ -178,7 +196,7 @@ function rowResult(e) {
   return "";
 }
 
-export function entry(e, { photoRecord = false, fullPhoto = false } = {}) {
+export function entry(e, { photoRecord = false, fullPhoto = false, today = false } = {}) {
   const result = rowResult(e);
   const author = person(e.loggedBy);
   const portrait = face(e.loggedBy, "record");
@@ -189,7 +207,7 @@ export function entry(e, { photoRecord = false, fullPhoto = false } = {}) {
   return `<div class="feed-entry signed-entry${photo ? ` care-photo-record${fullPhoto ? " full-photo-record" : " compact-photo-record"}` : ""}${e.id === state.freshEntry ? " fresh" : ""}">
     <button class="entry" data-open="${esc(e.id)}"><span class="entry-body"><span class="entry-title">${esc(eventLabel(e))}</span>${result ? `<span class="entry-result">${esc(result)}</span>` : ""}${e.note && e.note !== eventLabel(e) ? `<span class="entry-note">${esc(e.note)}</span>` : ""}${signature}${e.pending ? '<span class="pending-dot">Not sent</span>' : ""}</span></button>
     ${photo ? `<button class="record-photo" data-open="${esc(e.id)}" aria-label="Open ${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"} from ${esc(eventLabel(e))}"><img data-photo="${esc(photo.id)}" alt="${esc(photoCaption(e))}" loading="lazy">${e.photos.length > 1 ? `<span>${e.photos.length} photos</span>` : ""}</button>` : ""}
-    <div class="entry-footer"><time class="entry-time" datetime="${new Date(e.time).toISOString()}">${entryClock(e)}</time>${!photo && e.photos?.length ? `<button class="entry-photo-link" data-open="${esc(e.id)}">${icon("photo", "ic sm")}<span>${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"}</span></button>` : ""}${reactions(e)}</div>
+    <div class="entry-footer"><time class="entry-time" datetime="${new Date(e.time).toISOString()}">${today ? entryClock(e,e.time,homeZone)+(isAway && hasClock(e)?" SF":"") : entryClock(e)}</time>${!photo && e.photos?.length ? `<button class="entry-photo-link" data-open="${esc(e.id)}">${icon("photo", "ic sm")}<span>${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"}</span></button>` : ""}${reactions(e)}</div>
   </div>`;
 }
 
@@ -232,6 +250,7 @@ export function detail(id, back = null) {
     `<article class="entry-detail">
       <div class="detail-intro">${face(e.loggedBy, "detail-portrait") || `<span class="sq" style="--c:${typeColor(e.type)}">${icon(typeIcon(e.type, e.careTitle), "ic sm")}</span>`}<div class="detail-intro-copy"><header class="detail-heading"><h2 id="dialog-title">${esc(eventLabel(e))}</h2><button class="text-button" data-edit="${esc(id)}">Edit entry</button></header><p class="detail-author">${person(e.loggedBy) ? `Logged by <strong>${esc(person(e.loggedBy))}</strong>` : "Person not recorded"}</p></div></div>
       <div class="detail-byline">${entryDate(e)}${reactions(e)}</div>
+      ${recordedZone(e)}
       ${e.provenance ? `<details class="detail-section"><summary>Original note</summary><p>${esc(e.provenance.header || '')}</p><pre class="source-note">${esc(e.provenance.raw || e.provenance.text || '')}</pre><p class="fine">${esc((e.provenance.flags || []).join('; '))}</p>${!e.provenance.reviewed && e.provenance.flags?.length ? `<button class="text-button" data-review-note="${esc(e.id)}">Mark source question reviewed</button>` : ''}<p class="fine">${esc(e.provenance.file || '')} ${e.provenance.line ? 'line '+e.provenance.line : ''}</p></details>` : ''}
       ${e.pending ? '<p class="pending-dot">Not sent yet</p>' : ""}
       ${e.end_time != null && e.end_time < e.time ? '<p class="error">This historical end time is before its start. Edit the entry to correct it; its original value has been preserved.</p>' : ""}
@@ -260,7 +279,7 @@ export function detail(id, back = null) {
     button.className="time-link";
     button.id="detail-time";
     button.setAttribute("aria-label","Change "+e.type+" time, "+time.textContent);
-    button.textContent=(e.time_precision==="approx"?"About ":"")+time.textContent;
+    button.textContent=time.textContent;
     button.onclick=()=>changeTime(id,()=>detail(id,back));
     time.replaceChildren(button);
   }

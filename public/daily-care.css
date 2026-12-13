@@ -893,11 +893,32 @@
 #console-history[data-rows="4"] button {
   display: grid;
 }
-@container (max-width:339px) {
+@media (min-width: 568px) and (max-width: 840px) and (orientation: landscape) {
   #console-history button {
     font-size: 12px;
     padding-inline: 9px;
     column-gap: 6px;
+    grid-template-columns: auto minmax(0,1fr) auto auto;
+    grid-template-rows: 1fr 1fr;
+  }
+  #console-history .console-label {
+    align-self: end;
+    grid-area: 1 / 2;
+    font-size: 13px;
+  }
+  #console-history .console-person {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
+  #console-history .status-icon,
+  #console-history button > span:last-of-type,
+  #console-history button > svg {
+    grid-row: 1 / 3;
+  }
+  #console-history button > span:last-of-type {
+    max-width: 90px;
+    text-align: right;
+    text-wrap: balance;
   }
 }
 
