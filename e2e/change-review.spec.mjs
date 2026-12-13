@@ -152,3 +152,85 @@ test("reviewing one change never sends a separate deletion behind it", async ({
     expect((await read(kim)).note).toBe("Shared update");
   });
 });
+
+async function openDinner(page) {
+  await page.locator("#log-row [data-log=meal]").click();
+  await page.locator('[data-last-meal="dinner"]').click();
+}
+test("an entry changed between detail, removal and confirmation is kept until seen again", async ({
+  page,
+  browser,
+}, info) => {
+  await devices(page, browser, info, async (kim) => {
+    await openDinner(page);
+    await edit(kim, { note: "First edit" });
+    await refresh(page);
+    await page.locator('[data-delete="dinner"]').click();
+    await expect(page.locator(".changed-log")).toContainText("Check it");
+    await expect(page.locator(".entry-detail")).toContainText("First edit");
+    await page.locator('[data-delete="dinner"]').click();
+    await expect(page.locator("#dialog-title")).toHaveText(
+      "Remove this entry?",
+    );
+    await edit(kim, { note: "Another change" });
+    await refresh(page);
+    await page.locator("#confirm-removal").click();
+    await expect(page.locator(".changed-log")).toBeVisible();
+    await expect(page.locator(".entry-detail")).toContainText("Another change");
+    expect((await read(page)).deletedAt).toBeFalsy();
+    await page.locator('[data-delete="dinner"]').click();
+    await page.locator("#confirm-removal").click();
+    await expect(page.locator("#dialog")).toBeHidden();
+    await page.locator("#undo").click();
+    await ready(page);
+    await refresh(kim);
+    const meal = await read(kim);
+    expect(meal.deletedAt).toBeFalsy();
+    expect(meal.note).toBe("Another change");
+  });
+});
+test("photo removal shows the right photo and Undo keeps its date and Winnie selection", async ({
+  page,
+  browser,
+}, info) => {
+  await devices(page, browser, info, async (kim) => {
+    await openDinner(page);
+    const [picker] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.locator("#dialog [data-photo-camera]").click(),
+    ]);
+    await picker.setFiles("public/photos/winnie-wall.jpg");
+    await expect(page.locator("[data-keep-photo]")).toBeVisible();
+    await page.locator("[data-keep-photo]").click();
+    await expect(page.locator("[data-keep-photo]")).toHaveText(
+      "Kept in Winnie",
+    );
+    await ready(page);
+    const [before] = (await read(page)).photos;
+    expect(before.metadata.capturedAt).toBeTruthy();
+    await page.locator("[data-remove-photo]").click();
+    await expect(page.locator(".changed-log")).toHaveCount(0);
+    await expect(page.locator("#dialog-title")).toHaveText(
+      "Remove this photo?",
+    );
+    await expect(page.locator(".change-photo img")).toHaveAttribute(
+      "src",
+      /^blob:/,
+    );
+    await page.locator("#confirm-removal").click();
+    await expect(page.locator("#dialog")).toBeHidden();
+    await expect(page.locator("#toast-text")).toHaveText("Photo removed");
+    expect((await read(page)).photos).toHaveLength(0);
+    await page.locator("#undo").click();
+    await expect(page.locator("#toast-text")).toHaveText("Undone");
+    await ready(page);
+    await refresh(kim);
+    const photos = (await read(kim)).photos;
+    expect(photos).toHaveLength(1);
+    expect(photos[0]).toMatchObject({
+      id: before.id,
+      metadata: before.metadata,
+      keepsake: true,
+    });
+  });
+});

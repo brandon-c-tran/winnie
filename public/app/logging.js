@@ -9,6 +9,7 @@ import { sleepContext } from "../everyday.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
+  undoCreated,
   facts,
   room,
   sync,
@@ -246,7 +247,7 @@ export async function logCare(type, title, approx = false) {
   );
   toast(
     `${type === "grooming" ? title : TYPES[type][1]} logged${approx ? " for today" : " · " + clock(Date.now())}`,
-    () => sync.enqueue("delete", eventId),
+    undoCreated(eventId),
     [["Add photo", () => pottyPhoto(eventId, type), "photo"]],
   );
   if (!approx) void autoPlace.attach(eventId);
@@ -350,7 +351,7 @@ export function routineSheet(
       } else await sync.enqueue("create", id, payload);
       closeDialog();
       room.react(/^bath$/i.test(title) ? "bath" : "groom");
-      toast(title + " saved", () => sync.enqueue("delete", id));
+      toast(title + " saved", undoCreated(id));
       if (timing === "now") void autoPlace.attach(id);
     } finally {
       button.disabled = false;

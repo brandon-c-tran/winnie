@@ -10,7 +10,7 @@ import {
 } from "../care-state.js?v=4.35";
 import { GROOMING } from "../icons.js?v=4.35";
 import { normalizeFood } from "../everyday.js?v=4.35";
-import { autoPlace, facts, fridge, sync } from "./services.js?v=4.35";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.35";
 import {
   $,
   TYPES,
@@ -238,7 +238,7 @@ export function editForm(
         persistDialogDraft();
       }
       closeDialog();
-      toast("Saved", id ? null : () => sync.enqueue("delete", eventId));
+      toast("Saved", id ? null : undoCreated(eventId));
       if (
         ["pee", "poop"].includes(payload.type) &&
         !id &&

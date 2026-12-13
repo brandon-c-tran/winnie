@@ -421,8 +421,9 @@ export class WinnieSync extends EventTarget {
         const snap = project(d);
         const current = kind === "profile" ? snap.profile : snap.events.find(e => e.id === eventId);
         if (!current) throw new Error("Entry not found.");
-        if (kind === "delete" && baseRevision != null && current.revision !== baseRevision)
-          throw Error("This log changed. Check the latest entry before removing it.");
+        if (["delete", "removePhoto", "restore", "attach"].includes(kind) &&
+            baseRevision != null && current.revision !== baseRevision)
+          throw Error("This log changed. Check the latest entry before continuing.");
         command.expectedRevision = baseRevision ?? current.revision;
       }
       id = command.operationId;

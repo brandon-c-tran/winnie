@@ -987,6 +987,7 @@
 }
 
 /* Show only the change awaiting a decision, with readable values. */
+.remove-summary,
 .change-card {
   overflow-wrap: anywhere;
 }

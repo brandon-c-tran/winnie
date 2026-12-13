@@ -27,7 +27,7 @@ import {
 import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.35";
 import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.35";
 import { showEvidence } from "./library.js?v=4.35";
-import { detail } from "./entries.js?v=4.35";
+import { detail, confirmRemoval } from "./entries.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
@@ -176,35 +176,16 @@ const BY_ATTRIBUTE = [
   ],
   [
     (b) => has(b, "removePhoto"),
-    async (b) => {
-      const { id, removePhoto: photoId } = b.dataset;
-      await sync.enqueue("removePhoto", id, { photoId });
-      detail(id);
-      toast("Photo removed", () => sync.enqueue("attach", id, { photoId }));
-    },
+    (b) => confirmRemoval(b.dataset.id, Number(b.dataset.revision), b.dataset.removePhoto),
   ],
   [
     (b) => has(b, "delete"),
-    (b) => {
-      const id = esc(b.dataset.delete);
-      openDialog(
-        `<h2 id="dialog-title">Remove this entry?</h2><div class="button-row"><button class="primary" data-confirm-delete="${id}">Remove entry</button><button class="secondary" data-open="${id}">Keep it</button></div><p id="form-error" class="error"></p>`,
-      );
-    },
-  ],
-  [
-    (b) => has(b, "confirmDelete"),
-    async (b) => {
-      const id = b.dataset.confirmDelete;
-      await sync.enqueue("delete", id);
-      closeDialog();
-      toast("Entry removed", () => sync.enqueue("restore", id));
-    },
+    (b) => confirmRemoval(b.dataset.delete, Number(b.dataset.revision)),
   ],
   [
     (b) => has(b, "restore"),
     async (b) => {
-      await sync.enqueue("restore", b.dataset.restore);
+      await sync.enqueue("restore", b.dataset.restore, {}, b.dataset.revision ? Number(b.dataset.revision) : undefined);
       detail(b.dataset.restore);
     },
   ],

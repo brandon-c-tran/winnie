@@ -101,3 +101,32 @@ export const room = createRoom($("room"), {
   onObject: (what) => safe(roomObject)(what),
 });
 try { room.setLights(localStorage.getItem("winnie:room-lights") === "on"); } catch { /* Default to the natural room lighting. */ }
+
+// The confirmation belongs to the entry as saved. Only a pending location
+// from this phone may advance its revision without another review.
+export function undoCreated(id) {
+  const session = sync.session;
+  const saved = sync.view().events.find((e) => e.id === id);
+  const waiting = !!saved && !saved.placePin;
+  return async () => {
+    if (session !== sync.session) return false;
+    const live = sync.view().events.find((e) => e.id === id);
+    const located =
+      waiting &&
+      live?.placePin &&
+      live.revision === saved.revision + 1 &&
+      live.time === saved.time &&
+      (!live.editedBy || live.editedBy === session.person);
+    if (
+      !live ||
+      !saved ||
+      live.deletedAt ||
+      (live.revision !== saved.revision && !located)
+    ) {
+      if (live) detail(id);
+      throw Error("This entry changed. Check it before removing it.");
+    }
+    autoPlace.cancel(id);
+    await sync.enqueue("delete", id, {}, live.revision);
+  };
+}

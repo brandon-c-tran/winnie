@@ -11,12 +11,23 @@ import { icon, typeIcon, typeColor } from "../icons.js?v=4.35";
 import { photoCaption } from "../everyday.js?v=4.35";
 import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.35";
 import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.35";
-import { openDialog, safe, toast } from "./ui.js?v=4.35";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 import { nearbyButton } from "./nearby.js?v=4.35";
 import { placeSummary } from "./forms.js?v=4.35";
 import { state } from "./state.js?v=4.35";
 import { canAdjustTime } from "../care-context.js?v=4.35";
 import { changeTime } from "./correction.js?v=4.35";
+
+// A reaction or keepsake switch updates in place. Advance the displayed
+// revision only if this was the sole change since the detail was opened.
+function acknowledgedDetailAction(id, previous) {
+  if (state.detailId !== id) return;
+  const current = sync.view().events.find(e => e.id === id);
+  if (!current || current.revision !== previous + 1) return;
+  for (const b of $("dialog-content").querySelectorAll(".entry-detail [data-revision]")) {
+    if (Number(b.dataset.revision) === previous) b.dataset.revision = String(current.revision);
+  }
+}
 
 document.addEventListener("click", safe(async ev => {
   const button = ev.target.closest("[data-keep-photo]");
@@ -27,6 +38,7 @@ document.addEventListener("click", safe(async ev => {
     const photo = event?.photos?.find(p => p.id === button.dataset.keepPhoto);
     if (!photo) throw Error("This photo is no longer attached.");
     await sync.enqueue("keepPhoto", event.id, {photoId: photo.id, keep: !photo.keepsake});
+    acknowledgedDetailAction(event.id, event.revision);
     button.textContent = photo.keepsake ? "Keep in Winnie" : "Kept in Winnie";
     button.setAttribute("aria-pressed", String(!photo.keepsake));
     toast(photo.keepsake ? "Removed from Winnie. Care photo kept." : "Kept in Winnie. Care photo stays attached.");
@@ -48,7 +60,9 @@ const picker = createReactionPicker({
     pendingReactions.add(id);
     refreshReactions();
     try {
+      const previous = sync.view().events.find(e => e.id === id)?.revision;
       await sync.enqueue("react", id, { emoji });
+      acknowledgedDetailAction(id, previous);
       if (emoji) room.react("heart");
     } finally {
       pendingReactions.delete(id);
@@ -210,7 +224,7 @@ export function detail(id, back = null) {
   }
   if (e.deletedAt) {
     openDialog(
-      `<h2 id="dialog-title">Entry removed</h2><p>${esc(eventLabel(e))}</p>${entryDate(e)}<div class="button-row"><button class="secondary" data-restore="${esc(id)}">Restore entry</button></div><p id="form-error" class="error"></p>`,
+      `<h2 id="dialog-title">Entry removed</h2><p>${esc(eventLabel(e))}</p>${entryDate(e)}<div class="button-row"><button class="secondary" data-restore="${esc(id)}" data-revision="${e.revision}">Restore entry</button></div><p id="form-error" class="error"></p>`,
     );
     return;
   }
@@ -225,10 +239,10 @@ export function detail(id, back = null) {
       ${e.foods?.length || (e.who && e.who !== "us") || e.tags?.some((t) => !QUALITY.includes(t)) ? `<div class="detail-facts">${entryFacts({ foods: e.foods, tags: (e.tags || []).filter((t) => !QUALITY.includes(t)) }, "")}${e.who && e.who !== "us" ? `<span class="entry-fact"><span class="fact-label">Care by</span><span>${esc(e.who)}</span></span>` : ""}</div>` : ""}
       ${e.type === "poop" ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map((q) => `<button aria-pressed="${e.tags?.includes(q) || false}" data-quality="${q}" data-id="${esc(id)}" class="${e.tags?.includes(q) ? "selected" : ""}">${q[0].toUpperCase() + q.slice(1)}</button>`).join("")}</div></section>` : ""}
       <section class="detail-section detail-place"><div class="detail-section-heading"><h3>Place</h3><button class="text-button" data-place="${esc(id)}">${placeLabel(e) ? "Edit place" : "Add place"}</button></div>${placeLabel(e) ? placeSummary(e) : '<p class="fine">No place recorded</p>'}${nearbyButton(e)}</section>
-      <section class="detail-section"><div class="detail-section-heading"><h3>Photos${e.photos?.length ? ` <span class="fine">${e.photos.length}</span>` : ""}</h3><div class="detail-photo-add"><button class="text-button" data-photo-camera="${esc(id)}">Take photo</button><button class="text-button" data-photo-library="${esc(id)}">Choose photo</button></div></div>${(e.photos || []).map((p) => `<figure class="detail-image"><img class="detail-photo" data-photo="${esc(p.id)}" alt="${esc(photoCaption(e))}"><figcaption class="photo-actions">${isCarePhoto(e) ? `<button class="text-button" data-keep-photo="${esc(p.id)}" data-id="${esc(id)}" aria-pressed="${p.keepsake === true}">${p.keepsake ? "Kept in Winnie" : "Keep in Winnie"}</button>` : ""}<button class="text-button" data-edit-photo-meta="${esc(p.id)}" data-id="${esc(id)}">Date & place</button><button class="text-button" data-download-photo="${esc(p.id)}">Save photo</button><button class="text-button danger" data-remove-photo="${esc(p.id)}" data-id="${esc(id)}">Remove photo</button></figcaption></figure>`).join("")}${!e.photos?.length ? '<p class="fine">No photos attached</p>' : ""}</section>
+      <section class="detail-section"><div class="detail-section-heading"><h3>Photos${e.photos?.length ? ` <span class="fine">${e.photos.length}</span>` : ""}</h3><div class="detail-photo-add"><button class="text-button" data-photo-camera="${esc(id)}">Take photo</button><button class="text-button" data-photo-library="${esc(id)}">Choose photo</button></div></div>${(e.photos || []).map((p) => `<figure class="detail-image"><img class="detail-photo" data-photo="${esc(p.id)}" alt="${esc(photoCaption(e))}"><figcaption class="photo-actions">${isCarePhoto(e) ? `<button class="text-button" data-keep-photo="${esc(p.id)}" data-id="${esc(id)}" aria-pressed="${p.keepsake === true}">${p.keepsake ? "Kept in Winnie" : "Keep in Winnie"}</button>` : ""}<button class="text-button" data-edit-photo-meta="${esc(p.id)}" data-id="${esc(id)}">Date & place</button><button class="text-button" data-download-photo="${esc(p.id)}">Save photo</button><button class="text-button danger" data-remove-photo="${esc(p.id)}" data-id="${esc(id)}" data-revision="${e.revision}">Remove photo</button></figcaption></figure>`).join("")}${!e.photos?.length ? '<p class="fine">No photos attached</p>' : ""}</section>
       ${["pee", "poop"].includes(e.type) ? `<section class="detail-section"><h3>Who started it?</h3><div class="signal-buttons">${["He asked", "We took him out"].map((s) => `<button aria-pressed="${e.signal === s}" data-signal="${s}" data-id="${esc(id)}" class="${e.signal === s ? "selected" : ""}">${s}</button>`).join("")}</div></section>` : e.signal ? `<p>${esc(e.signal)}</p>` : ""}
       ${e.photos?.length || e.milestone ? `<section class="detail-section"><h3>Remembering this day</h3>${recollectionsHTML(e)}<button class="text-button" data-recollect="${esc(id)}">${e.recollections?.[sync.session?.person]?.text?'Edit my recollection':'Add a recollection'}</button></section>`:''}
-      <footer class="detail-section"><button class="text-button danger" data-delete="${esc(id)}">Remove entry</button></footer><p id="form-error" class="error" role="alert"></p>
+      <footer class="detail-section"><button class="text-button danger" data-delete="${esc(id)}" data-revision="${e.revision}">Remove entry</button></footer><p id="form-error" class="error" role="alert"></p>
     </article>`,
   );
   if (back?.open && back.label) {
@@ -260,4 +274,76 @@ export function eventLabel(e) {
     (e.kind === "trainer" || e.who === "trainer")
     ? "Trainer visit"
     : TYPES[e.type]?.[1] || e.type;
+}
+
+export function confirmRemoval(id, revision, photoId) {
+  const session = sync.session;
+  const current = () => sync.view().events.find((e) => e.id === id);
+  const changed = () => {
+    if (session !== sync.session) return;
+    detail(id);
+    const notice = document.createElement("p");
+    notice.className = "changed-log";
+    notice.setAttribute("role", "alert");
+    notice.textContent =
+      "This entry changed. Check it before removing anything.";
+    $("dialog-content").prepend(notice);
+    $("dialog").scrollTop = 0;
+  };
+  const e = current(),
+    photo = photoId && e?.photos?.find((p) => p.id === photoId);
+  if (!e || e.deletedAt || revision !== e.revision || (photoId && !photo))
+    return changed();
+  const count = e.photos?.length || 0;
+  const subject = photo ? "photo" : "entry";
+  const subtitle = [eventLabel(e), e.foods?.join(" + "), person(e.loggedBy)]
+    .filter(Boolean)
+    .join(" · ");
+  openDialog(`<h2 id="dialog-title">Remove this ${subject}?</h2>
+    <p class="remove-summary">${esc(subtitle)}</p>${entryDate(e)}
+    ${photo ? `<div class="change-photo"><img data-photo="${esc(photoId)}" alt="Photo to remove"><button class="text-button" data-download-photo="${esc(photoId)}">Save a copy</button></div>` : e.note ? `<p class="remove-summary">${esc(e.note)}</p>` : ""}
+    <p class="fine">${photo ? "This removes the photo for both of you. The entry stays." : count ? "This removes the entry and " + (count === 1 ? "its photo" : count + " photos") + " for both of you." : "This removes the entry for both of you."}</p>
+    <div class="button-row"><button class="secondary" data-open="${esc(id)}">Keep it</button><button class="secondary danger" id="confirm-removal" data-confirm-delete="${esc(id)}">Remove ${subject}</button></div>
+    <p id="form-error" class="error" role="alert"></p>`);
+  if (photo) hydratePhotos();
+  const button = $("confirm-removal");
+  button.onclick = safe(async () => {
+    if (session !== sync.session || button.disabled) return;
+    if (current()?.revision !== revision) return changed();
+    button.disabled = true;
+    try {
+      await sync.enqueue(
+        photo ? "removePhoto" : "delete",
+        id,
+        photo ? { photoId } : {},
+        revision,
+      );
+      if (session !== sync.session) return;
+      if (button.isConnected) closeDialog();
+      const undo = async () => {
+        if (session !== sync.session) return false;
+        if (!photo) return sync.enqueue("restore", id, {}, revision + 1);
+        await sync.enqueue(
+          "attach",
+          id,
+          { photoId, ...(photo.metadata ? { metadata: photo.metadata } : {}) },
+          revision + 1,
+        );
+        if (photo.keepsake)
+          await sync.enqueue(
+            "keepPhoto",
+            id,
+            { photoId, keep: true },
+            revision + 2,
+          );
+      };
+      toast(
+        photo ? "Photo removed" : "Entry removed",
+        undo,
+        photo ? [["View entry", () => detail(id)]] : [],
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
