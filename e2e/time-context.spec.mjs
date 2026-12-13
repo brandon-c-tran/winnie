@@ -154,3 +154,76 @@ test("a record without a clock never gives a made-up time or age on Today", asyn
   await expect(page.locator("#detail-time")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("at breakfast yesterday's clocks and people stay visible without filling today's counts", async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(new Date("2026-12-12T07:00:00-08:00"));
+  const errors = await join(page, code(info));
+  await page.evaluate(async () => {
+    const { sync } = await import("/app/services.js?v=4.35");
+    for (const [type, stamp] of [
+      ["meal", "18:35"],
+      ["poop", "19:00"],
+      ["pee", "22:12"],
+    ]) {
+      await sync.enqueue("create", crypto.randomUUID(), {
+        type,
+        time: Date.parse("2026-12-11T" + stamp + ":00-08:00"),
+        who: "us",
+        time_precision: type === "poop" ? "approx" : "exact",
+        ...(type === "meal" ? { foods: ["Chicken"] } : {}),
+      });
+    }
+  });
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  for (const [width, height] of [
+    [390, 844],
+    [568, 320],
+    [669, 951],
+    [951, 669],
+    [360, 608],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator("[data-log=pee] .tm")).toHaveText("10:12 PM");
+    await expect(page.locator("[data-log=pee] .meta")).toContainText(
+      "Yesterday",
+    );
+    await expect(page.locator("[data-log=poop] .tm")).toHaveText("≈7:00 PM");
+    await expect(page.locator("[data-log=meal] .meal-time")).toHaveText(
+      "6:35 PM",
+    );
+    await expect(page.locator(".previous-meal")).toContainText("Yesterday");
+    await expect(page.locator(".previous-meal img")).toBeVisible();
+    await expect(page.locator("#day-jump .day-count").first()).toContainText(
+      "0",
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const nav = document.getElementById("tabbar").getBoundingClientRect();
+          const edge = nav.width > nav.height ? nav.top : innerHeight;
+          return [
+            ...document.querySelectorAll(
+              "#care-actions button, #log-row button",
+            ),
+          ].every(
+            (el) =>
+              el.getBoundingClientRect().bottom <= edge + 1 &&
+              el.scrollWidth - el.clientWidth <= 1,
+          );
+        }),
+      )
+      .toBe(true);
+  }
+  await page.setViewportSize({ width: 1024, height: 720 });
+  const previous = page.locator("#console-history button").first();
+  await expect(previous).toBeVisible();
+  await expect(previous).toContainText("Yesterday");
+  await previous.click();
+  await expect(page.locator("#dialog-title")).toContainText("Poop");
+  await page.locator("#dialog-close").click();
+  await page.locator("#care-actions [data-log=pee]").click();
+  await expect(page.locator("[data-log=pee] .meta")).toHaveText("Just now");
+  expect(errors).toEqual([]);
+});

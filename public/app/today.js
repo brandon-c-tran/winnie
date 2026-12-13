@@ -2,7 +2,7 @@ import { sharedStatus } from "../sync-status.js?v=4.35";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
 import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.35";
 import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.35";
-import { careStates, careDay } from "../care-plans.js?v=4.35";
+import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.35";
 import { fridgeState, onFridge } from "../fridge-model.js?v=4.35";
 import {
   latestCare,
@@ -319,7 +319,7 @@ function consoleHistory(events, now, shown) {
     rows = [];
   for (const e of events) {
     if (e.time > now || !Number.isFinite(e.time)) continue;
-    if (dayKey(e.time) !== today) break;
+    if (dayKey(e.time) !== today && !overnight(e, now)) break;
     if (
       shown.includes(e.id) ||
       !hasClock(e) ||
@@ -333,7 +333,7 @@ function consoleHistory(events, now, shown) {
       <span class="status-icon">${icon(typeIcon(e.type), "ic sm")}</span>
       <span class="console-label">${esc(eventLabel(e) + food)}</span>
       <span class="console-person">${actor ? `<span class="sr-only">logged by </span>${esc(actor)}` : ""}</span>
-      <span>${esc(careStamp(e, now, away))}</span>${icon("right", "ic sm")}
+      <span class="console-clock">${esc(careStamp(e, now, away)).replace("Yesterday · ", "<small>Yesterday</small>")}</span>${icon("right", "ic sm")}
     </button>`);
     if (rows.length === 4) break;
   }
@@ -346,14 +346,32 @@ function recordedAge(e, now, short = false) {
   if (age === "Just now") return "Just now";
   return (short ? "≈" : "About ") + age;
 }
+// At breakfast a calendar date alone hides the last evening's actual
+// clock time. Pair a recent clock with an explicit day across midnight.
+function overnight(e, now) {
+  return (
+    hasClock(e) &&
+    now - e.time < 86400000 &&
+    dayKey(e.time) === advanceDay(dayKey(now), -1, "day")
+  );
+}
 function tileAge(e, now) {
+  if (overnight(e, now)) {
+    const minutes = Math.floor((now - e.time) / 60000);
+    const age = minutes >= 60 ? Math.floor(minutes / 60) + "h" : minutes + "m";
+    return (
+      "Yesterday" +
+      (minutes > 0 ? `<span class="prior-age"> · ${age}</span>` : "")
+    );
+  }
   if (hasClock(e) && dayKey(e.time) === dayKey(now))
     return elapsed(e.time, now);
   return recordedAge(e, now, true);
 }
 function tileClock(e, now) {
   if (!e) return "None yet";
-  if (dayKey(e.time) !== dayKey(now)) return sfDate.format(e.time);
+  if (dayKey(e.time) !== dayKey(now) && !overnight(e, now))
+    return sfDate.format(e.time);
   if (!hasClock(e)) return "Today";
   return (e.time_precision === "approx" ? "≈" : "") + sfClock.format(e.time);
 }
@@ -404,7 +422,11 @@ function renderToday(events, timers, running, now) {
   const mealTime = tileClock(meal,now);
   const food = meal?.foods?.join(" + ");
   const servedBy = person(meal?.loggedBy);
-  const mealAgo = meal ? tileAge(meal,now).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
+  const prior = overnight(meal, now);
+  const mealAgo = meal && !prior ? tileAge(meal,now).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
+  const mealContext = prior
+    ? `${servedBy ? `<span class="prior-person">${esc(servedBy)} · </span>` : ""}Yesterday${meal.pending ? "<br>Not sent" : ""}`
+    : esc([servedBy, meal?.pending ? "Not sent" : mealAgo].filter(Boolean).join(" · "));
   const mealInfo = meal ? [careStamp(meal,now,away), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   html(
     "log-row",
@@ -412,9 +434,9 @@ function renderToday(events, timers, running, now) {
       `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal" aria-label="Log meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
         <span class="meal-head">${icon("meal")}Meal<span class="act">+ Log</span></span>
         <span class="meal-time">${esc(mealTime)}</span>
-        ${meal ? `<span class="meal-details">${face(meal.loggedBy,"tile-face")}<span>
+        ${meal ? `<span class="meal-details${prior ? " previous-meal" : ""}">${face(meal.loggedBy,"tile-face")}<span>
           ${food ? `<strong>${esc(food)}</strong>` : ""}
-          <span>${esc([servedBy, meal.pending ? "Not sent" : mealAgo].filter(Boolean).join(" · "))}</span>
+          <span>${mealContext}</span>
         </span></span>` : ""}
       </button>`,
       `<button class="px chip" style="--c:var(--photo)" data-act="photo">${icon("photo")}Photo</button>`,

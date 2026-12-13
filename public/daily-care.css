@@ -799,9 +799,13 @@
     font-size: 11px;
   }
   .today-console .quick-actions .log-row {
-    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(50px, 0.52fr));
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(49px, 0.52fr));
     padding-inline: 7px;
-    gap: 7px;
+    gap: 6px;
+  }
+  .quick-actions .log-row .chip {
+    margin-inline: 2px;
+    padding-inline: 1px;
   }
   .quick-actions .meal-time {
     font-size: 15px;
@@ -1502,4 +1506,53 @@ button.med-record:active {
   white-space: normal;
   text-align: right;
   text-wrap: balance;
+}
+
+#console-history .console-clock {
+  text-align: right;
+}
+#console-history .console-clock small {
+  display: block;
+  font-size: 11px;
+}
+@media (min-width:568px) and (max-width:840px) and (orientation:landscape) {
+  #console-history .console-clock:has(small) {
+    font-size:11px;
+    line-height: 1.15;
+  }
+}
+
+
+/* Keep yesterday visible when the other phone did the last evening log. */
+@media (max-width: 589px), (orientation: landscape) {
+  .previous-meal .prior-person {
+    display: none;
+  }
+  .previous-meal {
+    gap: 5px;
+  }
+  .previous-meal .face.tile-face {
+    display: block;
+    width: 22px;
+    height: 27px;
+  }
+}
+@container (max-width: 367px) {
+  .prior-age {
+    display: none;
+  }
+}
+@media (min-width: 500px) and (max-width: 554px) and (orientation: portrait) {
+  .prior-age {
+    display: none;
+  }
+}
+@container (max-width: 310px) {
+  .previous-meal {
+    gap: 2px;
+  }
+  .previous-meal .face.tile-face {
+    width: 18px;
+    height: 22px;
+  }
 }
