@@ -88,10 +88,12 @@ test("reports count days once across versions and rotations and never compare in
     [
       [390, 844],
       [812, 375],
+      [568, 320],
+      [720, 540],
       [951, 669],
       [669, 951],
     ].map(([w, h]) => screenLayout(w, h)),
-    ["phone", "landscape", "book", "upright"],
+    ["phone", "landscape", "landscape", "book", "book", "upright"],
   );
 });
 test("export revalidates stored data, removing coordinates, text, identifiers and spreadsheet formulas", () => {

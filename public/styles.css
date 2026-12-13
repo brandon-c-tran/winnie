@@ -4006,8 +4006,7 @@ details {
     width: min(720px, 100%);
   }
 }
-@media (min-width: 840px) and (orientation: landscape),
-       (min-width: 640px) and (max-height: 519px) and (orientation: landscape) {
+@media (min-width: 568px) and (orientation: landscape) {
   :root {
     --shell-w: min(100vw, 1040px);
     --shell-x: calc((100vw - var(--shell-w)) / 2);

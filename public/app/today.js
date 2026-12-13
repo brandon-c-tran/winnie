@@ -46,6 +46,7 @@ import { refreshCards } from "./activity.js?v=4.35";
 import { renderNearby } from "./nearby.js?v=4.35";
 import { syncNavigation } from "./menu.js?v=4.35";
 import { updateRecap } from "./recap.js?v=4.35";
+import { careStamp, hasClock } from "../care-context.js?v=4.35";
 
 const sfDate = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -293,6 +294,40 @@ function timerRow(run, now) {
   </div>`;
 }
 
+// Keep the log controls anchored as the room, status and timers resize.
+// A nested size container here can leave WebKit in the previous orientation.
+const historyBox = $("console-history");
+const historySize = new ResizeObserver(([entry]) => {
+  const capacity = Math.min(4, Math.floor(entry.contentRect.height / 46));
+  if (Number(historyBox.dataset.rows) !== capacity)
+    historyBox.dataset.rows = String(capacity);
+});
+historySize.observe(historyBox);
+function consoleHistory(events, now, shown) {
+  const today = dayKey(now),
+    rows = [];
+  for (const e of events) {
+    if (e.time > now || !Number.isFinite(e.time)) continue;
+    if (dayKey(e.time) !== today) break;
+    if (
+      shown.includes(e.id) ||
+      !hasClock(e) ||
+      !["pee", "poop", "meal"].includes(e.type)
+    )
+      continue;
+    const actor = person(e.loggedBy);
+    const food =
+      e.type === "meal" && e.foods?.length ? " · " + e.foods.join(" + ") : "";
+    rows.push(`<button data-open="${esc(e.id)}" aria-haspopup="dialog" style="--c:${typeColor(e.type)}">
+      <span class="status-icon">${icon(typeIcon(e.type), "ic sm")}</span>
+      <span class="console-label">${esc(eventLabel(e) + food)}</span>
+      <span class="console-person">${actor ? `<span class="sr-only">logged by </span>${esc(actor)}` : ""}</span>
+      <span>${esc(careStamp(e, now, away))}</span>${icon("right", "ic sm")}
+    </button>`);
+    if (rows.length === 4) break;
+  }
+  html("console-history", rows.join(""));
+}
 function renderToday(events, timers, running, now) {
   const last = events.find(
     (e) => e.time <= now && !["nap", "slumber", "walk"].includes(e.type),
@@ -319,6 +354,7 @@ function renderToday(events, timers, running, now) {
       ? `${running.type === "walk" ? "Walk" : "Sleep"} timer started ${clock(running.time)}`
       : "Winnie’s room",
   );
+  consoleHistory(events,now,timers.length?timers.map(e=>e.id):[last?.id]);
   const latest = latestCare(events, now);
   const tile = (type) => {
     const l = latest[type],
@@ -333,17 +369,21 @@ function renderToday(events, timers, running, now) {
   renderQuality(latest.poop);
   const meal = latest.meal;
   const mealToday = meal && dayKey(meal.time) === dayKey(now);
-  const mealInfo = meal
-    ? [
-        mealToday ? sfClock.format(meal.time) : elapsed(meal.time),
-        mealToday ? elapsed(meal.time) : "",
-        person(meal.loggedBy),
-      ].filter(Boolean)
-    : [];
+  const mealTime = !meal ? "None yet" : mealToday ? sfClock.format(meal.time) : sfDate.format(meal.time);
+  const food = meal?.foods?.join(" + ");
+  const servedBy = person(meal?.loggedBy);
+  const mealInfo = meal ? [mealTime, food, elapsed(meal.time), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   html(
     "log-row",
     [
-      `<button class="px chip" style="--c:var(--meal)" data-log="meal" aria-label="Log meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>${icon("meal")}Meal${mealInfo.map((text) => `<small>${esc(text)}</small>`).join("")}</button>`,
+      `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal" aria-label="Log meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
+        <span class="meal-head">${icon("meal")}Meal<span class="act">+ Log</span></span>
+        <span class="meal-time">${esc(mealTime)}</span>
+        ${meal ? `<span class="meal-details">${face(meal.loggedBy,"tile-face")}<span>
+          ${food ? `<strong>${esc(food)}</strong>` : ""}
+          <span>${esc([servedBy, meal.pending ? "Not sent" : elapsed(meal.time)].filter(Boolean).join(" · "))}</span>
+        </span></span>` : ""}
+      </button>`,
       `<button class="px chip" style="--c:var(--photo)" data-act="photo">${icon("photo")}Photo</button>`,
       `<button class="px chip" data-act="earlier">${icon("earlier")}Earlier</button>`,
       `<button class="px chip" data-act="more">${icon("more")}More</button>`,

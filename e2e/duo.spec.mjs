@@ -218,3 +218,105 @@ test("folded, the phone layout keeps the bottom tab bar and the age menu", async
   await expect(page.locator("#life-jump")).toBeVisible();
   await expect(page.locator("#timeline-index")).toBeHidden();
 });
+
+test("all six actions and the last food fit in intermediate postures with real caregiver labels", async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(new Date("2026-12-11T11:58:24-08:00"));
+  const errors = await join(page, code(info));
+  await page.evaluate(async () => {
+    const { sync } = await import("/app/services.js?v=4.35");
+    for (const [type, minutes] of [
+      ["pee", 30],
+      ["poop", 25],
+      ["meal", 4],
+    ]) {
+      await sync.enqueue("create", crypto.randomUUID(), {
+        type,
+        time: Date.now() - minutes * 60000,
+        time_precision: "exact",
+        who: "us",
+        ...(type === "meal"
+          ? { foods: ["Turkey and rice with pumpkin", "Chicken"] }
+          : {}),
+      });
+    }
+  });
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  const meal = page.locator(".meal-chip");
+  await expect(meal).toContainText("Turkey");
+  await expect(meal).toContainText("Brandon");
+  await expect(meal).toContainText("11:54 AM");
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [540, 720],
+    [669, 951],
+    [568, 320],
+    [640, 360],
+    [640, 520],
+    [720, 540],
+    [800, 700],
+    [840, 520],
+    [951, 669],
+    [1024, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const controls = [
+              ...document.querySelectorAll(
+                "#care-actions button,#log-row button",
+              ),
+            ];
+            const nav = document
+              .getElementById("tabbar")
+              .getBoundingClientRect();
+            const end = nav.width > nav.height ? nav.top : innerHeight;
+            return [
+              controls.length,
+              document.documentElement.scrollWidth <= innerWidth + 1,
+              controls.every((el) => {
+                const r = el.getBoundingClientRect();
+                return (
+                  r.width >= 44 &&
+                  r.height >= 44 &&
+                  r.top >= 0 &&
+                  r.bottom <= end + 1 &&
+                  r.left >= 0 &&
+                  r.right <= innerWidth + 1 &&
+                  el.scrollWidth - el.clientWidth <= 1
+                );
+              }),
+              [
+                ...document.querySelectorAll("#care-actions .tm,.meal-time"),
+              ].every((el) => el.getBoundingClientRect().height < 38),
+            ];
+          }),
+        { message: "usable controls at " + width + "x" + height },
+      )
+      .toEqual([6, true, true, true]);
+  }
+  const shortcut = page.locator("#console-history [data-open]").first();
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toContainText("Poop");
+  await shortcut.click();
+  await expect(page.locator("#dialog-title")).toHaveText("Poop");
+  await expect(page.locator("#dialog")).toHaveAttribute("data-side", "right");
+  await page.locator("#dialog-close").click();
+  await page.setViewportSize(UPRIGHT);
+  await expect(shortcut).toBeHidden();
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await box(page, "#care-actions [data-log=poop]")).top -
+          (await box(page, ".meal-chip")).top,
+      ),
+    )
+    .toBeLessThan(2);
+  await meal.click();
+  await expect(page.locator("#meal-context")).toContainText("Turkey and rice");
+  expect(errors).toEqual([]);
+});

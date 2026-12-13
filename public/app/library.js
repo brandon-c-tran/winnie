@@ -34,7 +34,7 @@ let patternDays = 28,
 
 // On an open book the search page has room for recent care beside the
 // results. Keep the same single disclosure at the end of the phone list.
-const bookLayout = matchMedia("(min-width: 840px) and (min-height: 520px) and (orientation: landscape)");
+const bookLayout = matchMedia("(min-width: 640px) and (min-height: 520px) and (orientation: landscape)");
 function placeLastCare() {
   const panel = $("last-care");
   $(bookLayout.matches ? "history-index" : "history-library").append(panel);

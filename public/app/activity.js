@@ -213,6 +213,7 @@ const clicks = [
   ["[data-spot-day]", "spot_replay"],
   ["#rewind,#forward,#replay-prev,#replay-next,[data-frame]", "scrub"],
   ["#replay-source", "replay_detail"],
+  ["#console-history [data-open]", "console_entry"],
   ["#story-items [data-open]", "logbook_detail"],
   ['#with-photos[aria-pressed="false"]', "photos_filter"],
   ["#day-prev,#day-next,[data-week-date]", "day"],

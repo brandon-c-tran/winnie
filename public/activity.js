@@ -10,8 +10,8 @@ export const layoutNames = {
   book: "Book",
 };
 export function screenLayout(w, h) {
-  if (w > h && ((w >= 840 && h >= 520) || (w >= 640 && h < 520)))
-    return h < 520 ? "landscape" : "book";
+  if (w > h && w >= 568)
+    return w >= 640 && h >= 520 ? "book" : "landscape";
   return w >= 600 && h >= w ? "upright" : "phone";
 }
 export const tools = {
@@ -114,6 +114,7 @@ export const groups = {
     spot_replay: "Morning chart replays",
     city_replay: "City replays",
     replay: "Day Replays opened",
+    console_entry: "Earlier logs opened beside the room",
     recap_open: "Caregiver recaps opened",
     recap_detail: "Entries opened from a recap",
     pair_week: "Weekly pee and poop comparisons",
