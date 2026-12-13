@@ -21,7 +21,7 @@ export function activityScreen(name) {
   screen = name;
 }
 function control(el) {
-  if (!el.closest("#today-view,#plans-view,#story-view")) return [];
+  if (!el.closest("#today-view,#plans-view,#story-view,#wrapped-view")) return [];
   if (el.closest("#story-navigation,#story-back,[data-tab]")) return [];
   return ["use_" + screen];
 }
@@ -208,7 +208,8 @@ const clicks = [
   ["[data-insights-view]", "insight_change"],
   ["[data-evidence]", "evidence"],
   ["#year-link", "year_link"],
-  ["#wrap-next,#wrap-prev", "chapter"],
+  ["#wrap-next,#wrap-prev,[data-chapter-index]", "chapter"],
+  ["[data-together-step],.together-entry","shared_day"],
   [".city-stamp", "city_replay"],
   ["[data-spot-day]", "spot_replay"],
   ["#rewind,#forward,#replay-prev,#replay-next,[data-frame]", "scrub"],

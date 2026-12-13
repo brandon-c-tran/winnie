@@ -106,6 +106,13 @@ export function opened(view, section) {
               ? "places"
               : "photos"
           : view;
+  // Wrapped opens inside the current destination. Leave the tab highlighted
+  // and keep annual browsing out of the shortcut suggestion counts.
+  if (destination === "wrapped") {
+    activityScreen(destination);
+    track("open_wrapped");
+    return;
+  }
   current = destination;
   activityScreen(destination);
   update({ open: destination });

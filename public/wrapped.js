@@ -127,6 +127,36 @@ export function weekRhythm(events, now) {
   });
 }
 
+// Attribution only exists in part of Winnie's history. Older anonymous
+// entries are still part of the year, but never stand in for either person.
+function togetherDay(rows) {
+  const by = { brandon: null, kim: null };
+  for (const e of rows) {
+    const who = e.loggedBy;
+    if (
+      !Object.hasOwn(by, who) ||
+      !e.id ||
+      e.source !== "manual" ||
+      !activities.includes(e.type) ||
+      e.pending ||
+      e.historical
+    )
+      continue;
+    const before = by[who];
+    if (
+      before &&
+      (before.time < e.time || (before.time === e.time && before.id <= e.id))
+    )
+      continue;
+    by[who] = {
+      id: e.id,
+      type: e.type,
+      time: e.time,
+      time_precision: e.time_precision,
+    };
+  }
+  return by;
+}
 // Each edition starts on January 1, including when it is opened from a
 // different time zone. Past years are recalculated if the log is corrected.
 export function wrapped(events, now, requestedYear) {
@@ -155,7 +185,11 @@ export function wrapped(events, now, requestedYear) {
     .filter((t) => t.points.length >= 2);
   const photos = [];
   const seen = new Set();
+  const team = { named: 0, days: [] };
   for (const day of keys) {
+    const { brandon, kim } = togetherDay(days.get(day));
+    if (brandon || kim) team.named++;
+    if (brandon && kim) team.days.push({ day, brandon, kim });
     for (const e of days.get(day)) {
       for (const p of winniePhotos(e)) {
         if (!p.id || seen.has(p.id) || p.metadata?.capturedAt > now) continue;
@@ -170,10 +204,12 @@ export function wrapped(events, now, requestedYear) {
     },
     (_, i) => days.get(advanceDay(start, i, "day"))?.length || 0,
   );
+  const together = team.days.length >= 3 ? team : null;
   const order = ritual(mornings);
   const spot = morningSpot(days, now);
   return {
     order,
+    together,
     spot,
     trends,
     photos,
@@ -189,6 +225,7 @@ export function wrapped(events, now, requestedYear) {
       order && "ritual",
       trends.length && "shift",
       keys.length >= 7 && "year",
+      together && "together",
       spot && "spot",
       photos.length >= 2 && "album",
       "log",

@@ -56,6 +56,7 @@
     <link rel="stylesheet" href="/nearby.css?v=4.35" />
     <link rel="stylesheet" href="/activity.css?v=4.35" />
     <link rel="stylesheet" href="/daily-care.css?v=4.35" />
+    <link rel="stylesheet" href="/annual.css?v=4.35" />
     <link rel="modulepreload" href="/navigation.js?v=4.35" />
     <link rel="modulepreload" href="/app/menu.js?v=4.35" />
     <!-- Fetch every module in parallel instead of discovering them one import at a time. -->
@@ -63,6 +64,7 @@
     <link rel="modulepreload" href="/app/camera-option.js?v=4.35" />
     <link rel="modulepreload" href="/app/correction.js?v=4.35" />
     <link rel="modulepreload" href="/app/wrapped.js?v=4.35" />
+    <link rel="modulepreload" href="/app/year-view.js?v=4.35" />
     <link rel="modulepreload" href="/wrapped.js?v=4.35" />
     <link rel="modulepreload" href="/app/replay.js?v=4.35" />
     <link rel="modulepreload" href="/replay.js?v=4.35" />
@@ -151,6 +153,27 @@
         </section>
 
         <div id="experience" hidden>
+          <section id="wrapped-view" class="is-insights" aria-labelledby="annual-title" hidden>
+            <div id="year-stage">
+              <h1 id="annual-title" class="sr-only">Winnie Wrapped</h1>
+              <div id="annual-top">
+                <button id="annual-return"><span data-icon="left"></span><span>Today</span></button>
+                <button id="annual-jump">Stories</button>
+                <button id="annual-card"><span data-icon="star"></span>Year card</button>
+              </div>
+              <div id="annual-slot"></div>
+            </div>
+            <aside id="annual-index" aria-label="Explore the year">
+              <button id="annual-cover" aria-label="Preview year card">
+                <canvas width="1080" height="1350" aria-hidden="true"></canvas>
+                <span><b id="annual-dates"></b><strong id="annual-days"></strong><span>Open year card</span></span>
+              </button>
+              <div id="annual-directory">
+                <h2 tabindex="-1">Stories</h2>
+                <div id="annual-links"></div>
+              </div>
+            </aside>
+          </section>
           <section id="today-view" aria-labelledby="today-title">
             <h1 id="today-title" class="sr-only">Today</h1>
             <div class="page-a today-console">
@@ -309,6 +332,7 @@
                   <button id="wrap-next" aria-label="Next story"><span data-icon="right"></span></button>
                 </header>
                 <div id="wrap-story" aria-live="polite"></div>
+                <button id="wrap-expand"><span data-icon="star"></span>All stories &amp; year card<span data-icon="right"></span></button>
               </section>
             </div>
             </div>

@@ -34,6 +34,10 @@ export function setTab(next) {
   }
   const inStory = !calendar && ["history", "photos"].includes(next);
   $("today-view").hidden = next !== "today";
+  $("wrapped-view").hidden = next !== "wrapped";
+  // Reuse the active story, including its year and replay position.
+  const host = $(next === "wrapped" ? "annual-slot" : "story-frame");
+  if ($("wrapped").parentElement !== host) host.append($("wrapped"));
   $("plans-view").hidden = next !== "plans";
   $("story-view").hidden = !inStory && next !== "insights" && !calendar;
   $("history-view").hidden = !["history", "insights"].includes(next);

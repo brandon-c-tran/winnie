@@ -1,12 +1,14 @@
 import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.35";
-import { $, esc } from "./format.js?v=4.35";
+import { $, esc, face, person } from "./format.js?v=4.35";
+import { localParts } from "../insights.js?v=4.35";
+import { hasClock } from "../care-context.js?v=4.35";
 import { html } from "./ui.js?v=4.35";
 import { icon, typeColor } from "../icons.js?v=4.35";
 import { spotChart } from "./nearby.js?v=4.35";
 import { loadCities } from "../places.js?v=4.35";
 import { cityYear, hasCityPin } from "../nearby.js?v=4.35";
 import { wrapped, weekRhythm } from "../wrapped.js?v=4.35";
-import { setTab } from "./nav.js?v=4.35";
+import { openYear, paintYear } from "./year-view.js?v=4.35";
 import { hydratePhotos } from "./entries.js?v=4.35";
 import { openReplay } from "./replay.js?v=4.35";
 
@@ -153,6 +155,42 @@ function year() {
     <details><summary>How to read the year</summary><p>Read down each week from left to right. The colors show 1–3, 4–8, 9–14 or 15+ entries. Blank squares have no log. Drag the slider to pick a recorded day.</p></details>`
   );
 }
+let sharedDay;
+function together() {
+  const { days, named } = data.together;
+  const pair = days.find((d) => d.day === sharedDay) || dailyChoice(days);
+  sharedDay = pair.day;
+  const entry = (who) => {
+    const e = pair[who],
+      minute = localParts(e.time).minute;
+    const time = hasClock(e)
+      ? (e.time_precision === "approx" ? "About " : "") +
+        clock((Math.floor(minute / 60) % 12 || 12) * 60 + (minute % 60)) +
+        (minute < 720 ? " AM" : " PM")
+      : "Time unknown";
+    return `<button class="together-entry" data-replay-day="${pair.day}" data-event="${esc(e.id)}"
+      aria-label="Replay ${person(who)}’s ${names[e.type].toLowerCase()} log, ${time} on ${date(pair.day)}">
+      ${face(who, "together-face")}
+      <b>${person(who)}</b>
+      <span>${glyph(e.type)}${names[e.type]}</span>
+      <span class="together-time">${time}</span>
+      <span class="together-replay">${icon("play", "ic sm")} Replay</span>
+    </button>`;
+  };
+  return (
+    hero(
+      `${days.length} shared days`,
+      `You both logged care on ${days.length} of the ${named} days with caregiver names.`,
+    ) +
+    `<div class="together-pick">
+      <button data-together-step="-1" aria-label="Earlier shared day">${icon("left", "ic sm")}</button>
+      <span>${date(pair.day)}<small>${days.indexOf(pair) + 1} of ${days.length} · SF time</small></span>
+      <button data-together-step="1" aria-label="Later shared day">${icon("right", "ic sm")}</button>
+    </div>
+    <div class="together-entries">${entry("brandon")}${entry("kim")}</div>
+    <details><summary>Which days count?</summary><p>A day counts once if you each logged a pee, poop or meal. The two replays open one entry from each of you. Only synced logs with a caregiver name count. Older records without a name stay in the rest of Wrapped.</p></details>`
+  );
+}
 function album() {
   const { photos } = data;
   const samples =
@@ -274,7 +312,7 @@ function draw() {
   root.dataset.chapter = chapter;
   html(
     "wrap-story",
-    { ritual, shift, year, spot, album, places, log }[chapter](),
+    { ritual, shift, year, together, spot, album, places, log }[chapter](),
   );
   if (chapter === "year") {
     const day = data.keys.includes(pickedDay)
@@ -285,6 +323,12 @@ function draw() {
     chooseYearDay(day);
   }
   if (chapter === "album") hydratePhotos();
+  paintYear(data, chapter, selectChapter);
+}
+function selectChapter(key) {
+  if (!data?.chapters.includes(key)) return;
+  chapter = key;
+  draw();
 }
 function turn(delta) {
   const a = data.chapters;
@@ -296,6 +340,16 @@ $("wrap-next").onclick = () => turn(1);
 root.addEventListener("click", (ev) => {
   const b = ev.target.closest("button");
   if (b?.dataset.replayDay) openReplay(b.dataset.replayDay, b.dataset.event, b);
+  if (b?.dataset.togetherStep && data?.together) {
+    const { days } = data.together;
+    const index = days.findIndex((d) => d.day === sharedDay);
+    const step = Number(b.dataset.togetherStep);
+    sharedDay = days[(index + step + days.length) % days.length].day;
+    draw();
+    root
+      .querySelector(`[data-together-step="${step}"]`)
+      ?.focus({ preventScroll: true });
+  }
   if (b?.dataset.trend) {
     trendType = b.dataset.trend;
     draw();
@@ -407,10 +461,8 @@ $("weekly-chart").onclick = (ev) => {
   }
   if (b?.dataset.replayDay) openReplay(b.dataset.replayDay, b.dataset.event, b);
 };
-$("year-link").onclick = () => {
-  setTab("insights");
-  root.querySelector("h2").focus({ preventScroll: true });
-  root.scrollIntoView({ block: "nearest" });
+$("year-link").onclick = $("wrap-expand").onclick = (event) => {
+  if (data) openYear(event.currentTarget);
 };
 $("wrap-year").onchange = (ev) => {
   edition = ev.target.value;
@@ -423,7 +475,9 @@ $("wrap-year").onchange = (ev) => {
 };
 export function renderWrapped(events, now, tab, filter) {
   const inIndex =
-    tab === "insights" || (tab === "photos" && filter === "memories");
+    tab === "wrapped" ||
+    tab === "insights" ||
+    (tab === "photos" && filter === "memories");
   inYearView = inIndex;
   $("story-frame").hidden = !inIndex;
   if (tab !== "today" && !inIndex) return;
@@ -438,6 +492,7 @@ export function renderWrapped(events, now, tab, filter) {
     if (!data) {
       html("wrap-story", "");
       html("weekly-chart", "");
+      paintYear(null);
       return;
     }
     html("wrap-year", data.years.map((y) => `<option>${y}</option>`).join(""));
@@ -461,6 +516,7 @@ export function renderWrapped(events, now, tab, filter) {
     draw();
   }
   if (prepareCities()) draw();
+  if (tab === "wrapped") paintYear(data, chapter, selectChapter);
   if (data)
     html("year-link", `${data.edition} Wrapped ${icon("right", "ic sm")}`);
 }

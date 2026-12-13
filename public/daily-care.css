@@ -1276,3 +1276,89 @@
     font-size: 13px;
   }
 }
+
+/* Both caregivers, equal space. Each portrait opens a real log on that date. */
+#wrapped[data-chapter="together"] {
+  --night: #462349;
+  --hills: #bc6581;
+  --land: #853e6a;
+  --star: #ffd575;
+}
+[data-chapter="together"] .wrap-dog {
+  background-position: 0 0;
+}
+.together-pick {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 12px;
+  text-align: center;
+  font: 650 18px/1.15 var(--px);
+}
+.together-pick small {
+  display: block;
+  color: var(--muted);
+  font: 500 12px/1.4 var(--ui);
+  margin-top: 3px;
+}
+#wrapped .together-pick button {
+  background: var(--ground);
+  width: 44px;
+}
+.together-entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 12px 14px;
+}
+#wrapped .together-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--ground);
+  border: 2px solid var(--text);
+  box-shadow: 0 3px var(--drop);
+  font: 500 14px var(--ui);
+  padding-top: 10px;
+}
+#wrapped .together-entry:active,
+#wrapped .together-pick button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.together-entry .together-face {
+  width: 62px;
+  height: 62px;
+  border: 2px solid var(--ink);
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.together-entry b {
+  font: 650 19px/1.2 var(--px);
+}
+.together-entry > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.together-entry .wrap-glyph {
+  width: 22px;
+  height: 22px;
+}
+.together-entry .wrap-glyph svg {
+  width: 15px;
+  height: 15px;
+}
+.together-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.together-replay {
+  margin-top: auto;
+  width: 100%;
+  font: 650 16px var(--px);
+  border-top: 1px solid var(--line);
+  min-height: 38px;
+  background: var(--surface);
+}

@@ -192,3 +192,51 @@ test("Replay preserves SF dates through DST, orders untimed entries last and nev
   assert.equal(illustration(records[2]).walk, true);
   assert.equal(records[1].end_time, undefined);
 });
+
+test("shared days require a named manual log from each caregiver in the same SF day and edition", () => {
+  const at = Date.parse("2026-01-03T22:30:00-08:00");
+  const row = (id, i, who, extra = {}) => ({
+    type: "meal",
+    id,
+    time: at - i * 86400000,
+    loggedBy: who,
+    source: "manual",
+    ...extra,
+  });
+  const rows = [0, 1, 2, 3].flatMap((i) => [
+    row("a" + i, i, "brandon"),
+    row("b" + i, i, "kim", {
+      type: "pee",
+      time: at - i * 86400000 + 40 * 60000,
+    }),
+  ]);
+  const end = at + 6 * 86400000;
+  const more = [
+    row("A", -1, "brandon"),
+    row("una", -1, null),
+    row("pending", -1, "kim", { pending: true }),
+    row("deleted", -1, "kim", { deletedAt: end }),
+    row("old", -1, "kim", { historical: true }),
+    row("excluded", -1, "kim", { analysisExcluded: true }),
+    row("other", -1, "kim", { type: "walk" }),
+    row("moment", -2, "kim", { type: "moment" }),
+    row("bad-kind", -1, "kim", { source: "imported_notes" }),
+    row("other-person", -1, "trainer"),
+    row("tie", 1, "brandon", { type: "poop" }),
+  ];
+  const data = wrapped([...rows, ...more], end, "2026");
+  assert.ok(data.chapters.includes("together"));
+  assert.equal(data.together.named, 4);
+  assert.deepEqual(
+    data.together.days.map((x) => x.day),
+    ["2026-01-01", "2026-01-02", "2026-01-03"],
+  );
+  assert.equal(data.together.days[1].brandon.id, "a1");
+  assert.equal(data.together.days[0].kim.id, "b2");
+  assert.deepEqual(
+    wrapped([...rows, ...more].reverse(), end, "2026").together,
+    data.together,
+  );
+  assert.equal(wrapped(rows, end, "2025").together, null);
+  assert.equal(wrapped(rows.slice(2), end, "2026").together, null);
+});
