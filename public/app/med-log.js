@@ -108,12 +108,13 @@ export function watchMedLog(form) {
         e.note,
       ]),
     ]);
-    if (confirming && key === reviewed) return true;
+    if (confirming && key === reviewed)
+      return matches.map((e) => [e.id, e.revision]);
     if (!matches.length) {
       reset();
       if (confirming)
         throw Error("The shared record changed. Check the log before saving.");
-      return true;
+      return [];
     }
     reviewed = key;
     check.querySelector(".med-matches").innerHTML = medRows(matches, now, away);

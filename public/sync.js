@@ -19,12 +19,38 @@ function nextChange(queue) {
   }
 }
 
+// A new care log can conflict with an entirely different entry. Only the
+// exact version reviewed can be acknowledged as a separate log on retry.
+export function separateCare(item) {
+  const { kind, eventId, payload } = item.command;
+  return (
+    kind === "create" &&
+    !!item.current?.id &&
+    item.current.id !== eventId &&
+    !!(payload?.repeatOf || Array.isArray(payload?.checkedNearby))
+  );
+}
+
+// Automatic location is a second write, often queued before a phone is
+// online. A pin shown with a new log can follow only that same new log.
+export function includesNewPin(parent, next) {
+  const c = next?.command;
+  return (
+    separateCare(parent) &&
+    !next?.error &&
+    next?.person === parent.person &&
+    c?.eventId === parent.command.eventId &&
+    c.kind === "edit" &&
+    c.expectedRevision === 1 &&
+    !!c.payload?.placePin &&
+    Object.keys(c.payload).length === 1
+  );
+}
 // A conflict response may have arrived after the last poll. Conversely,
 // polling while a review is open can bring a newer shared copy.
 export function reviewEntry(data, item) {
   const { eventId, kind } = item.command;
-  if (kind === "create" && item.command.payload?.repeatOf && item.current) {
-    // The competing meal has a different ID from the unsent creation.
+  if (separateCare(item)) {
     const latest = data.snapshot.events.find(e => e.id === item.current.id);
     return latest?.revision >= item.current.revision ? latest : item.current;
   }
@@ -666,27 +692,32 @@ export class WinnieSync extends EventTarget {
         throw Error("Finish syncing the previous choice first.");
       if (seenRevision != null && (current?.revision || 0) !== seenRevision)
         throw Error("The shared version changed again. Check the latest entry.");
+      const pin = includesNewPin(item, related[1]) ? related[1] : null;
       if (keepMine) {
-        const separate = c.kind === "create" && c.payload?.repeatOf && item.current && item.current.id !== c.eventId;
+        const separate = separateCare(item);
         if (
           !current ||
-          (current.deletedAt && c.kind !== "restore") ||
+          (current.deletedAt && c.kind !== "restore" && !separate) ||
           (["create", "recover"].includes(c.kind) && !separate)
         )
           throw new Error(
             "Open the shared entry to decide how to keep this information.",
           );
         c.operationId = uid();
-        if (separate) delete c.payload.repeatOf;
-        else c.expectedRevision = current.revision;
+        if (separate) {
+          delete c.payload.repeatOf;
+          const seen = new Map(c.payload.checkedNearby || []);
+          seen.set(current.id, current.revision);
+          c.payload.checkedNearby = [...seen];
+        } else c.expectedRevision = current.revision;
         if (c.kind === "recollect")
           c.payload.previous = current.recollections?.[item.person]?.text || "";
         delete item.error;
         delete item.current;
-      } else d.queue = d.queue.filter((q) => q.command.operationId !== id);
+      } else d.queue = d.queue.filter((q) => q.command.operationId !== id && q !== pin);
       // A choice covers exactly the change that was shown. In particular,
       // "Keep shared version" can never authorize a later queued deletion.
-      const next = related[1];
+      const next = related[pin ? 2 : 1];
       if (next && !next.error) {
         next.error = "Check this follow-up against the latest shared version.";
         next.followUp = true;

@@ -1,5 +1,5 @@
 // Only the change shown here is authorized when the user picks a version.
-import { reviewEntry } from "../sync.js?v=4.35";
+import { includesNewPin, reviewEntry, separateCare } from "../sync.js?v=4.35";
 import { $, clock, dateLabel, esc, face, person } from "./format.js?v=4.35";
 import { eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 import { sync } from "./services.js?v=4.35";
@@ -73,7 +73,13 @@ function changeText(q, current, mine) {
       );
     }
     case "create":
-      if (p.repeatOf) return differences(e, { time: true, foods: true });
+      if (separateCare(q))
+        return differences(
+          e,
+          p.type === "meal"
+            ? { time: true, foods: true }
+            : { time: true, note: true },
+        );
       return differences(e, p) || "New entry";
     default:
       return (
@@ -83,7 +89,11 @@ function changeText(q, current, mine) {
   }
 }
 function version(q, current, mine) {
-  const who = mine ? q.person : current?.editedBy || current?.loggedBy;
+  const who = mine
+    ? q.person
+    : separateCare(q)
+      ? current?.loggedBy
+      : current?.editedBy || current?.loggedBy;
   const title = mine ? "This phone" : "Shared now";
   return `<section class="change-side ${mine ? "local" : "shared"}"><header>${face(who)}<strong>${title}${person(who) ? " · " + person(who) : ""}</strong></header>${changeText(q, current, mine)}</section>`;
 }
@@ -112,19 +122,38 @@ function changeCard(q) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const separate =
-    kind === "create" &&
-    !!payload.repeatOf &&
-    q.current &&
-    q.current.id !== eventId;
+  const separate = separateCare(q);
+  const sameKind = separate && current.type === payload.type;
+  const near =
+    sameKind &&
+    !current.deletedAt &&
+    Math.abs(current.time - payload.time) <= 15 * 60000;
+  const heading = near
+    ? payload.type === "meal"
+      ? "Is this a second meal?"
+      : "Two medication entries?"
+    : separate
+      ? eventLabel(payload)
+      : title;
+  const why = !separate
+    ? q.error
+    : current.deletedAt
+      ? "The other entry was removed. Yours is still on this phone."
+      : !sameKind
+        ? "The other entry changed to " + eventLabel(current) + "."
+        : near
+          ? "These times are within 15 minutes of each other."
+          : "The shared log changed. Check both entries.";
   const canApply =
     (q.current || q.followUp) &&
     current &&
-    (!current.deletedAt || kind === "restore") &&
+    (!current.deletedAt || kind === "restore" || separate) &&
     (!["create", "recover"].includes(kind) || separate);
   const destructive = ["delete", "removePhoto"].includes(kind);
   const localLabel = separate
-    ? "Log separately"
+    ? current.deletedAt
+      ? "Log mine"
+      : "Log separately"
     : kind === "delete"
       ? "Remove entry"
       : kind === "removePhoto"
@@ -138,14 +167,16 @@ function changeCard(q) {
     payload.photoId &&
     ["attach", "removePhoto", "keepPhoto", "photoMetadata"].includes(kind);
   const button = `<button class="secondary small ${destructive ? "danger" : ""}" data-resolve="${esc(operationId)}" data-mine="yes">${localLabel}</button>`;
-  const more = related.length - 1;
-  return `<article class="recovery change-card" data-choice="${esc(operationId)}" data-revision="${current?.revision || 0}">
-    <h3>${esc(title)}</h3><p class="fine">${esc(subtitle)}</p>
+  const pin = includesNewPin(q, related[1]);
+  const more = related.length - (pin ? 2 : 1);
+  return `<article class="recovery change-card${separate ? " care-comparison" : ""}" data-choice="${esc(operationId)}" data-revision="${current?.revision || 0}">
+    <h3>${esc(heading)}</h3>${separate ? "" : `<p class="fine">${esc(subtitle)}</p>`}
     ${photo ? `<div class="change-photo"><img data-photo="${esc(payload.photoId)}" alt="Photo to review"><button class="text-button" data-download-photo="${esc(payload.photoId)}">Save a copy</button></div>` : ""}
     <div class="change-pair">${version(q, current, false)}${version(q, current, true)}</div>
-    <p class="fine">${esc(q.error)}</p>
+    <p class="fine">${esc(why)}</p>
+    ${pin ? '<p class="fine">Your location pin stays with your entry only.</p>' : ""}
     ${more ? `<p class="fine">${more === 1 ? "One more change is" : more + " more changes are"} waiting. Review each one separately.</p>` : ""}
-    <div class="button-row"><button class="primary small" data-resolve="${esc(operationId)}">Keep shared version</button>
+    <div class="button-row"><button class="primary small" data-resolve="${esc(operationId)}">${separate && current.deletedAt ? "Skip my entry" : "Keep shared version"}</button>
     ${canApply ? (destructive ? `<details><summary>Review removal</summary><p class="fine">${kind === "delete" ? "Remove this entry for both of you?" : "Remove this photo for both of you?"}</p>${button}</details>` : button) : ""}</div>
   </article>`;
 }

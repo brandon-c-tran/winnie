@@ -161,3 +161,80 @@ test("a change to the last food blocks a stale shortcut without losing the origi
   );
   assert.equal(doc.events.length, 1);
 });
+
+test("reconnect checks the 15-minute meal window in both directions and ignores removed or untimed entries", () => {
+  for (const delta of [-901, -900, -1, 0, 1, 900, 901]) {
+    const doc = migrate({ events: [] });
+    applyCommand(doc, create("partner", now + delta * 1000), kim);
+    const dinner = create("mine", now, { checkedNearby: [] });
+    if (Math.abs(delta) <= 900) {
+      assert.throws(() => applyCommand(doc, dinner, brandon), /separate meal/);
+      assert.equal(doc.events.length, 1);
+      assert.equal(doc.receipts[dinner.operationId], undefined);
+      dinner.payload.checkedNearby = [["partner", 1]];
+    }
+    applyCommand(doc, dinner, brandon);
+    assert.equal(doc.events.at(-1).checkedNearby, undefined);
+    assert.ok(applyCommand(doc, dinner, brandon).duplicate);
+  }
+  for (const extra of [
+    { deletedAt: now },
+    { historical: true },
+    { time_precision: "unknown" },
+    { time_precision: "day" },
+    { loggedBy: "brandon" },
+  ]) {
+    const doc = migrate({
+      events: [{ ...meal(now, "other"), loggedBy: "kim", ...extra }],
+    });
+    applyCommand(doc, create("mine", now, { checkedNearby: [] }), brandon);
+    assert.equal(doc.events.at(-1).id, "mine");
+  }
+});
+
+test("a separate entry acknowledges only the exact versions shown on that phone", () => {
+  const doc = migrate({ events: [] });
+  applyCommand(doc, create("partner", now), kim);
+  const dinner = create("mine", now, { checkedNearby: [["partner", 1]] });
+  applyCommand(
+    doc,
+    {
+      protocol: 4,
+      operationId: "edit",
+      kind: "edit",
+      eventId: "partner",
+      expectedRevision: 1,
+      payload: { foods: ["Salmon"] },
+    },
+    kim,
+  );
+  assert.throws(() => applyCommand(doc, dinner, brandon), /separate meal/);
+  dinner.payload.checkedNearby = [["partner", 2]];
+  applyCommand(doc, create("another", now + 120000), kim);
+  assert.throws(() => applyCommand(doc, dinner, brandon), /separate meal/);
+  dinner.payload.checkedNearby.push(["another", 1]);
+  applyCommand(doc, dinner, brandon);
+  assert.equal(doc.events.length, 3);
+});
+
+test("a late medication log checks both caregivers and leaves older clients unchanged", () => {
+  for (const author of [kim, brandon]) {
+    const doc = migrate({ events: [] });
+    const logged = create("other", now - 1000, {
+      type: "medication",
+      note: "First example",
+    });
+    applyCommand(doc, logged, author);
+    const pending = create("mine", now, {
+      type: "medication",
+      note: "Second example",
+      checkedNearby: [],
+    });
+    assert.throws(() => applyCommand(doc, pending, brandon), /separate entry/);
+    pending.payload.checkedNearby = [["other", 1]];
+    applyCommand(doc, pending, brandon);
+    assert.equal(doc.events.at(-1).note, "Second example");
+    applyCommand(doc, create("legacy", now, { type: "medication" }), brandon);
+    assert.equal(doc.events.length, 3);
+  }
+});

@@ -46,7 +46,10 @@ let lastProblem;
 export function mealShortcut(now) {
   const problem = sync.data.queue.find(
     (q) =>
-      q.error && q.command.kind === "create" && q.command.payload?.repeatOf,
+      q.error &&
+      q.command.kind === "create" &&
+      q.command.payload?.type === "meal" &&
+      (q.command.payload.repeatOf || q.command.payload.checkedNearby),
   );
   if (problem) {
     if (
@@ -89,6 +92,7 @@ document.addEventListener(
       const id = await log("meal", {
         foods: [offered.food],
         repeatOf: offered.id,
+        checkedNearby: [],
       });
       if (id) track("meal_repeat");
     } finally {
@@ -342,6 +346,7 @@ export function mealPicker({
       state.actionLock = 0;
       const id = await log("meal", {
         foods: food ? [food] : [],
+        checkedNearby: overlap ? [[overlap.id, overlap.revision]] : [],
         ...(time === null
           ? {}
           : { time, time_precision: precision, retroactive: true }),

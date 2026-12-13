@@ -1049,6 +1049,24 @@
   color: var(--muted);
   font-size: 13px;
 }
+.care-comparison .change-pair {
+  margin-block: 8px;
+}
+.care-comparison .change-side {
+  padding: 9px 10px;
+}
+.care-comparison .change-side b {
+  display: inline;
+  margin-right: 8px;
+}
+.care-comparison .change-side header {
+  margin-bottom: 4px;
+}
+.care-comparison .button-row button {
+  align-self: stretch;
+  flex: 1;
+  padding-inline: 6px;
+}
 .change-card .button-row button {
   min-height: 44px;
   white-space: normal;

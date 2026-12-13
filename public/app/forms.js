@@ -187,10 +187,11 @@ export function editForm(
         !e.photos?.length
       )
         throw new Error("Choose a photo or add a few words for this moment.");
-      if (
-        !entrySaved && reviewMedication &&
-        payload.type === "medication" && !reviewMedication.review(payload.time)
-      ) return;
+      if (!entrySaved && reviewMedication && payload.type === "medication") {
+        const checked = reviewMedication.review(payload.time);
+        if (!checked) return;
+        payload.checkedNearby = checked;
+      }
       // Send only the fields actually edited. Choosing to keep an offline
       // note must not put back an older meal, time or place from the form.
       if (id && !entrySaved) {
