@@ -146,52 +146,16 @@ self.addEventListener("fetch", (event) => {
     event.request.method !== "GET"
   )
     return;
-  if (event.request.mode === "navigate") {
-    // Open instantly from cache; refresh the shell in the background. A new
-    // deploy changes CACHE, and the page reloads itself on APP_UPDATED.
-    const network = fetch(event.request).then(async (response) => {
-      if (response.ok)
-        await (await caches.open(CACHE)).put("/index.html", response.clone());
-      return response;
-    });
-    event.waitUntil(network.catch(() => {}));
-    event.respondWith(
-      caches
-        .match("/index.html")
-        .then((cached) => cached || network)
-        .catch(() => network),
-    );
-    return;
-  }
-  if (/\.(js|css)$/.test(url.pathname) && !url.search) {
-    // Unversioned module imports (vendor files): cache first, refresh in the background.
-    event.respondWith(
-      caches.match(event.request).then((cached) => {
-        const network = fetch(event.request).then(async (response) => {
-          if (response.ok)
-            await (await caches.open(CACHE)).put(event.request, response.clone());
-          return response;
-        });
-        event.waitUntil(network.catch(() => {}));
-        return cached || network;
-      }),
-    );
-    return;
-  }
+  // The index and all its modules belong to one install. A network index
+  // could point to a newer, incomplete release if connectivity cuts out.
+  // Keep this worker pinned until the next complete shell is activated.
+  // Unknown requests and household data never enter the offline shell.
+  const key = event.request.mode === "navigate" ? "/index.html" : event.request;
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            event.waitUntil(
-              caches.open(CACHE).then((c) => c.put(event.request, copy)),
-            );
-          }
-          return response;
-        }),
-    ),
+    caches
+      .match(key, { cacheName: CACHE })
+      .catch(() => null)
+      .then((response) => response || fetch(event.request)),
   );
 });
 self.addEventListener("push", (event) => {
