@@ -1,14 +1,14 @@
-import { loadCities, placeDay } from "./places.js?v=4.31";
+import { loadCities, placeDay } from "./places.js?v=4.32";
 import {
   travelAtlas,
   regionKey,
   regionName,
   travelDate,
   travelRange,
-} from "./travel.js?v=4.31";
-import { ageAt } from "./lifetime.js?v=4.31";
-import { icon } from "./icons.js?v=4.0";
-import { createTravelMap } from "./travel-map.js?v=4.31";
+} from "./travel.js?v=4.32";
+import { ageAt } from "./lifetime.js?v=4.32";
+import { icon } from "./icons.js?v=4.32";
+import { createTravelMap } from "./travel-map.js?v=4.32";
 
 export function createPlacesView({ root, esc, entry, hydratePhotos }) {
   let events = [],

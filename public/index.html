@@ -23,7 +23,7 @@
       content="Winnie's shared care log for Brandon and Kim."
     />
     <title>Winnie</title>
-    <link rel="manifest" href="/manifest.json?v=4.31" />
+    <link rel="manifest" href="/manifest.json?v=4.32" />
     <link
       rel="icon"
       type="image/png"
@@ -50,38 +50,38 @@
       crossorigin
     />
     <link rel="stylesheet" href="/vendor/leaflet.css" />
-    <link rel="stylesheet" href="/styles.css?v=4.31" />
+    <link rel="stylesheet" href="/styles.css?v=4.32" />
     <!-- Fetch every module in parallel instead of discovering them one import at a time. -->
-    <link rel="modulepreload" href="/app.js?v=4.31" />
-    <link rel="modulepreload" href="/app/format.js?v=4.31" />
-    <link rel="modulepreload" href="/app/state.js?v=4.31" />
-    <link rel="modulepreload" href="/app/services.js?v=4.31" />
-    <link rel="modulepreload" href="/app/ui.js?v=4.31" />
-    <link rel="modulepreload" href="/app/nav.js?v=4.31" />
-    <link rel="modulepreload" href="/app/today.js?v=4.31" />
-    <link rel="modulepreload" href="/app/library.js?v=4.31" />
-    <link rel="modulepreload" href="/app/entries.js?v=4.31" />
-    <link rel="modulepreload" href="/app/logging.js?v=4.31" />
-    <link rel="modulepreload" href="/app/forms.js?v=4.31" />
-    <link rel="modulepreload" href="/app/settings.js?v=4.31" />
-    <link rel="modulepreload" href="/app/photos.js?v=4.31" />
-    <link rel="modulepreload" href="/app/clicks.js?v=4.31" />
-    <link rel="modulepreload" href="/app/trainer.js?v=4.31" />
-    <link rel="modulepreload" href="/sync.js?v=4.31" />
-    <link rel="modulepreload" href="/room.js?v=4.31" />
-    <link rel="modulepreload" href="/icons.js?v=4.0" />
-    <link rel="modulepreload" href="/care-view.js?v=4.31" />
-    <link rel="modulepreload" href="/care-plans.js?v=4.31" />
-    <link rel="modulepreload" href="/fridge.js?v=4.31" />
-    <link rel="modulepreload" href="/fridge-model.js?v=4.31" />
-    <link rel="modulepreload" href="/places.js?v=4.31" />
-    <link rel="modulepreload" href="/places-view.js?v=4.31" />
-    <link rel="modulepreload" href="/insights.js?v=4.31" />
-    <link rel="modulepreload" href="/insight-view.js?v=4.31" />
-    <link rel="modulepreload" href="/everyday.js?v=4.31" />
-    <link rel="modulepreload" href="/care-state.js?v=4.31" />
-    <link rel="modulepreload" href="/auto-place.js?v=4.31" />
-    <link rel="modulepreload" href="/selection.js?v=4.31" />
+    <link rel="modulepreload" href="/app.js?v=4.32" />
+    <link rel="modulepreload" href="/app/format.js?v=4.32" />
+    <link rel="modulepreload" href="/app/state.js?v=4.32" />
+    <link rel="modulepreload" href="/app/services.js?v=4.32" />
+    <link rel="modulepreload" href="/app/ui.js?v=4.32" />
+    <link rel="modulepreload" href="/app/nav.js?v=4.32" />
+    <link rel="modulepreload" href="/app/today.js?v=4.32" />
+    <link rel="modulepreload" href="/app/library.js?v=4.32" />
+    <link rel="modulepreload" href="/app/entries.js?v=4.32" />
+    <link rel="modulepreload" href="/app/logging.js?v=4.32" />
+    <link rel="modulepreload" href="/app/forms.js?v=4.32" />
+    <link rel="modulepreload" href="/app/settings.js?v=4.32" />
+    <link rel="modulepreload" href="/app/photos.js?v=4.32" />
+    <link rel="modulepreload" href="/app/clicks.js?v=4.32" />
+    <link rel="modulepreload" href="/app/trainer.js?v=4.32" />
+    <link rel="modulepreload" href="/sync.js?v=4.32" />
+    <link rel="modulepreload" href="/room.js?v=4.32" />
+    <link rel="modulepreload" href="/icons.js?v=4.32" />
+    <link rel="modulepreload" href="/care-view.js?v=4.32" />
+    <link rel="modulepreload" href="/care-plans.js?v=4.32" />
+    <link rel="modulepreload" href="/fridge.js?v=4.32" />
+    <link rel="modulepreload" href="/fridge-model.js?v=4.32" />
+    <link rel="modulepreload" href="/places.js?v=4.32" />
+    <link rel="modulepreload" href="/places-view.js?v=4.32" />
+    <link rel="modulepreload" href="/insights.js?v=4.32" />
+    <link rel="modulepreload" href="/insight-view.js?v=4.32" />
+    <link rel="modulepreload" href="/everyday.js?v=4.32" />
+    <link rel="modulepreload" href="/care-state.js?v=4.32" />
+    <link rel="modulepreload" href="/auto-place.js?v=4.32" />
+    <link rel="modulepreload" href="/selection.js?v=4.32" />
     <link rel="modulepreload" href="/vendor/suncalc.js" />
   </head>
   <body>
@@ -89,9 +89,11 @@
     <div class="shell">
       <main id="main" tabindex="-1">
         <section id="connect" hidden class="connect">
-          <div class="connect-dog" aria-hidden="true"></div>
-          <h1>Winnie</h1>
-          <p class="connect-lede">Code from Settings on the other phone.</p>
+          <div class="connect-art">
+            <div class="connect-dog" aria-hidden="true"></div>
+            <h1>Winnie</h1>
+          </div>
+          <p class="connect-lede">On the other phone, open Settings and choose <strong>Add a device</strong> to get a code.</p>
           <form id="connect-form">
             <label
               >Code<input
@@ -145,8 +147,10 @@
           <button id="room-closet" class="room-closet" data-room-action="closet" aria-label="Open Winnie's closet"><span class="sr-only">Winnie's closet</span></button>
               <button id="partner-box" class="dialogue" hidden></button>
               <div class="hud">
-                <span class="hud-pill hud-name">Winnie</span
-                ><span class="hud-pill" id="hud-time"></span>
+                <button class="hud-name" data-act="explore" aria-label="Explore Winnie's room" aria-haspopup="dialog">
+                  <span data-icon="walk"></span>Winnie<span data-icon="right"></span>
+                </button>
+                <span id="hud-time"></span>
                 <span class="hud-grow"></span>
                 <button class="hud-pill sync" id="sync-chip" data-s="ok">
                   <span class="dot" aria-hidden="true"></span
@@ -161,7 +165,7 @@
                 </button>
               </div>
             </div>
-            <p class="status" id="room-status" aria-live="polite"></p>
+            <div class="status" id="room-status" aria-live="polite"></div>
             <div id="pending-banner" class="notice" hidden></div>
             <div id="active-bar" hidden></div>
             <div id="care-actions" class="log-big"></div>
@@ -169,6 +173,7 @@
             <div id="log-row" class="log-row"></div>
             </div>
             <div class="page-b today-record">
+            <button id="day-jump" class="day-jump" aria-controls="timeline"></button>
             <section id="routine-care" class="card routine-care" aria-labelledby="routine-title"></section>
             <section
               id="also-today"
@@ -189,8 +194,9 @@
             <section id="on-this-day" class="card" hidden></section>
             <section class="daylog" aria-labelledby="day-title">
               <div class="day-head">
-                <h2 id="day-title">Today</h2>
+                <h2 id="day-title" tabindex="-1">Today</h2>
                 <span id="day-label" class="muted"></span>
+                <button id="day-reset" class="text-button" hidden>Back to today</button>
                 <span class="day-nav">
                   <button class="px btn" id="day-prev" aria-label="Previous day">
                     <span data-icon="left"></span></button
@@ -313,6 +319,6 @@
       accept="application/json,.json"
       hidden
     />
-    <script type="module" src="/app.js?v=4.31"></script>
+    <script type="module" src="/app.js?v=4.32"></script>
   </body>
 </html>

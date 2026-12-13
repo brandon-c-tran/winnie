@@ -1,17 +1,17 @@
 // Long-lived services: the shared log, the room, plans, notes, places, location.
-import { createCare } from "../care-view.js?v=4.31";
-import { createPlacesView } from "../places-view.js?v=4.31";
-import { createFridge } from "../fridge.js?v=4.31";
-import { createAutoPlace } from "../auto-place.js?v=4.31";
-import { createRoom } from "../room.js?v=4.31";
-import { WinnieSync } from "../sync.js?v=4.31";
-import { $, esc, person } from "./format.js?v=4.31";
-import { detail, entry, hydratePhotos } from "./entries.js?v=4.31";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.31";
-import { editForm } from "./forms.js?v=4.31";
-import { log, routineSheet } from "./logging.js?v=4.31";
-import { roomObject } from "./today.js?v=4.31";
-import { pantryNextHTML } from "./pantry-view.js?v=4.31";
+import { createCare } from "../care-view.js?v=4.32";
+import { createPlacesView } from "../places-view.js?v=4.32";
+import { createFridge } from "../fridge.js?v=4.32";
+import { createAutoPlace } from "../auto-place.js?v=4.32";
+import { createRoom } from "../room.js?v=4.32";
+import { WinnieSync } from "../sync.js?v=4.32";
+import { $, esc, person } from "./format.js?v=4.32";
+import { detail, entry, hydratePhotos } from "./entries.js?v=4.32";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.32";
+import { editForm } from "./forms.js?v=4.32";
+import { log, routineSheet } from "./logging.js?v=4.32";
+import { roomObject } from "./today.js?v=4.32";
+import { pantryNextHTML } from "./pantry-view.js?v=4.32";
 
 export const sync = new WinnieSync();
 export const places = createPlacesView({

@@ -9,7 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "check": "node scripts/check.mjs && eslint .",
     "test:e2e": "playwright test",
-    "dev:large": "WINNIE_DEV_SEED=large node scripts/dev.mjs",
+    "dev:large": "node scripts/dev.mjs --large",
     "lint": "eslint ."
   },
   "dependencies": {

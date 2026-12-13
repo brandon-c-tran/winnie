@@ -1,5 +1,5 @@
-import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.31";
-import { icon } from "./icons.js?v=4.0";
+import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.32";
+import { icon } from "./icons.js?v=4.32";
 const face = (id, size = "sm") =>
   id === "brandon" || id === "kim"
     ? `<img class="face ${size}" src="/photos/${id}-pixel.png" alt="" aria-hidden="true">`

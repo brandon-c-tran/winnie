@@ -1,17 +1,18 @@
-import { recordDay } from '../lifetime.js?v=4.31';
-import { isCarePhoto } from "../keepsakes.js?v=4.31";
-import { createReactionPicker } from "./reaction-picker.js?v=4.31";
-import { recollectionsHTML } from './recollections.js?v=4.31';
+import { recordDay } from '../lifetime.js?v=4.32';
+import { isCarePhoto } from "../keepsakes.js?v=4.32";
+import { createReactionPicker } from "./reaction-picker.js?v=4.32";
+import { recollectionsHTML } from './recollections.js?v=4.32';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { QUALITY } from "../pantry.js?v=4.31";
-import { placeLabel } from "../places.js?v=4.31";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.0";
-import { photoCaption } from "../everyday.js?v=4.31";
-import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.31";
-import { TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.31";
-import { openDialog, safe, toast } from "./ui.js?v=4.31";
-import { placeSummary } from "./forms.js?v=4.31";
-import { state } from "./state.js?v=4.31";
+import { overdue } from "../care-state.js?v=4.32";
+import { QUALITY } from "../pantry.js?v=4.32";
+import { placeLabel } from "../places.js?v=4.32";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.32";
+import { photoCaption } from "../everyday.js?v=4.32";
+import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.32";
+import { TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.32";
+import { openDialog, safe, toast } from "./ui.js?v=4.32";
+import { placeSummary } from "./forms.js?v=4.32";
+import { state } from "./state.js?v=4.32";
 
 document.addEventListener("click", safe(async ev => {
   const button = ev.target.closest("[data-keep-photo]");
@@ -116,13 +117,19 @@ function entryFacts(e, duration) {
     .join("");
 }
 
-const entryClock = e => {
-  if (["date","day","unknown","interval"].includes(e.time_precision)) return 'Time not exact';
-  try { return new Intl.DateTimeFormat([], {timeZone:e.timezone || 'America/Los_Angeles',hour:'numeric',minute:'2-digit'}).format(e.time); } catch {return clock(e.time);}
+const entryClock = (e, time = e.time) => {
+  if (time === e.time && ["date","day","unknown","interval"].includes(e.time_precision)) return "Time not exact";
+  try {
+    return new Intl.DateTimeFormat([], {
+      timeZone: e.timezone || "America/Los_Angeles", hour: "numeric", minute: "2-digit",
+    }).format(time);
+  } catch { return clock(time); }
 };
-const entryDay = e => dateLabel(new Date(recordDay(e)+'T12:00').getTime());
+const entryDay = e => dateLabel(new Date(recordDay(e)+"T12:00").getTime());
 function entryDate(e) {
-  return `<dl class="entry-dates"><div><dt>Date</dt><dd>${entryDay(e)}</dd></div><div><dt>${e.end_time != null ? "Started" : "Time"}</dt><dd>${entryClock(e)}</dd></div>${e.end_time != null ? `<div><dt>Ended</dt><dd>${dateLabel(e.end_time) !== dateLabel(e.time) ? dateLabel(e.end_time) + "<br>" : ""}${clock(e.end_time)}</dd></div>` : ""}</dl>`;
+  const start = entryDay(e);
+  const end = e.end_time != null && entryDay({ time: e.end_time, timezone: e.timezone });
+  return `<dl class="entry-dates"><div><dt>Date</dt><dd>${start}</dd></div><div><dt>${end ? "Started" : "Time"}</dt><dd>${entryClock(e)}</dd></div>${end ? `<div><dt>Ended</dt><dd>${end !== start ? end + "<br>" : ""}${entryClock(e, e.end_time)}</dd></div>` : ""}</dl>`;
 }
 
 function rowResult(e) {
@@ -139,7 +146,7 @@ function rowResult(e) {
     return e.end_time < e.time
       ? "Time needs review"
       : `${Math.round((e.end_time - e.time) / 60000)} min`;
-  if (["nap", "slumber", "walk"].includes(e.type)) return e.historical ? "End not recorded" : "In progress";
+  if (["nap", "slumber", "walk"].includes(e.type)) return e.historical || overdue(e) ? "End not recorded" : "In progress";
   return "";
 }
 
