@@ -274,3 +274,97 @@ test("dragging on a tile neither records a pee nor loses the next keyboard activ
   expect(await read(page)).toHaveLength(1);
   expect(errors).toEqual([]);
 });
+
+test("a partner sync between press and release cannot swallow a care tap or a hold", async ({
+  page,
+  browser,
+}, info) => {
+  const shared = code(info);
+  const errors = await join(page, shared);
+  const peer = await browser.newContext(info.project.use);
+  try {
+    const kim = await peer.newPage();
+    const other = await join(kim, shared, "kim");
+    for (const p of [page, kim])
+      await p.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+    const syncDuring = async (selector, type, hold = false) => {
+      const key = await kim.evaluate(async (type) => {
+        const { sync } = await import("/app/services.js?v=4.35");
+        const id = crypto.randomUUID();
+        await sync.enqueue("create", id, {
+          type,
+          time: Date.now(),
+          who: "us",
+          time_precision: "exact",
+          ...(type === "meal" ? { foods: ["Turkey"] } : {}),
+        });
+        return id;
+      }, type);
+      await confirm(kim);
+      const button = page.locator(selector);
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      const arrived = await page.evaluate(async (id) => {
+        const { sync } = await import("/app/services.js?v=4.35");
+        await sync.refresh();
+        return sync.view().events.some((e) => e.id === id);
+      }, key);
+      if (hold) await page.waitForTimeout(530);
+      await page.mouse.up();
+      expect(arrived).toBe(true);
+    };
+    await syncDuring('#care-actions [data-log="pee"]', "poop");
+    await expect(toast(page)).toContainText("Pee logged", { timeout: 2200 });
+    await confirm(page);
+    await syncDuring('#log-row [data-log="meal"]', "meal");
+    await expect(page.locator("#meal-context")).toContainText("Turkey");
+    await page.locator("#dialog-close").click();
+    await expect(page.locator("#dialog")).toBeHidden();
+    await syncDuring('#care-actions [data-log="poop"]', "pee", true);
+    await expect(page.locator("#dialog-title")).toHaveText("Log earlier");
+    expect(
+      (await read(page))
+        .filter((e) => e.loggedBy === "brandon")
+        .map((e) => e.type),
+    ).toEqual(["pee"]);
+    expect(errors).toEqual([]);
+    expect(other).toEqual([]);
+  } finally {
+    await peer.close();
+  }
+});
+
+test("a double tap makes one log, but explicit Undo or a failed save permits an immediate retry", async ({
+  page,
+}, info) => {
+  // Hold wall time constant so a retry stays inside the accidental double-tap window.
+  await page.clock.setFixedTime(new Date("2026-12-12T10:00:00-08:00"));
+  const errors = await join(page, code(info));
+  const tile = page.locator('#care-actions [data-log="pee"]');
+  await page.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+  await tile.dblclick();
+  await confirm(page);
+  expect(await read(page)).toHaveLength(1);
+  await page.locator("#undo").click();
+  await expect(toast(page)).toContainText("Undone");
+  expect(await read(page)).toHaveLength(0);
+  await page.evaluate(async () => {
+    const { sync } = await import("/app/services.js?v=4.35");
+    const save = sync.queueCommand.bind(sync);
+    sync.queueCommand = (...args) => {
+      sync.queueCommand = save;
+      throw Error("Test save failed");
+    };
+  });
+  await tile.click();
+  await expect(toast(page)).toContainText("Test save failed", {
+    timeout: 2100,
+  });
+  await tile.click();
+  await expect(toast(page)).toContainText("Pee logged");
+  await confirm(page);
+  expect(await read(page)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});

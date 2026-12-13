@@ -1,3 +1,8 @@
+/* Hit the stable control even while the label or portrait is updating. */
+#care-actions button *,
+#log-row button * {
+  pointer-events: none;
+}
 #profile-changed {
   margin: auto;
   width: min(380px, 91vw);

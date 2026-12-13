@@ -67,6 +67,7 @@ async function undoLog(original) {
   }
   autoPlace.cancel(e.id);
   await sync.enqueue("delete",e.id,{},e.revision);
+  clearQuickLock(e.id);
   return true;
 }
 // A hold belongs to one gesture on one tile. A drag, cancelled touch, or
@@ -111,9 +112,17 @@ document.addEventListener("visibilitychange",cancelHold);
 document.addEventListener("contextmenu", (ev) => {
   if (ev.target.closest("[data-log]")) ev.preventDefault();
 });
+function clearQuickLock(id) {
+  if (state.freshEntry !== id) return;
+  state.lastLogType = null;
+  state.actionLock = 0;
+  state.freshEntry = null;
+  if (state.flashEntry === id) state.flashEntry = null;
+}
 export async function log(type, extra = {}, capture = null) {
   if (type === "meal" && !extra.foods) return mealPicker();
-  if (type === state.lastLogType && Date.now() - state.actionLock < 600) return;
+  const elapsed = Date.now() - state.actionLock;
+  if (type === state.lastLogType && elapsed >= 0 && elapsed < 600) return;
   state.actionLock = Date.now();
   state.lastLogType = type;
   if (["walk", "sleep", "nap", "slumber"].includes(type)) {
@@ -148,7 +157,12 @@ export async function log(type, extra = {}, capture = null) {
     try { capture(eventId, saved); }
     catch { /* The regular photo prompt below is still available. */ }
   }
-  await saved;
+  try {
+    await saved;
+  } catch (err) {
+    clearQuickLock(eventId);
+    throw err;
+  }
   const timer = ["nap", "slumber", "walk"].includes(type);
   if (!timer)
     room.react(["pee", "poop", "meal"].includes(type) ? type : "heart");

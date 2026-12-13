@@ -31,7 +31,7 @@ import { pantryHTML } from "./pantry-view.js?v=4.35";
 import { QUALITY } from "../pantry.js?v=4.35";
 import { finishTimer, log } from "./logging.js?v=4.35";
 import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.35";
-import { html, toast } from "./ui.js?v=4.35";
+import { html, renderedHTML, toast } from "./ui.js?v=4.35";
 import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 import { legacyDiff } from "./settings.js?v=4.35";
 import { renderLastTimes, renderStory } from "./library.js?v=4.35";
@@ -305,6 +305,34 @@ function timerRow(run, now) {
   </div>`;
 }
 
+// A sync or minute change can land between pointerdown and click. Keep
+// the actual six controls mounted, including their focus and hold targets.
+function actionRow(id, value) {
+  if (renderedHTML.get(id) === value) return;
+  const row = $(id);
+  if (!row.children.length) return html(id, value);
+  const template = document.createElement("template");
+  template.innerHTML = value;
+  const next = Array.from(template.content.children);
+  const key = (b) => b.dataset.log || b.dataset.act;
+  if (
+    row.children.length !== next.length ||
+    next.some((b, i) => key(b) !== key(row.children[i]))
+  )
+    return html(id, value);
+  next.forEach((button, i) => {
+    const target = row.children[i];
+    if (target.isEqualNode(button)) return;
+    target.className = button.className;
+    for (const attr of ["aria-label", "aria-description"]) {
+      if (button.hasAttribute(attr))
+        target.setAttribute(attr, button.getAttribute(attr));
+      else target.removeAttribute(attr);
+    }
+    target.replaceChildren(...button.childNodes);
+  });
+  renderedHTML.set(id, value);
+}
 // Keep the log controls anchored as the room, status and timers resize.
 // A nested size container here can leave WebKit in the previous orientation.
 const historyBox = $("console-history");
@@ -416,7 +444,7 @@ function renderToday(events, timers, running, now) {
       logged = l && state.flashEntry === l.id;
     return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
-  html("care-actions", tile("pee") + tile("poop"));
+  actionRow("care-actions", tile("pee") + tile("poop"));
   renderQuality(latest.poop);
   const meal = latest.meal;
   const mealTime = tileClock(meal,now);
@@ -429,7 +457,7 @@ function renderToday(events, timers, running, now) {
     ? `Yesterday${meal.pending ? "<br>Not sent" : ""}`
     : esc(meal?.pending ? "Not sent" : mealAgo);
   const mealInfo = meal ? [careStamp(meal,now,away), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
-  html(
+  actionRow(
     "log-row",
     [
       `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal" aria-label="Log meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
