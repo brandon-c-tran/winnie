@@ -127,23 +127,45 @@ const dueToday = (view) =>
   careStates(view.profile, view.events).some(
     (s) => !s.paused && s.due && s.due <= careDay(),
   );
-function greetPartner(theirs) {
-  if (!theirs.length || document.hidden || state.tab !== "today") return;
-  const newest = theirs[0];
-  room.react(newest.type === "meal" ? "partnerMeal" : "partner");
-  // When several updates arrive together the recap already lists them all.
-  if(theirs.length===1)dialogue(newest.loggedBy,`Logged ${eventLabel(newest).toLowerCase()} ${careStamp(newest,Date.now(),away)}`,newest.id);
-}
-// A Stardew-style dialogue box in the room when the other person logs something.
+// A short greeting in the upper corner leaves Winnie and the tiles clear.
+// Keep a visible greeting accurate if the partner fixes or undoes a log.
 let dialogueTimer = 0;
-function dialogue(who, text, eventId) {
+function greetPartner(theirs, events, now) {
   const box = $("partner-box");
-  box.innerHTML = `<img class="dlg-face" src="/photos/${who}-pixel.png" alt=""><span class="dlg-text"><b>${esc(person(who))}</b><span>${esc(text)}</span></span>`;
-  box.setAttribute("aria-label", `${person(who)}: ${text}. Open entry`);
+  if (document.hidden || state.tab !== "today" || theirs.length > 1) {
+    box.hidden = true;
+    return;
+  }
+  if (!theirs.length && box.hidden) return;
+  const row = theirs[0] || events.find((e) => e.id === box.dataset.event);
+  if (!row || row.time > now) {
+    box.hidden = true;
+    return;
+  }
+  const who = row.loggedBy;
+  const food =
+    row.type === "meal" && row.foods?.length
+      ? " · " + row.foods.join(" + ")
+      : "";
+  const label = "Logged " + eventLabel(row).toLowerCase() + food;
+  const stamp = careStamp(row, now, away);
+  html(
+    "partner-box",
+    `<img class="dlg-face" src="/photos/${who}-pixel.png" alt="">
+    <b>${esc(person(who))}</b><span class="dlg-clock">${esc(stamp)}</span>
+    <span class="dlg-text">${esc(label)}</span>`,
+  );
+  box.setAttribute(
+    "aria-label",
+    `${person(who)}: ${label}. ${stamp}. Open entry`,
+  );
+  if (!theirs.length) return;
+  room.react(row.type === "meal" ? "partnerMeal" : "partner");
   box.hidden = false;
+  box.dataset.event = row.id;
   box.onclick = () => {
     box.hidden = true;
-    detail(eventId);
+    detail(row.id);
   };
   clearTimeout(dialogueTimer);
   dialogueTimer = setTimeout(() => (box.hidden = true), 7000);
@@ -265,7 +287,7 @@ export function render() {
       room.set({ weather: w });
     }
   });
-  greetPartner(updateRecap(sync.session, events, now));
+  greetPartner(updateRecap(sync.session, events, now), events, now);
   hydratePhotos();
   if (state.tab === "plans") {
     html("supplies", suppliesHTML());

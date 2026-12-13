@@ -2767,13 +2767,16 @@ details {
 .dialogue {
   position: absolute;
   z-index: 3;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  display: flex;
+  top: calc(var(--room-hud-height) + 9px);
+  left: 9px;
+  max-width: min(252px, 100% - 18px);
+  width: max-content;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 32px auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 6px;
+  column-gap: 8px;
+  padding: 6px 9px 6px 6px;
   text-align: left;
   line-height: 1.2;
   color: var(--ink);
@@ -2788,12 +2791,12 @@ details {
     inset 0 0 0 3px #e0b25c;
   animation: dialogue-in 180ms steps(3) both;
   cursor: pointer;
-  max-width: 420px;
-  margin-inline: auto;
+  --ink: #22264a;
 }
 .dlg-face {
-  width: 52px;
-  height: 60px;
+  grid-row: 1/3;
+  width: 32px;
+  height: 36px;
   object-fit: contain;
   object-position: center bottom;
   background: #f6e7c9;
@@ -2802,20 +2805,26 @@ details {
   flex: none;
 }
 .dlg-text {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  font: 500 14px var(--ui);
+  grid-column: 2 / -1;
+  font: 500 13px/16px var(--ui);
 }
-.dlg-text b {
-  font: 700 15px var(--px);
+.dialogue b {
+  font: 700 15px/16px var(--px);
 }
-.dlg-text span {
-  overflow-wrap: anywhere;
+.dlg-text,
+.dlg-clock {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dlg-clock {
+  text-align: right;
+  font: 500 11px/18px var(--ui);
+  color: #57506b;
 }
 @keyframes dialogue-in {
   from {
-    transform: translateY(12px);
+    transform: translateX(-12px);
     opacity: 0;
   }
 }

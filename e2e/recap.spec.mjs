@@ -127,3 +127,70 @@ test("reading an update works offline and a later log stays new across a device 
     await other.close();
   }
 });
+
+test("a partner greeting leaves room for Winnie and follows an immediate correction or Undo", async ({
+  page,
+  browser,
+}, info) => {
+  const shared = code(info);
+  const errors = await join(page, shared, "kim");
+  const other = await browser.newContext(info.project.use);
+  try {
+    const b = await other.newPage();
+    await join(b, shared);
+    const id = await record(b, "meal", 7);
+    await pull(page);
+    const box = page.locator("#partner-box");
+    await expect(box).toContainText("Beef");
+    const change = async (kind) => {
+      await b.evaluate(
+        async ({ kind, id }) => {
+          const { sync } = await import("/app/services.js?v=4.35");
+          await sync.enqueue(
+            kind,
+            id,
+            kind === "edit"
+              ? { foods: ["Rice and chicken with vegetables"] }
+              : {},
+          );
+        },
+        { kind, id },
+      );
+      await expect(b.locator("#sync-status")).toHaveText("Up to date");
+      await pull(page);
+    };
+    await change("edit");
+    await expect(box).toContainText("Rice and chicken");
+    for (const [width, height] of [
+      [390, 844],
+      [951, 669],
+      [669, 951],
+      [568, 320],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          box.evaluate((el) => {
+            const frame = document
+              .querySelector("#room")
+              .getBoundingClientRect();
+            const rect = el.getBoundingClientRect();
+            return (
+              rect.bottom < frame.top + frame.height * 0.5 &&
+              rect.top >= frame.top &&
+              rect.left >= frame.left &&
+              rect.right <= frame.right &&
+              rect.height >= 44
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    await change("delete");
+    await expect(box).toBeHidden();
+    await expect(page.locator("#partner-catchup")).toBeHidden();
+    expect(errors).toEqual([]);
+  } finally {
+    await other.close();
+  }
+});
