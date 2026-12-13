@@ -209,11 +209,11 @@ export class WinnieSync extends EventTarget {
     if (!session || session !== this.session)
       throw new Error("The active profile changed. Reopen this entry to continue.");
   }
-  async change(fn) {
+  async change(fn, stores = ["homes"]) {
     const session = this.session;
     this.requireSession(session);
     const result = await new Promise((resolve, reject) => {
-      const tx = this.db.transaction("homes", "readwrite"),
+      const tx = this.db.transaction(stores, "readwrite"),
         store = tx.objectStore("homes"),
         req = store.get(session.home);
       let value;
@@ -221,7 +221,7 @@ export class WinnieSync extends EventTarget {
         value = req.result || empty();
         try {
           this.requireSession(session);
-          fn(value);
+          fn(value, tx);
           store.put(value, session.home);
         } catch (err) {
           reject(err);
@@ -441,45 +441,53 @@ export class WinnieSync extends EventTarget {
     this.flush();
     return id;
   }
-  async addPhoto(eventId, blob, metadata = null, id = uid()) {
-    if (this.view().events.find(e => e.id === eventId)?.photos?.some(p => p.id === id)) return id;
+  async addPhoto(eventId, blob, metadata = null, id = uid(), matches = null) {
+    if (
+      this.view()
+        .events.find((e) => e.id === eventId)
+        ?.photos?.some((p) => p.id === id)
+    )
+      return id;
     const session = this.session;
     let attached = false;
     // Store bytes rather than a Blob: WebKit can abort IndexedDB writes of
     // canvas-created Blobs. Existing Blob records remain readable below.
     const stored = { bytes: await blob.arrayBuffer(), type: blob.type };
     this.requireSession(session);
-    await new Promise((resolve, reject) => {
-      const t = this.db.transaction("photos", "readwrite");
-      t.objectStore("photos").put(stored, `${session.home}/${id}`);
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-    });
-    this.requireSession(session);
-    await this.change((d) => {
-      const event = project(d).events.find(
-        (e) => e.id === eventId && !e.deletedAt,
-      );
-      if (!event)
-        throw new Error(
-          "The entry was removed. Your photo remains on this device.",
+    // Verify the destination against the latest local queue. Store the
+    // photo and the command together or leave both stores untouched.
+    await this.change(
+      (d, tx) => {
+        const event = project(d).events.find(
+          (e) => e.id === eventId && !e.deletedAt,
         );
-      if (event.photos?.some(p => p.id === id)) return;
-      attached = true;
-      d.queue.push({
-        command: {
-          protocol: 4,
-          operationId: uid(),
-          kind: "attach",
-          eventId,
-          expectedRevision: event.revision,
-          payload: { photoId: id, metadata },
-        },
-        person: this.session.person,
-        queuedAt: Date.now(),
-        upload: id,
-      });
-    });
+        if (!event)
+          throw new Error("The entry was removed. No photo was attached.");
+        if (event.photos?.some((p) => p.id === id)) return;
+        if (d.queue.some((q) => q.error && q.command.eventId === eventId))
+          throw Error("Review the pending change for this entry first.");
+        if (matches && !matches(event))
+          throw Error(
+            "The care entry changed. Check it before attaching a photo.",
+          );
+        tx.objectStore("photos").put(stored, `${session.home}/${id}`);
+        attached = true;
+        d.queue.push({
+          command: {
+            protocol: 4,
+            operationId: uid(),
+            kind: "attach",
+            eventId,
+            expectedRevision: event.revision,
+            payload: { photoId: id, metadata },
+          },
+          person: this.session.person,
+          queuedAt: Date.now(),
+          upload: id,
+        });
+      },
+      ["homes", "photos"],
+    );
     if (attached) this.measure?.("photo");
     this.flush();
     return id;

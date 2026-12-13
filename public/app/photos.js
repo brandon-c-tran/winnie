@@ -1,7 +1,8 @@
 import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.35';
 import { cityFor, cityLabel, loadCities } from '../places.js?v=4.35';
 // Photo picking, resizing, and saving.
-import { $, clock, dateLabel, esc, uid } from "./format.js?v=4.35";
+import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.35";
+import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.35";
 import {
   closeDialog,
   openDialog,
@@ -30,32 +31,123 @@ function clearDraft() {
   draft = null;
 }
 
+// Keep album drafts and care evidence separate. The quick path is only
+// offered from an empty Today composer, before picking or typing anything.
+const away =
+  Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
+function recentCarePhotos(form, current) {
+  const session = sync.session;
+  const targets = recentPhotoTargets(facts(), session.person, Date.now());
+  if (!targets.length) return;
+  const area = document.createElement("section");
+  area.id = "photo-recent-care";
+  area.innerHTML = `<h3>Attach to a recent log</h3>
+ ${targets
+   .map(
+     (e) => `<button type="button" data-photo-recent="${esc(e.id)}">
+ <span class="sq" style="--c:var(--poop)">${icon("poop", "ic sm")}</span>
+ <span><b>Poop · ${careStamp(e, Date.now(), away)}</b>
+ <small>${esc(person(e.loggedBy))} · No photo</small></span>
+ <strong>Choose</strong>${icon("right", "ic sm")}</button>`,
+   )
+   .join("")}
+ <p class="fine">Saved in Care photos. Use Keep in Winnie to add one to memories.</p>`;
+  form.querySelector("#photo-draft-status").after(area);
+  form.addEventListener("input", () => area.remove(), { once: true });
+  area.onclick = (event) => {
+    const id = event.target.closest("[data-photo-recent]")?.dataset.photoRecent;
+    if (
+      !id ||
+      session !== sync.session ||
+      draft !== current ||
+      current.busy ||
+      current.preparing ||
+      current.items.length ||
+      form.elements.note.value
+    )
+      return;
+    const original = targets.find((e) => e.id === id);
+    const row = recentPhotoTargets(facts(), session.person, Date.now()).find(
+      (e) => e.id === id,
+    );
+    if (!samePhotoTarget(original, row)) {
+      area.remove();
+      $("form-error").textContent =
+        "That log changed. Open it from Today to check the latest entry.";
+      return;
+    }
+    clearDraft();
+    detail(id, { label: "Back to photos", open: () => addPhotos() });
+    choosePhoto(id, false, null, original);
+  };
+}
 export function addPhotos(care = false, restored = null) {
   if (!care && !restored && resumeDialogDraft("photos:" + sync.session?.home))
     return;
   if (care) {
     openDialog(
-      `<h2 id="dialog-title">Attach to care entry</h2><label class="search-box"><span class="sr-only">Find care entry</span><input id="attach-search" type="search" placeholder="Search date, note or type"></label><div id="attach-entries" class="attach-entries"></div><button class="text-button" data-act="earlier">Add a care entry</button><p id="form-error" class="error" role="alert"></p>`,
+      `<h2 id="dialog-title">Attach to care entry</h2><label class="search-box"><span class="sr-only">Find care entry</span><input id="attach-search" type="search" placeholder="Search date, caregiver, food or type"></label><div id="attach-entries" class="attach-entries"></div><button class="text-button" data-act="earlier">Add a care entry</button><p id="form-error" class="error" role="alert"></p>`,
     );
+    const list = $("attach-entries");
+    let limit = 40,
+      visible = [];
     const show = () => {
       const query = $("attach-search").value.trim().toLowerCase();
       const entries = facts().filter(
         (e) =>
           isCarePhoto(e) &&
-          `${eventLabel(e)} ${dateLabel(e.time)} ${e.note || ""}`
-            .toLowerCase()
-            .includes(query),
+          e.time <= Date.now() &&
+          (!query ||
+            `${eventLabel(e)} ${dateLabel(e.time)} ${person(e.loggedBy)} ${e.note || ""} ${(e.foods || []).join(" ")}`
+              .toLowerCase()
+              .includes(query)),
       );
-      $("attach-entries").innerHTML =
-        entries
-          .slice(0, 40)
+      visible = entries.slice(0, limit);
+      list.innerHTML =
+        visible
           .map(
             (e) =>
-              `<button class="attach-entry" data-attach-entry="${esc(e.id)}"><span><strong>${esc(eventLabel(e))}</strong><small>${dateLabel(e.time)}</small>${e.note ? `<span>${esc(e.note)}</span>` : ""}</span><span class="entry-time">${clock(e.time)}</span></button>`,
+              `<button class="attach-entry" data-attach-entry="${esc(e.id)}"><span><strong>${esc(eventLabel(e))}</strong><small>${esc([dateLabel(e.time), person(e.loggedBy)].filter(Boolean).join(" · "))}</small>
+              <small>${!e.photos?.length ? "No photo" : e.photos.length === 1 ? "1 photo" : e.photos.length + " photos"}</small>
+              ${e.note ? `<span>${esc(e.note)}</span>` : ""}</span><span class="entry-time">${hasClock(e) ? (e.time_precision === "approx" ? "About " : "") + clock(e.time) : "Time unknown"}</span></button>`,
           )
           .join("") || '<p class="fine">No matching care entries.</p>';
+      if (entries.length > limit)
+        list.insertAdjacentHTML(
+          "beforeend",
+          '<button class="text-button" id="attach-more">Show more entries</button>',
+        );
     };
-    $("attach-search").oninput = show;
+    list.onclick = (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      if (b.id === "attach-more") {
+        const first = limit;
+        limit += 40;
+        show();
+        list.children[first]?.focus();
+        return;
+      }
+      const id = b.dataset.attachEntry;
+      const original = visible.find((e) => e.id === id);
+      if (
+        !samePhotoTarget(
+          original,
+          facts().find((e) => e.id === id),
+        )
+      ) {
+        show();
+        $("form-error").textContent =
+          "The shared entry changed. Check the updated list.";
+        return;
+      }
+      detail(id);
+      choosePhoto(id, false, null, original);
+    };
+    $("attach-search").oninput = () => {
+      limit = 40;
+      show();
+    };
     show();
     return;
   }
@@ -100,6 +192,7 @@ export function addPhotos(care = false, restored = null) {
     }),
   );
   composer.elements.note.disabled = current.saved;
+  if(state.tab==="today" && !restored)recentCarePhotos(composer,current);
 
   renderDraft();
   $("photo-composer").onsubmit = safe(async (event) => {
@@ -175,6 +268,8 @@ document.addEventListener("winnie:resume-draft", ({ detail: data }) => {
 });
 function renderDraft() {
   if (!draft || !$("photo-draft")) return;
+  if (draft.items.length || draft.busy) $("photo-recent-care")?.remove();
+  if ($("photo-recent-care")) $("photo-recent-care").hidden=!!draft.preparing;
   const zones = Intl.supportedValuesOf?.('timeZone') || ['America/Los_Angeles','America/Chicago','America/New_York','UTC'];
   $('photo-draft').innerHTML = draft.items.slice(0,draft.shown || 12).map((item, index) => {
     const m = item.metadata;
@@ -220,10 +315,6 @@ document.addEventListener("click", (event) => {
     if (item) URL.revokeObjectURL(item.url);
     markDialogDirty();
     renderDraft();
-  }
-  if (b.dataset.attachEntry) {
-    detail(b.dataset.attachEntry);
-    choosePhoto(b.dataset.attachEntry);
   }
 });
 
@@ -292,11 +383,21 @@ async function photoFile(file) {
 // The picker can return after sync, rotation or a change of surface. Bind
 // its result to the original entry and never attach it to a newer form.
 const pickers = new WeakMap();
-export function choosePhoto(target, camera = false, ready = null) {
+export function choosePhoto(
+  target,
+  camera = false,
+  ready = null,
+  original = null,
+) {
   const input = $(camera ? "camera-input" : "library-input");
   const pick = {
     target,
     ready,
+    original:
+      original ||
+      (!ready && target !== "album" && target !== "form"
+        ? facts().find((e) => e.id === target)
+        : null),
     session: sync.session,
     form: $("event-form"),
     album: draft,
@@ -453,7 +554,8 @@ for (const id of ["camera-input", "library-input"])
           state.formPhotos.push({ blob, metadata, photoId: uid() });
           markDialogDirty();
         } else {
-          const photoId = await sync.addPhoto(target, blob, metadata);
+          const guard=pick.original?e=>samePhotoTarget(pick.original,e,attached):null;
+          const photoId = await sync.addPhoto(target, blob, metadata,undefined,guard);
           photoURLs.set(photoId, URL.createObjectURL(blob));
           attached.push(photoId);
         }

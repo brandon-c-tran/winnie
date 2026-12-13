@@ -517,3 +517,48 @@ test("losing a photo receipt does not double the photo or invalidate a follow-up
   assert.equal(s.data.snapshot.events[0].photos.length, 1);
   s.db.close();
 });
+
+test("photo bytes and the pending attachment commit together even if another tab changed the target", async () => {
+  navigator.onLine = false;
+  const a = await client();
+  const b = await client("brandon", a);
+  const file = new Blob(["synthetic photo"], { type: "image/jpeg" });
+  const has = async (id) =>
+    new Promise((resolve, reject) => {
+      const req = a.db
+        .transaction("photos")
+        .objectStore("photos")
+        .get(a.session.home + "/" + id);
+      req.onsuccess = () => resolve(!!req.result);
+      req.onerror = () => reject(req.error);
+    });
+  await b.enqueue("edit", "old", { time: time - 1000 });
+  await assert.rejects(
+    a.addPhoto("old", file, null, "stale", (e) => e.time === time),
+    /care entry changed/,
+  );
+  assert.equal(await has("stale"), false);
+  await assert.rejects(
+    a.addPhoto("old", file, { cannotSave: () => {} }, "uncloneable"),
+  );
+  assert.equal(await has("uncloneable"), false);
+  assert.equal((await a.read()).queue.length, 1);
+  await a.addPhoto(
+    "old",
+    file,
+    null,
+    "accepted",
+    (e) => e.time === time - 1000,
+  );
+  assert.equal(await has("accepted"), true);
+  const copy = await client("brandon", a);
+  assert.equal(copy.view().events[0].photos[0].id, "accepted");
+  assert.equal((await copy.photo("accepted")).size, file.size);
+  await copy.enqueue("delete", "old", {});
+  await assert.rejects(
+    a.addPhoto("old", file, null, "deleted"),
+    /entry was removed/,
+  );
+  assert.equal(await has("deleted"), false);
+  a.db.close();
+});

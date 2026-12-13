@@ -230,3 +230,45 @@ export function nearbyMedLogs(events, at, now) {
     )
     .sort((a, b) => b.time - a.time);
 }
+
+// Only offer an empty, timed log belonging to the active caregiver. If
+// there are two close together let them choose the exact one themselves.
+export function recentPhotoTargets(events, person, now) {
+  if (!partnerOf(person)) return [];
+  return events
+    .filter(
+      (e) =>
+        e.type === "poop" &&
+        e.id &&
+        e.loggedBy === person &&
+        !e.deletedAt &&
+        !e.historical &&
+        (e.source === "manual" || (!e.source && e.pending)) &&
+        !e.photos?.length &&
+        hasClock(e) &&
+        e.time <= now &&
+        now - e.time <= 12 * 60 * minute,
+    )
+    .sort((a, b) => b.time - a.time)
+    .slice(0, 2);
+}
+export function samePhotoTarget(original, row, added = []) {
+  if (
+    !original ||
+    !row ||
+    row.deletedAt ||
+    row.id !== original.id ||
+    row.type !== original.type ||
+    row.time !== original.time ||
+    row.loggedBy !== original.loggedBy
+  )
+    return false;
+  const photos = new Set([
+    ...(original.photos || []).map((p) => p.id),
+    ...added,
+  ]);
+  return (
+    (row.photos?.length || 0) === photos.size &&
+    (row.photos || []).every((p) => photos.has(p.id))
+  );
+}

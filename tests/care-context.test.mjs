@@ -8,6 +8,8 @@ import {
   mealContext,
   mealMedLogs,
   nearbyMedLogs,
+  recentPhotoTargets,
+  samePhotoTarget,
   recentMedLogs,
   partnerLog,
   createRecapPosition,
@@ -248,4 +250,65 @@ test("medication review includes pending records and checks the selected time in
     first,
     list[2],
   ]);
+});
+
+test("the quick photo route is limited to my two recent unfilled poop logs", () => {
+  const original = {
+    id: "a",
+    type: "poop",
+    time: now - 5 * 60000,
+    loggedBy: "brandon",
+    source: "manual",
+  };
+  const pending = {
+    ...original,
+    id: "b",
+    time: now - 60000,
+    source: undefined,
+    pending: true,
+  };
+  const older = { ...original, id: "c", time: now - 15 * 60000 };
+  const history = [older, original, pending];
+  assert.deepEqual(recentPhotoTargets(history, "brandon", now), [
+    pending,
+    original,
+  ]);
+  assert.deepEqual(recentPhotoTargets(history, "kim", now), []);
+  assert.deepEqual(
+    recentPhotoTargets(history, "brandon", now + 12 * 3600000),
+    [],
+  );
+  assert.deepEqual(
+    recentPhotoTargets(
+      [
+        { time: now + 500 },
+        { deletedAt: now },
+        { historical: true },
+        { time_precision: "unknown" },
+        { source: "notes" },
+        { type: "pee" },
+        { photos: [{ id: "ink" }] },
+      ].map((change) => ({ ...original, ...change })),
+      "brandon",
+      now,
+    ),
+    [],
+  );
+  assert.ok(
+    samePhotoTarget(
+      original,
+      { ...original, revision: 5, photos: [{ id: "attached" }] },
+      ["attached"],
+    ),
+  );
+  for (const change of [
+    { deletedAt: now },
+    { id: "b" },
+    { type: "meal" },
+    { time: now },
+    { loggedBy: "kim" },
+    { photos: [{ id: "other" }] },
+  ]) {
+    assert.equal(samePhotoTarget(original, { ...original, ...change }), false);
+  }
 });
