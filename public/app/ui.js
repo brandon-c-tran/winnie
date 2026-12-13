@@ -242,6 +242,27 @@ function sheetSide() {
   const x = lastPointerX ?? (box?.width ? box.left + box.width / 2 : 0);
   return x > innerWidth / 2 ? "left" : "right";
 }
+// Put a read-only sheet aside while Replay is on top so View entry can
+// use the same dialog. Keep its DOM and scroll position intact for Done.
+export function suspendForReplay(trigger) {
+  const d = $("dialog");
+  if (!d.open || !trigger || !d.contains(trigger) || dirty || draftKey) return null;
+  const from = sync.session, origin = state.dialogReturn, id = state.detailId;
+  const scroll = d.scrollTop, side = d.dataset.side;
+  const content = document.createDocumentFragment();
+  content.append(...$("dialog-content").childNodes);
+  d.close();
+  state.detailId = null;
+  return () => {
+    if (d.open || from !== sync.session) return;
+    openDialog("");
+    d.dataset.side = side;
+    $("dialog-content").replaceChildren(content);
+    d.scrollTop = scroll;
+    state.dialogReturn = origin;
+    state.detailId = id;
+  };
+}
 export function openDialog(html) {
   document.dispatchEvent(new Event("winnie:surface-change"));
   const d = $("dialog");
@@ -294,6 +315,7 @@ $("dialog-close").onclick = requestCloseDialog;
 $("dialog").addEventListener("input", markDialogDirty);
 $("dialog").addEventListener("change", markDialogDirty);
 $("dialog").addEventListener("close", () => {
+  if ($("dialog").open || $("day-replay").open) return;
   room?.pause(false);
   const target = state.dialogReturn;
   if (target?.isConnected) target.focus();

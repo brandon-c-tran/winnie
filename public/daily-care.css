@@ -268,3 +268,74 @@
     font-size: 12px;
   }
 }
+
+/* A morning is one column. The two dots share a start line. */
+#week-rhythm .has-pairs .week-pair {
+  flex: 1.48;
+  white-space: nowrap;
+}
+#week-rhythm .has-pairs button {
+  font-size: clamp(13px, 4cqw, 16px);
+  gap: 3px;
+}
+@container (max-width: 355px) {
+  #week-rhythm .has-pairs .wrap-glyph,
+  #week-rhythm .has-pairs .ic {
+    display: none;
+  }
+}
+#week-rhythm .pair-track {
+  display: grid;
+  justify-items: center;
+  background: var(--ground);
+}
+#week-rhythm .pair-track i {
+  width: 3px;
+  top: 6px;
+  height: var(--gap);
+  background: var(--muted);
+  transform: translateX(-50%);
+  border: 0;
+}
+.pair-track i::before,
+.pair-track i::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--text);
+  background: var(--pee);
+  top: -5px;
+}
+.pair-track i::after {
+  top: calc(100% - 5px);
+  background: var(--poop);
+}
+.replay-links {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
+#day-replay .replay-links button {
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  gap: 6px;
+  flex: 1;
+  font: 600 15px var(--px);
+  padding: 3px 7px;
+}
+#day-replay .replay-links #replay-match {
+  flex: 1.45;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+}
+.replay-gap {
+  font-size: 13px;
+  line-height: 1.3;
+}

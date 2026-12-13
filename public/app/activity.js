@@ -200,6 +200,8 @@ window.addEventListener("resize", () => {
 const clicks = [
   ["#shortcut-tab", "shortcut"],
   ["[data-pin-page]", "pin"],
+  ['[data-week-type="pairs"]', "pair_week"],
+  ["[data-replay-pair]", "pair_replay"],
   ["[data-quality]", "quality"],
   ["[data-care-action]", "plan_action"],
   ["[data-city],[data-outing],[data-trip-step]", "place_detail"],

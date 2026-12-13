@@ -1,3 +1,5 @@
+import { gapLabel } from "../paired-care.js?v=4.35";
+import { quantile } from "../insights.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { openReplay } from "./replay.js?v=4.35";
 import {
@@ -52,8 +54,14 @@ function calendarDate(row) {
   return recordedDate.format(new Date(row.day + "T12:00:00Z"));
 }
 
+function medianGap({ records, hits }) {
+  return hits >= 5
+    ? gapLabel(quantile(records.map((r) => r.gap).filter(Number.isFinite), 0.5))
+    : null;
+}
 export function spotChart(pattern) {
   const { records, hits, bins } = pattern;
+  const median = medianGap(pattern);
   const top = Math.max(...bins.map((group) => group.length));
   const bars = bins
     .map((group, i) => {
@@ -80,7 +88,7 @@ export function spotChart(pattern) {
     .join("");
   return `<section class="spot-pattern">
     <h3>Time from pee to poop</h3>
-    <p>On <b>${hits} of ${records.length}</b> mornings here, a poop was logged within 20 minutes.</p>
+    <p>On <b>${hits} of ${records.length}</b> mornings here, a poop was logged within 20 minutes.${median ? ` The median gap on those ${hits} mornings was <b>${median.toLowerCase()}</b>.` : ""}</p>
     ${hits ? `<div class="spot-bars">${bars}</div><p class="spot-help">Tap a bar to replay a morning</p>` : ""}
     <details><summary>All ${records.length} mornings</summary><div class="spot-days">${evidence}</div></details>
   </section>`;
@@ -94,12 +102,13 @@ function showMorning(anchor) {
     <button class="text-button" data-nearby="${esc(anchor.id)}">See all nearby pee logs</button>`);
 }
 function morningCard(anchor, pattern) {
+  const median = medianGap(pattern);
   return card(
     anchor.id,
     "spot-morning",
     "poop",
-    "Pee → poop within 20 min",
-    `On ${pattern.hits} of ${pattern.records.length} mornings near this spot`,
+    median ? `Pee → poop · ${median} median` : "Pee → poop within 20 min",
+    `${pattern.hits} of ${pattern.records.length} mornings here${median ? " · Within 20 min" : ""}`,
   );
 }
 

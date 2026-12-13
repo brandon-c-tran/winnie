@@ -206,11 +206,16 @@ test("first pee comparison and a one-city Wrapped both replay the exact morning"
   await add(page, rows);
   const hint = page.locator("[data-spot-morning]");
   await expect(hint).toContainText("6 of 8 mornings");
+  await expect(hint).toContainText("7 min median");
   await hint.click();
   const chart = page.locator("#dialog .spot-bars");
   await expect(chart.locator("button").nth(1)).toContainText("6");
   await expect(chart.locator("button").first()).toBeDisabled();
+  await page.locator("#dialog .spot-pattern summary").click();
+  await chart.locator("button").nth(1).scrollIntoViewIfNeeded();
+  const scroll = await page.locator("#dialog").evaluate((el) => el.scrollTop);
   await chart.locator("button").nth(1).click();
+  await expect(page.locator("#dialog")).toBeHidden();
   await expect(page.locator("#replay-list [aria-current=step]")).toContainText(
     "Start 1",
   );
@@ -218,8 +223,19 @@ test("first pee comparison and a one-city Wrapped both replay the exact morning"
   await expect(page.locator("#replay-list [aria-current=step]")).toContainText(
     "Next 1",
   );
+  await page.locator("#replay-source").click();
+  await expect(page.locator("#dialog")).toContainText("Next 1");
+  await page.locator("#dialog-close").click();
+  await expect(page.locator("#day-replay")).toBeVisible();
   await page.locator("#replay-close").click();
   await expect(chart).toBeVisible();
+  await expect(page.locator("#dialog .spot-pattern details")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await expect
+    .poll(() => page.locator("#dialog").evaluate((el) => el.scrollTop))
+    .toBe(scroll);
   await page.locator("#dialog [data-nearby]").click();
   await expect(page.locator(".spot-intro")).toContainText("8 earlier logs");
   await page.locator("#dialog-close").click();
@@ -252,5 +268,58 @@ test("first pee comparison and a one-city Wrapped both replay the exact morning"
     "Start 8",
   );
   await page.locator("#replay-close").click();
+  expect(errors).toEqual([]);
+});
+
+test("paired morning chart opens real logs, jumps both ways and never creates a walk", async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(new Date("2026-12-10T08:25:00-08:00"));
+  const errors = await join(page, code(info));
+  const rows = [];
+  for (let day = 1; day <= 6; day++) {
+    const d = day * 1440;
+    rows.push([d, 37.77, -122.4, "pee", "Start " + day]);
+    if (day !== 3)
+      rows.push([d - 4 - day, 37.771, -122.4, "poop", "End " + day]);
+  }
+  await add(page, rows);
+  const chart = page.locator("#weekly-chart");
+  const choice = chart.locator('[data-week-type="pairs"]');
+  await choice.click();
+  await expect(chart).toContainText("8 min");
+  await expect(chart.locator("[data-replay-pair]")).toHaveCount(5);
+  await expect(chart.locator(".week-dots button:disabled")).toHaveCount(2);
+  await chart.locator('[data-week-type="pee"]').click();
+  await expect(chart.locator(".pair-track")).toHaveCount(0);
+  await choice.click();
+  const pairs = chart.locator("[data-replay-pair]");
+  await pairs.last().click();
+  const selected = page.locator("#replay-list [aria-current=step]");
+  await expect(selected).toContainText("Start 1");
+  const jump = page.locator("#replay-match");
+  await expect(jump).toContainText("5 min later");
+  await jump.click();
+  await expect(selected).toContainText("End 1");
+  await expect(selected).toContainText("Pins about 110 m apart");
+  await expect(jump).toContainText("5 min earlier");
+  for (const [width, height] of [
+    [951, 669],
+    [669, 951],
+    [812, 375],
+    [320, 630],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const section of [chart, page.locator(".replay-links")])
+      expect(
+        await section.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+  }
+  await jump.click();
+  await expect(selected).toContainText("Start 1");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#day-replay")).toBeHidden();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  expect(await walks(page)).toHaveLength(0);
   expect(errors).toEqual([]);
 });

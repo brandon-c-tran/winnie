@@ -1,3 +1,4 @@
+import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.35";
 import { $, esc } from "./format.js?v=4.35";
 import { html } from "./ui.js?v=4.35";
 import { icon, typeColor } from "../icons.js?v=4.35";
@@ -308,12 +309,56 @@ const dayName = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   weekday: "short",
 });
-let selectedType = "meal",
-  week,
-  edition;
+let selectedType, currentType, week, pairs, edition;
+function weekTabs() {
+  const choices = week
+    .map(
+      (t) =>
+        `<button data-week-type="${t.type}" aria-pressed="${t.type === currentType}">${glyph(t.type)}${names[t.type]}</button>`,
+    )
+    .join("");
+  const extra = pairs
+    ? `<button class="week-pair" data-week-type="pairs" aria-pressed="${currentType === "pairs"}">Pee → poop</button>`
+    : "";
+  return `<div class="wrap-tabs${pairs ? " has-pairs" : ""}">${choices}${extra}</div>`;
+}
+
+function drawPairWeek() {
+  const { points, median, n } = pairs;
+  const slots = points
+    .map(({ day, pair }) => {
+      const weekday = dayName.format(Date.parse(day + "T12:00Z"));
+      const description =
+        date(day) +
+        ", " +
+        (pair
+          ? gapLabel(pair.gap) +
+            " from first morning pee to poop, replay both entries"
+          : "no matching pair");
+      const stamps = pair
+        ? `<span class="pair-track" style="--gap:${Math.round(12 + (pair.gap / 1200000) * 40)}px"><i></i></span>`
+        : '<span class="pair-track"></span>';
+      return `<button aria-label="${esc(description)}" ${pair ? `data-replay-pair data-replay-day="${day}" data-event="${esc(pair.pee)}"` : "disabled"}>
+      <b>${pair ? (pair.gap < 60000 ? "&lt;1m" : Math.round(pair.gap / 60000) + "m") : "–"}</b>
+      ${stamps}${weekday}
+    </button>`;
+    })
+    .join("");
+  html(
+    "weekly-chart",
+    hero(
+      gapLabel(median),
+      `Median gap from first pee to poop across ${n} mornings.`,
+    ) +
+      weekTabs() +
+      `<div class="week-dots pair-dots">${slots}</div>
+      <p class="wrap-caption">Within 20 min · Tap a pair to replay</p>`,
+  );
+}
 function drawWeek() {
+  if (currentType === "pairs" && pairs) return drawPairWeek();
   const { points, n, minute, type } = week.find(
-    (item) => item.type === selectedType,
+    (item) => item.type === currentType,
   );
   const title =
     minute === null
@@ -326,12 +371,7 @@ function drawWeek() {
     minute === null
       ? `First ${label} logs in the last seven mornings. Three days give a median.`
       : `Median first ${label} across ${n} of the last seven mornings.`;
-  const tabs = week
-    .map(
-      (t) =>
-        `<button data-week-type="${t.type}" aria-pressed="${t.type === type}">${glyph(t.type)}${names[t.type]}</button>`,
-    )
-    .join("");
+  const tabs = weekTabs();
   const minutes = points.map((p) => p.minute).filter(Number.isFinite);
   const low = Math.min(...minutes),
     high = Math.max(...minutes);
@@ -351,7 +391,7 @@ function drawWeek() {
   html(
     "weekly-chart",
     hero(title, subtitle) +
-      `<div class="wrap-tabs">${tabs}</div>
+      `${tabs}
     <div class="week-dots" style="--c:${typeColor(type)}">${dots}</div>
     <p class="wrap-caption">4 AM to noon in SF · Tap a day to replay</p>`,
   );
@@ -359,7 +399,7 @@ function drawWeek() {
 $("weekly-chart").onclick = (ev) => {
   const b = ev.target.closest("button");
   if (b?.dataset.weekType) {
-    selectedType = b.dataset.weekType;
+    selectedType = currentType = b.dataset.weekType;
     drawWeek();
     $("weekly-chart")
       .querySelector('[aria-pressed="true"]')
@@ -405,13 +445,18 @@ export function renderWrapped(events, now, tab, filter) {
     prepareCities();
     if (!data.chapters.includes(chapter)) chapter = data.chapters[0];
     week = weekRhythm(events, now);
+    pairs = weeklyPairs(events, now);
+    const preferred = selectedType || (pairs?.n >= 4 ? "pairs" : "meal");
     $("weekly-chart").hidden = !week.some((w) => w.n);
     $("week-rhythm").hidden = $("weekly-chart").hidden && data.keys.length < 7;
     $("week-rhythm").querySelector("h2").textContent = $("weekly-chart").hidden
       ? "Year in review"
       : "This week";
-    if (!week.some((w) => w.type === selectedType && w.n))
-      selectedType = week.find((w) => w.n)?.type || "meal";
+    currentType =
+      (preferred === "pairs" && pairs) ||
+      week.some((w) => w.type === preferred && w.n)
+        ? preferred
+        : week.find((w) => w.n)?.type || "meal";
     drawWeek();
     draw();
   }
