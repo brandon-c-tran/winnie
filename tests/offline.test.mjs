@@ -378,3 +378,42 @@ test("stale quick deletion fails before it can hide a locally corrected record",
   assert.equal(reopened.data.queue.length,1);
   a.db.close();
 });
+
+test("changing profile during an IndexedDB read cannot copy an old log into another home", async () => {
+  navigator.onLine = false;
+  const a = await client(), b = await client("kim");
+  const write = a.enqueue("edit", "old", { note: "unsent" });
+  a.session = b.session;
+  a.data = b.data;
+  await assert.rejects(write, /profile changed/);
+  assert.equal(a.data, b.data);
+  assert.equal(await a.read(), undefined);
+  a.db.close();
+  b.db.close();
+});
+
+test("photo bytes are bound to the active profile across storage and download", async () => {
+  navigator.onLine = false;
+  const a = await client(), b = await client("kim");
+  const first = a.session;
+  let release;
+  const wait = () => new Promise(resolve => { release = resolve; });
+  const write = a.addPhoto("old", { arrayBuffer: wait, type: "image/jpeg" }, null, "picked");
+  a.session = b.session;
+  release(new ArrayBuffer(100));
+  await assert.rejects(write, /profile changed/);
+  a.request = async () => "no local copy";
+  assert.equal(await a.photo("picked"), "no local copy");
+  a.session = first;
+  const started = new Promise(resolve => {
+    a.request = () => { resolve(); return wait(); };
+  });
+  const read = a.photo("remote");
+  await started;
+  a.session = b.session;
+  release(new Blob(["other household"]));
+  await assert.rejects(read, /profile changed/);
+  a.db.close();
+  b.db.close();
+});
+

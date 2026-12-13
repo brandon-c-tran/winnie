@@ -146,8 +146,11 @@ export class WinnieSync extends EventTarget {
         : null;
     if (this.channel)
       this.channel.onmessage = async () => {
-        if (this.session) {
-          this.data = (await this.read()) || empty();
+        const session = this.session;
+        if (session) {
+          const data = await this.read();
+          if (this.session !== session) return;
+          this.data = data || empty();
           this.emit();
         }
       };
@@ -172,17 +175,26 @@ export class WinnieSync extends EventTarget {
       r.onerror = () => reject(r.error);
     });
   }
+  // An IndexedDB callback can finish after Reconnect. Never copy a value
+  // read with one home key into another, or publish it to the new profile.
+  requireSession(session) {
+    if (!session || session !== this.session)
+      throw new Error("The active profile changed. Reopen this entry to continue.");
+  }
   async change(fn) {
+    const session = this.session;
+    this.requireSession(session);
     const result = await new Promise((resolve, reject) => {
       const tx = this.db.transaction("homes", "readwrite"),
         store = tx.objectStore("homes"),
-        req = store.get(this.session.home);
+        req = store.get(session.home);
       let value;
       req.onsuccess = () => {
         value = req.result || empty();
         try {
+          this.requireSession(session);
           fn(value);
-          store.put(value, this.session.home);
+          store.put(value, session.home);
         } catch (err) {
           reject(err);
           tx.abort();
@@ -194,6 +206,7 @@ export class WinnieSync extends EventTarget {
       tx.onabort = () =>
         reject(tx.error || new Error("Could not save on this device."));
     });
+    this.requireSession(session);
     this.data = result;
     this.channel?.postMessage({ changed: true });
     this.emit();
@@ -401,16 +414,19 @@ export class WinnieSync extends EventTarget {
   }
   async addPhoto(eventId, blob, metadata = null, id = uid()) {
     if (this.view().events.find(e => e.id === eventId)?.photos?.some(p => p.id === id)) return id;
+    const session = this.session;
     let attached = false;
     // Store bytes rather than a Blob: WebKit can abort IndexedDB writes of
     // canvas-created Blobs. Existing Blob records remain readable below.
     const stored = { bytes: await blob.arrayBuffer(), type: blob.type };
+    this.requireSession(session);
     await new Promise((resolve, reject) => {
       const t = this.db.transaction("photos", "readwrite");
-      t.objectStore("photos").put(stored, `${this.session.home}/${id}`);
+      t.objectStore("photos").put(stored, `${session.home}/${id}`);
       t.oncomplete = resolve;
       t.onerror = () => reject(t.error);
     });
+    this.requireSession(session);
     await this.change((d) => {
       const event = project(d).events.find(
         (e) => e.id === eventId && !e.deletedAt,
@@ -440,17 +456,23 @@ export class WinnieSync extends EventTarget {
     return id;
   }
   async photo(id) {
+    const session = this.session;
+    this.requireSession(session);
     const local = await new Promise((resolve, reject) => {
       const r = this.db
         .transaction("photos")
         .objectStore("photos")
-        .get(`${this.session.home}/${id}`);
+        .get(`${session.home}/${id}`);
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
     });
-    return (
-      (local?.bytes instanceof ArrayBuffer ? new Blob([local.bytes], { type: local.type }) : local) || this.request("photo", { extra: `&id=${encodeURIComponent(id)}` })
-    );
+    this.requireSession(session);
+    if (local?.bytes instanceof ArrayBuffer)
+      return new Blob([local.bytes], { type: local.type });
+    if (local) return local;
+    const remote = await this.request("photo", { extra: `&id=${encodeURIComponent(id)}` });
+    this.requireSession(session);
+    return remote;
   }
   async refresh() {
     const session = this.session;
@@ -509,12 +531,14 @@ export class WinnieSync extends EventTarget {
         const item = nextChange(this.data.queue);
         if (!item) break;
         try {
-          if (item.upload)
+          if (item.upload) {
+            const raw = await this.photo(item.upload);
+            if (session !== this.session) return;
             await this.request("photo", {
-              method: "PUT",
-              raw: await this.photo(item.upload),
+              method: "PUT", raw,
               extra: `&id=${item.upload}`,
             });
+          }
           if (session !== this.session) return;
           const data = await this.request("command", {
             method: "POST",
