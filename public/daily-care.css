@@ -1789,3 +1789,85 @@ button.med-record:active {
     font-size: 10px;
   }
 }
+
+/* Let a second log follow the first immediately. On short phones an
+   eight-second confirmation at the bottom would cover the action row. */
+.toast .toast-icon,
+.toast .toast-undo {
+  min-height: 44px;
+}
+.toast .toast-icon {
+  width: 44px;
+}
+.toast-time b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+}
+.toast-time {
+  overflow-wrap: anywhere;
+}
+@media (orientation: portrait) and (max-height: 785px) {
+  .toast.over-room {
+    top: calc(env(safe-area-inset-top, 0px) + 66px);
+    bottom: auto;
+    animation-name: none;
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 567px),
+  (orientation: landscape) and (min-width: 568px) and (max-height: 365px) {
+  .toast.over-room {
+    top: calc(env(safe-area-inset-top, 0px) + 61px);
+    bottom: auto;
+    left: calc(var(--rail-w, 0px) + 7px);
+    right: calc(50vw + 9px);
+    margin-inline: 0;
+    padding: 4px;
+    gap: 4px;
+    animation-name: none;
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 567px),
+  (orientation: landscape) and (min-width: 568px) and (max-width: 715px) and (max-height: 365px) {
+  .toast.over-room:has(.toast-time) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas: "message close" "buttons undo";
+    font-size: 13px;
+    padding-left: 6px;
+    --short-nav: 7px;
+  }
+  /* The first line replaces the repeated save text under the room.
+     Leave any active meal shortcut reachable on the next tap. */
+  body:not(:has(#meal-repeat:not([hidden]))) .toast.over-room:has(.toast-time) {
+    top: auto;
+    bottom: calc(var(--short-nav) + var(--bottom));
+  }
+  .toast-text {
+    grid-area: message;
+  }
+  .toast-actions {
+    grid-area: buttons;
+    gap: 4px;
+  }
+  .toast-actions .toast-icon {
+    flex: 1;
+  }
+  .toast .toast-undo {
+    grid-area: undo;
+    padding-inline: 0;
+  }
+  .toast-close {
+    grid-area: close;
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 567px) {
+  .toast.over-room {
+    right: calc(54vw + 9px);
+  }
+  .toast.over-room:has(.toast-time) {
+    --short-nav: 81px;
+  }
+}

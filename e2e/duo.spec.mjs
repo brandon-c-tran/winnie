@@ -326,3 +326,72 @@ test("all six actions and the last food fit in intermediate postures with real c
   await expect(page.locator("#meal-context")).toContainText("Turkey and rice");
   expect(errors).toEqual([]);
 });
+
+test("a save never covers the next quick log on a small screen or after rotation", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 613 });
+  const errors = await join(page, code(info));
+  await page.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+  await page.locator("#care-actions [data-log=pee]").tap();
+  const clear = () =>
+    page.evaluate(() => {
+      const box = document.getElementById("toast").getBoundingClientRect();
+      if (
+        !box.height ||
+        box.top < 0 ||
+        box.left < 0 ||
+        box.bottom > innerHeight ||
+        box.right > innerWidth
+      )
+        return false;
+      const controls = document.querySelectorAll(
+        "#care-actions button,#log-row button,#settings,#sync-chip,#tabbar button",
+      );
+      const touches = [...controls].some((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width &&
+          r.height &&
+          r.right > box.left &&
+          r.left < box.right &&
+          r.bottom > box.top &&
+          r.top < box.bottom
+        );
+      });
+      const buttons = [...document.querySelectorAll("#toast button")];
+      return (
+        !touches &&
+        buttons.length === 5 &&
+        buttons.every((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width >= 44 && r.height >= 44;
+        })
+      );
+    });
+  for (const [width, height] of [
+    [390, 613],
+    [568, 320],
+    [320, 568],
+    [520, 315],
+    [740, 290],
+    [951, 669],
+    [669, 951],
+    [390, 613],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(clear, { message: width + "×" + height }).toBe(true);
+  }
+  // If the user scrolls the room offscreen, the toast should not sit on Pee.
+  await page.evaluate(() =>
+    window.scrollBy(
+      0,
+      document.getElementById("room-wrap").getBoundingClientRect().bottom,
+    ),
+  );
+  await expect.poll(clear).toBe(true);
+  await page.locator("#log-row [data-log=meal]").tap();
+  await expect(page.locator("#meal-context")).toBeVisible();
+  await expect(page.locator("#toast")).toBeVisible();
+  expect(errors).toEqual([]);
+});

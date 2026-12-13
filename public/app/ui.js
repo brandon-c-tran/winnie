@@ -6,21 +6,36 @@ import { room, sync } from "./services.js?v=4.35";
 import { state } from "./state.js?v=4.35";
 import { createDraftStore } from "../draft-store.js?v=4.35";
 
+// Once Today has scrolled past the room, a top confirmation would
+// land across the next tile. Fall back to the usual bottom placement.
+if ("IntersectionObserver" in window) {
+  const roomVisibility = new IntersectionObserver(
+    ([entry]) => $("toast").classList.toggle("over-room", entry.isIntersecting),
+    { rootMargin: "-112px 0px 0px" },
+  );
+  roomVisibility.observe($("room-wrap"));
+}
+
 let toastTimer;
 export function toast(message, undo = null, actions = [], timeAction = null) {
   $("toast-text").textContent = message.replace(" · ", "\n");
   $("toast-text").style.whiteSpace = "pre-line";
   if (timeAction) {
-    const [first,...stamp]=message.split(" · ");
-    const button=document.createElement("button");
-    button.className="toast-time";
-    button.setAttribute("aria-label",timeAction.label+", "+stamp.join(" · "));
-    const time=document.createElement("span");
-    time.textContent=stamp.join(" · ");
-    button.append(first,time);
-    button.onclick=()=>{
-      $("toast").hidden=true;
-      state.lastUndo=null;
+    const [first, ...stamp] = message.split(" · ");
+    const button = document.createElement("button");
+    button.className = "toast-time";
+    button.setAttribute(
+      "aria-label",
+      timeAction.label + ", " + stamp.join(" · "),
+    );
+    const time = document.createElement("span");
+    time.textContent = stamp.join(" · ");
+    const label = document.createElement("b");
+    label.textContent = first;
+    button.append(label, time);
+    button.onclick = () => {
+      $("toast").hidden = true;
+      state.lastUndo = null;
       safe(timeAction.run)();
     };
     $("toast-text").replaceChildren(button);
