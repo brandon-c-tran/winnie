@@ -73,8 +73,7 @@ export const autoPlace = createAutoPlace({
     if (status?.dataset.event === id) status.textContent = message;
   },
 });
-export const photoURLs = new Map(),
-  photoLoading = new Set();
+export const photoURLs = new Map();
 // Live events, newest first. Recomputed only when the shared view changes.
 let factsOf = null,
   factsCache = [];

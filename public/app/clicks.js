@@ -2,6 +2,7 @@
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
 import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.35";
+import { resetPhotos } from "./photo-display.js?v=4.35";
 import { mealPicker } from "./meal.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { careDay } from "../care-plans.js?v=4.35";
@@ -31,7 +32,6 @@ import { detail, confirmRemoval } from "./entries.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
-  photoURLs,
   sync,
 } from "./services.js?v=4.35";
 import { addPhotos, choosePhoto, download } from "./photos.js?v=4.35";
@@ -363,8 +363,7 @@ const ACTIONS = {
       );
     localStorage.removeItem("winnie:v4:session");
     sync.session = null;
-    for (const url of photoURLs.values()) URL.revokeObjectURL(url);
-    photoURLs.clear();
+    resetPhotos();
     closeDialog();
     render();
   },

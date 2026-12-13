@@ -16,6 +16,7 @@ import {
   persistDialogDraft,
 } from "./ui.js?v=4.35";
 import { isCarePhoto } from "../keepsakes.js?v=4.35";
+import { cachePhoto } from "./photo-display.js?v=4.35";
 import { cameraOption } from "./camera-option.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.35";
@@ -556,7 +557,7 @@ for (const id of ["camera-input", "library-input"])
         } else {
           const guard=pick.original?e=>samePhotoTarget(pick.original,e,attached):null;
           const photoId = await sync.addPhoto(target, blob, metadata,undefined,guard);
-          photoURLs.set(photoId, URL.createObjectURL(blob));
+          cachePhoto(photoId, blob);
           attached.push(photoId);
         }
       }

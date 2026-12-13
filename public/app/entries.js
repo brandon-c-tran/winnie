@@ -9,7 +9,9 @@ import { QUALITY } from "../pantry.js?v=4.35";
 import { placeLabel } from "../places.js?v=4.35";
 import { icon, typeIcon, typeColor } from "../icons.js?v=4.35";
 import { photoCaption } from "../everyday.js?v=4.35";
-import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.35";
+import { hydratePhotos } from "./photo-display.js?v=4.35";
+export { hydratePhotos };
+import { room, sync } from "./services.js?v=4.35";
 import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.35";
 import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 import { nearbyButton } from "./nearby.js?v=4.35";
@@ -211,29 +213,6 @@ export function entry(e, { photoRecord = false, fullPhoto = false, today = false
   </div>`;
 }
 
-export async function hydratePhotos() {
-  for (const img of document.querySelectorAll("img[data-photo]")) {
-    const id = img.dataset.photo;
-    if (photoURLs.has(id)) {
-      img.src = photoURLs.get(id);
-      continue;
-    }
-    if (photoLoading.has(id)) continue;
-    photoLoading.add(id);
-    sync
-      .photo(id)
-      .then((blob) => {
-        photoURLs.set(id, URL.createObjectURL(blob));
-        document.querySelectorAll("img[data-photo]").forEach((el) => {
-          if (el.dataset.photo === id) el.src = photoURLs.get(id);
-        });
-      })
-      .catch(() => {
-        img.alt = "Photo unavailable offline · reconnect to load";
-      })
-      .finally(() => photoLoading.delete(id));
-  }
-}
 export function detail(id, back = null) {
   const e = sync.view().events.find((e) => e.id === id);
   if (!e) {
