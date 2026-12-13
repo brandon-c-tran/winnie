@@ -562,3 +562,60 @@ test("photo bytes and the pending attachment commit together even if another tab
   assert.equal(await has("deleted"), false);
   a.db.close();
 });
+
+test("recover unsent work left by another profile without uploading or displaying it as mine", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  await s.change((d) => {
+    d.queue.push({
+      person: "kim",
+      queuedAt: Date.now(),
+      command: {
+        protocol: 4,
+        operationId: "pending-kim",
+        kind: "create",
+        eventId: "foreign-pee",
+        payload: { type: "pee", time, note: "Her entry" },
+      },
+    });
+  });
+  assert.equal(s.data.heldBy, "kim");
+  assert.equal(s.data.queue.length, 0);
+  assert.ok(!s.view().events.some((e) => e.id === "foreign-pee"));
+  await assert.rejects(
+    s.enqueue("edit", "foreign-pee", { note: "Mine" }),
+    /Switch to the person/,
+  );
+  await s.enqueue("create", "active-meal", {
+    type: "meal",
+    time,
+    foods: ["Chicken"],
+  });
+  const sent = [];
+  const request = s.request;
+  s.request = async (action, opts) => {
+    if (action === "command") sent.push(opts.value.operationId);
+    return request(action, opts);
+  };
+  navigator.onLine = true;
+  await s.flush();
+  await settled(s);
+  assert.equal(sent.length, 1);
+  assert.notEqual(sent[0], "pending-kim");
+  assert.equal(s.data.heldBy, "kim");
+  assert.equal(s.data.queue.length, 0);
+  assert.equal(
+    s.view().events.find((e) => e.id === "active-meal").loggedBy,
+    "brandon",
+  );
+  // Simulate the owner reopening this phone offline after the switch.
+  navigator.onLine = false;
+  s.session = { ...s.session, person: "kim" };
+  s.data = await s.read();
+  assert.equal(s.data.heldBy, undefined);
+  assert.equal(s.data.queue[0].command.operationId, "pending-kim");
+  assert.equal(
+    s.view().events.find((e) => e.id === "foreign-pee").loggedBy,
+    "kim",
+  );
+});

@@ -1,11 +1,11 @@
 // Winnie: startup. Everything else lives in ./app/.
 import { protectAppSelection } from "./selection.js?v=4.35";
-import { sync } from "./app/services.js?v=4.35";
+import { autoPlace, room, sync } from "./app/services.js?v=4.35";
 import { render, renderSyncStatus } from "./app/today.js?v=4.35";
 import { detail, refreshOpenEntry, refreshReactions } from "./app/entries.js?v=4.35";
 import { $ } from "./app/format.js?v=4.35";
 import { setTab } from "./app/nav.js?v=4.35";
-import { error, hasDialogDrafts, restoreDrafts } from "./app/ui.js?v=4.35";
+import { error, finishDraftWrites, hasDialogDrafts, persistDialogDraft, restoreDrafts } from "./app/ui.js?v=4.35";
 import "./app/format.js?v=4.35";
 import "./app/services.js?v=4.35";
 import "./app/ui.js?v=4.35";
@@ -25,6 +25,23 @@ if (["localhost", "127.0.0.1"].includes(location.hostname))
     img.src = new URL(img.src).searchParams.get("url");
   });
 protectAppSelection();
+sync.addEventListener("profile-changed", () => {
+  autoPlace.cancelAll();
+  room.pause(true);
+  const warning = $("profile-changed");
+  warning.oncancel = (ev) => ev.preventDefault();
+  warning.showModal();
+  const pending = persistDialogDraft();
+  warning.querySelector("button").onclick = async () => {
+    try {
+      await pending;
+      await finishDraftWrites();
+      location.replace(location.pathname);
+    } catch (err) {
+      warning.querySelector(".error").textContent = err.message;
+    }
+  };
+});
 sync.addEventListener("status", renderSyncStatus);
 sync.addEventListener("change", () => {
   render();

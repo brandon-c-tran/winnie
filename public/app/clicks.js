@@ -359,12 +359,7 @@ const ACTIONS = {
     ),
   reconnect: async () => {
     await finishDraftWrites();
-    if (sync.data.queue.length)
-      throw new Error(
-        "Finish syncing or reviewing this phone's changes before switching person.",
-      );
-    localStorage.removeItem("winnie:v4:session");
-    sync.session = null;
+    await sync.disconnect();
     resetPhotos();
     // Drop old dialog closures, Undo actions and deep links before pairing.
     location.replace(location.pathname);

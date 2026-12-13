@@ -47,3 +47,12 @@ test("waiting and blocked saves stay explicit even if the device thinks it's onl
   assert.match(blocked.message, /2 changes/);
   assert.equal(blocked.current, false);
 });
+
+test("a previous caregiver's saved work cannot be mistaken for a complete handoff", () => {
+  const held = { ...sync, data: { queue: [], heldBy: "kim" } };
+  const status = sharedStatus(held, true, now);
+  assert.equal(status.current, false);
+  assert.equal(status.summary, "Switch profile");
+  assert.match(status.message, /switch to Kim/);
+  assert.match(sharedStatus(held, false, now).message, /offline/);
+});

@@ -13,7 +13,8 @@ export function sharedStatus(
     lastChecked > 0 &&
     now >= lastChecked &&
     now - lastChecked < 30000;
-  const current = recent && online && !lastError && !errors;
+  const heldBy = sync.data.heldBy;
+  const current = recent && online && !lastError && !errors && !heldBy;
   const local = waiting
     ? `${waiting === 1 ? "One change is" : waiting + " changes are"} saved on this phone.`
     : "";
@@ -27,6 +28,21 @@ export function sharedStatus(
     summary = `${errors} to review`;
     title = "Needs review";
     message = `${local} ${errors === 1 ? "One needs" : errors + " need"} your review. Compare the two versions before deciding what to keep.`;
+    if (!online) message += " This phone is offline.";
+  } else if (heldBy && !waiting) {
+    const name =
+      heldBy === "kim"
+        ? "Kim"
+        : heldBy === "brandon"
+          ? "Brandon"
+          : "the other person";
+    flag = "review";
+    summary = "Switch profile";
+    title = "Changes saved under another profile";
+    message =
+      "Some changes are still on this phone. In Settings, switch to " +
+      name +
+      " to finish syncing them.";
     if (!online) message += " This phone is offline.";
   } else if (!online || lastError) {
     flag = online ? "review" : "offline";

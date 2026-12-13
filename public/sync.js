@@ -1,4 +1,5 @@
 import { notificationState } from "./everyday.js?v=4.35";
+const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({
   snapshot: {
@@ -10,15 +11,40 @@ const empty = () => ({
   legacy: null,
   reviewed: [],
 });
-// Never send a later edit for a log with a conflict waiting for review.
-function nextChange(queue) {
-  const blocked = new Set();
-  for (const q of queue) {
-    if (q.error) blocked.add(q.command.eventId);
-    else if (!blocked.has(q.command.eventId)) return q;
+// Older builds could leave another caregiver's unsent changes under the
+// same home key. Preserve those rows on disk, but don't display, export,
+// review or upload them as the person currently using the phone.
+function forProfile(data, person) {
+  if (!data || !person) return data;
+  const other = data.queue.find((q) => q.person && q.person !== person);
+  return other
+    ? {
+        ...data,
+        heldBy: other.person,
+        queue: data.queue.filter((q) => !q.person || q.person === person),
+      }
+    : data;
+}
+function checkTarget(data, eventId, person) {
+  for (const q of data.queue) {
+    if (q.command.eventId !== eventId) continue;
+    if (q.person && q.person !== person)
+      throw Error(
+        "Switch to the person who saved the pending change to this entry first.",
+      );
+    if (q.error) throw Error("Review the pending change for this entry first.");
   }
 }
 
+// Never send a later edit for a log with a conflict waiting for review.
+function nextChange(queue, person) {
+  const blocked = new Set();
+  for (const q of queue) {
+    if (q.error || (q.person && q.person !== person))
+      blocked.add(q.command.eventId);
+    else if (!blocked.has(q.command.eventId)) return q;
+  }
+}
 // A new care log can conflict with an entirely different entry. Only the
 // exact version reviewed can be acknowledged as a separate log on retry.
 export function separateCare(item) {
@@ -184,9 +210,15 @@ export class WinnieSync extends EventTarget {
       req.onerror = () => reject(req.error);
     });
     try {
-      this.session = JSON.parse(localStorage.getItem("winnie:v4:session"));
+      this.sessionValue = localStorage.getItem(SESSION);
+      this.session = JSON.parse(this.sessionValue);
     } catch {}
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === SESSION || ev.key === null) this.currentTab();
+    });
+    window.addEventListener("pageshow", () => this.currentTab());
     if (this.session) this.data = (await this.read()) || empty();
+    if (!this.currentTab()) return;
     window.addEventListener("offline", () => {
       this.needsCheck = true;
       this.emit();
@@ -205,7 +237,7 @@ export class WinnieSync extends EventTarget {
     if (this.channel)
       this.channel.onmessage = async () => {
         const session = this.session;
-        if (session) {
+        if (session && this.currentTab()) {
           const data = await this.read();
           if (this.session !== session) return;
           this.data = data || empty();
@@ -215,7 +247,44 @@ export class WinnieSync extends EventTarget {
     this.emit();
     if (this.session) this.flush();
   }
+  // An installed app and another tab may share storage. A suspended tab can
+  // miss the storage event, so also check synchronously before reads and saves.
+  currentTab() {
+    if (this.retired) return false;
+    if (this.sessionValue === undefined) return true;
+    try {
+      if (localStorage.getItem(SESSION) === this.sessionValue) return true;
+    } catch {
+      // If a previously readable profile disappeared, stop using its credentials.
+    }
+    this.retired = true;
+    this.channel?.close();
+    this.dispatchEvent(new Event("profile-changed"));
+    return false;
+  }
+  activate(session) {
+    if (!this.currentTab()) throw Error("The active profile changed. Reopen Winnie.");
+    const value = JSON.stringify(session);
+    localStorage.setItem(SESSION, value);
+    this.sessionValue = value;
+    this.session = session;
+  }
+  async disconnect() {
+    const from = this.session;
+    this.requireSession(from);
+    const stored = (await this.read()) || empty();
+    this.requireSession(from);
+    if (stored.queue.some(q => !q.person || q.person === from.person)) {
+      this.data = stored;
+      this.emit();
+      throw Error("Finish syncing or reviewing this phone's changes before switching person.");
+    }
+    localStorage.removeItem(SESSION);
+    this.sessionValue = null;
+    this.session = null;
+  }
   emit() {
+    if (this.retired) return;
     // A save, a partner update or a session change needs the full care view.
     // Progress and successful polls alone only affect the sync indicator.
     const changed = this.lastView !== this.data || this.lastSession !== this.session;
@@ -224,19 +293,20 @@ export class WinnieSync extends EventTarget {
     this.dispatchEvent(new Event(changed ? "change" : "status"));
   }
   read() {
+    const { home, person } = this.session;
     return new Promise((resolve, reject) => {
       const r = this.db
         .transaction("homes")
         .objectStore("homes")
-        .get(this.session.home);
-      r.onsuccess = () => resolve(r.result);
+        .get(home);
+      r.onsuccess = () => resolve(forProfile(r.result, person));
       r.onerror = () => reject(r.error);
     });
   }
   // An IndexedDB callback can finish after Reconnect. Never copy a value
   // read with one home key into another, or publish it to the new profile.
   requireSession(session) {
-    if (!session || session !== this.session)
+    if (!session || session !== this.session || !this.currentTab())
       throw new Error("The active profile changed. Reopen this entry to continue.");
   }
   async change(fn, stores = ["homes"]) {
@@ -265,12 +335,13 @@ export class WinnieSync extends EventTarget {
         reject(tx.error || new Error("Could not save on this device."));
     });
     this.requireSession(session);
-    this.data = result;
+    this.data = forProfile(result, session.person);
     this.channel?.postMessage({ changed: true });
     this.emit();
-    return result;
+    return this.data;
   }
   async request(action, { method = "GET", value, raw, extra = "" } = {}) {
+    if (!this.currentTab()) throw Error("The active profile changed. Reopen Winnie.");
     const headers = this.session
       ? {
           Authorization: `Bearer ${this.session.token}`,
@@ -320,8 +391,7 @@ export class WinnieSync extends EventTarget {
       localStorage.setItem("winnie:v4:pair", JSON.stringify(pending));
     }
     const data = await this.request("pair", { method: "POST", value: pending });
-    this.session = { home: data.home, token: data.token, person, code };
-    localStorage.setItem("winnie:v4:session", JSON.stringify(this.session));
+    this.activate({ home: data.home, token: data.token, person, code });
     localStorage.removeItem("winnie:v4:pair");
     await this.change((d) => {
       const { home, token, person, ...publicData } = data;
@@ -381,8 +451,7 @@ export class WinnieSync extends EventTarget {
       method: "POST",
       value: { ...pending, name: name ?? pending.name, code },
     });
-    this.session = { home: data.home, token: data.token, person };
-    localStorage.setItem("winnie:v4:session", JSON.stringify(this.session));
+    this.activate({ home: data.home, token: data.token, person });
     localStorage.removeItem("winnie:v4:join");
     await this.change((d) => {
       const { home, token, person, ...publicData } = data;
@@ -443,8 +512,7 @@ export class WinnieSync extends EventTarget {
   async queueCommand(kind, eventId, payload, baseRevision) {
     let id;
     await this.change((d) => {
-      if (d.queue.some((q) => q.error && q.command.eventId === eventId))
-        throw new Error("Review the pending change for this entry first.");
+      checkTarget(d, eventId, this.session.person);
       const command = {
         protocol: 4,
         operationId: uid(),
@@ -453,7 +521,7 @@ export class WinnieSync extends EventTarget {
         payload,
       };
       if (!["create", "recover"].includes(kind)) {
-        const snap = project(d);
+        const snap = project(forProfile(d, this.session.person));
         const current = kind === "profile" ? snap.profile : snap.events.find(e => e.id === eventId);
         if (!current) throw new Error("Entry not found.");
         if (["delete", "removePhoto", "restore", "attach"].includes(kind) &&
@@ -488,14 +556,13 @@ export class WinnieSync extends EventTarget {
     // photo and the command together or leave both stores untouched.
     await this.change(
       (d, tx) => {
-        const event = project(d).events.find(
+        checkTarget(d, eventId, session.person);
+        const event = project(forProfile(d, session.person)).events.find(
           (e) => e.id === eventId && !e.deletedAt,
         );
         if (!event)
           throw new Error("The entry was removed. No photo was attached.");
         if (event.photos?.some((p) => p.id === id)) return;
-        if (d.queue.some((q) => q.error && q.command.eventId === eventId))
-          throw Error("Review the pending change for this entry first.");
         if (matches && !matches(event))
           throw Error(
             "The care entry changed. Check it before attaching a photo.",
@@ -559,7 +626,7 @@ export class WinnieSync extends EventTarget {
     this.emit();
   }
   async flush() {
-    if (!this.session || this.busy) return;
+    if (!this.session || this.busy || !this.currentTab()) return;
     if (!navigator.onLine) {
       this.lastError = "Offline · saved actions will sync when you reconnect";
       this.emit();
@@ -596,7 +663,7 @@ export class WinnieSync extends EventTarget {
         if (session !== this.session) return;
         // Both the initial read and every local transaction return the
         // entire latest queue. Avoid cloning the snapshot again between items.
-        const item = nextChange(this.data.queue);
+        const item = nextChange(this.data.queue, session.person);
         if (!item) break;
         try {
           if (item.upload) {
@@ -668,7 +735,7 @@ export class WinnieSync extends EventTarget {
           await navigator.locks.request(`winnie-sync-${session.home}`, run);
         else await run();
         if (this.session !== session) return;
-      } while (navigator.onLine && nextChange(this.data.queue));
+      } while (navigator.onLine && nextChange(this.data.queue, session.person));
       if (this.syncInterrupted) this.measure?.("sync_recovery");
       this.syncInterrupted = false;
     } catch (err) {
@@ -686,6 +753,8 @@ export class WinnieSync extends EventTarget {
     await this.change((d) => {
       const item = d.queue.find((q) => q.command.operationId === id);
       if (!item?.error) throw Error("This change was already reviewed.");
+      if (item.person && item.person !== this.session.person)
+        throw Error("Switch to the person who saved this change to review it.");
       const c = item.command, current = reviewEntry(d, item);
       const related = d.queue.filter(q => q.command.eventId === c.eventId);
       if (related[0] !== item)

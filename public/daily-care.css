@@ -1,3 +1,33 @@
+#profile-changed {
+  margin: auto;
+  width: min(380px, 91vw);
+  padding: 20px;
+  border: 3px solid var(--ink);
+  box-shadow: none;
+  animation: none;
+}
+#profile-heading {
+  font: 700 22px var(--px);
+}
+@media (min-width: 568px) and (orientation: landscape) {
+  #profile-changed {
+    inset-inline-start: 50vw;
+    width: min(380px, 46vw);
+  }
+}
+@media (min-width: 600px) and (orientation: portrait) {
+  #profile-changed {
+    inset-block-start: 50dvh;
+    max-height: 46dvh;
+  }
+}
+#profile-changed::backdrop {
+  background: var(--ink);
+  animation: none;
+}
+#profile-changed p {
+  margin-block: 12px;
+}
 .entry-return {
   display: flex;
   align-items: center;
