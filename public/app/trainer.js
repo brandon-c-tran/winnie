@@ -1,9 +1,9 @@
-import {calendarPlansHTML, calendarSheet} from './calendar-view.js?v=4.32';
+import {calendarPlansHTML, calendarSheet} from './calendar-view.js?v=4.33';
 // Trainer visits imported from the calendar.
-import { validateTrainerImport } from "../everyday.js?v=4.32";
-import { $, clock, dateLabel, esc } from "./format.js?v=4.32";
-import { facts, sync } from "./services.js?v=4.32";
-import { openDialog, safe, toast } from "./ui.js?v=4.32";
+import { validateTrainerImport } from "../everyday.js?v=4.33";
+import { $, clock, dateLabel, esc } from "./format.js?v=4.33";
+import { facts, sync } from "./services.js?v=4.33";
+import { openDialog, safe, toast } from "./ui.js?v=4.33";
 
 export function visitRow(v, events = facts()) {
   const logged = events.find(

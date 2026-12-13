@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { code, join } from "./helpers.mjs";
+import { code, join, goMenu } from "./helpers.mjs";
 
 // The page must never scroll sideways, in any state. On failure this lists the elements
 // that stick out past the right edge so the culprit is obvious.
@@ -68,16 +68,18 @@ test("no state scrolls sideways", async ({ page }, info) => {
   await page.locator('[data-act="start-sleep"]').click();
   await noSideways(page, "sleep running");
   for (const [tab, label] of [
-    ["#plans-tab", "Plans"],
-    ["#story-tab", "Story"],
-    ['#insights-tab', "Trends"],
-    ["#story-tab", "Story return"],
+    ["plans", "Plans"],
+    ["#logbook-tab", "Logbook"],
+    ['[data-filter="memories"]', "Timeline"],
+    ["insights", "Trends"],
+    ["#logbook-tab", "Logbook return"],
     ["#places-home", "Photos"],
     ['[data-filter="places"]', "Places"],
     ['[data-filter="memories"]', "Memories"],
   ]) {
     if (label === "Memories") await page.locator("#places-home").click();
-    await page.locator(tab).click();
+    if (["plans", "insights"].includes(tab)) await goMenu(page, tab);
+    else await page.locator(tab).click();
     await noSideways(page, label);
   }
   await page.emulateMedia({ colorScheme: "dark" });

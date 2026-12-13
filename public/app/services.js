@@ -1,17 +1,17 @@
 // Long-lived services: the shared log, the room, plans, notes, places, location.
-import { createCare } from "../care-view.js?v=4.32";
-import { createPlacesView } from "../places-view.js?v=4.32";
-import { createFridge } from "../fridge.js?v=4.32";
-import { createAutoPlace } from "../auto-place.js?v=4.32";
-import { createRoom } from "../room.js?v=4.32";
-import { WinnieSync } from "../sync.js?v=4.32";
-import { $, esc, person } from "./format.js?v=4.32";
-import { detail, entry, hydratePhotos } from "./entries.js?v=4.32";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.32";
-import { editForm } from "./forms.js?v=4.32";
-import { log, routineSheet } from "./logging.js?v=4.32";
-import { roomObject } from "./today.js?v=4.32";
-import { pantryNextHTML } from "./pantry-view.js?v=4.32";
+import { createCare } from "../care-view.js?v=4.33";
+import { createPlacesView } from "../places-view.js?v=4.33";
+import { createFridge } from "../fridge.js?v=4.33";
+import { createAutoPlace } from "../auto-place.js?v=4.33";
+import { createRoom } from "../room.js?v=4.33";
+import { WinnieSync } from "../sync.js?v=4.33";
+import { $, esc, person } from "./format.js?v=4.33";
+import { detail, entry, hydratePhotos } from "./entries.js?v=4.33";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.33";
+import { editForm } from "./forms.js?v=4.33";
+import { log, routineSheet } from "./logging.js?v=4.33";
+import { roomObject } from "./today.js?v=4.33";
+import { pantryNextHTML } from "./pantry-view.js?v=4.33";
 
 export const sync = new WinnieSync();
 export const places = createPlacesView({
@@ -85,11 +85,11 @@ export function facts() {
   }
   return factsCache;
 }
-const roomSprite = new Image();
+export const roomSprite = new Image();
 roomSprite.src = "/photos/winnie-room-v3.png";
-const harnessSprite = new Image();
+export const harnessSprite = new Image();
 harnessSprite.src = "/photos/winnie-harness-v2.png";
-const shirtSprite = new Image();
+export const shirtSprite = new Image();
 shirtSprite.src = "/photos/winnie-stripes-v2.png";
 export const room = createRoom($("room"), {
   sprite: roomSprite,

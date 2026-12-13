@@ -1754,7 +1754,7 @@ details > summary {
   margin-inline: auto;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--tab-count, 3), minmax(0, 1fr));
   gap: 4px;
   padding: 6px 10px calc(8px + var(--bottom));
   background: var(--ink);
@@ -3991,10 +3991,9 @@ details {
 
 /* ---------- iPhone Duo and other large screens ----------
    Folded, the Duo is a phone and uses everything above.
-   Open and upright (about 669pt wide), one wide column fills the screen.
+   Open and upright (about 669pt wide), the fold runs under the room.
    Open as a book (about 951pt wide), a navigation rail and two pages meet at
-   the fold, so nothing sits across the middle of the screen. Both layouts need
-   520px of height, which keeps ordinary phones turned sideways on the phone layout. */
+   the fold. Short landscape layouts reuse the rail with compact controls in duo.css. */
 @media (min-width: 600px) and (min-height: 520px) {
   .shell,
   .tabbar {
@@ -4007,7 +4006,8 @@ details {
     width: min(720px, 100%);
   }
 }
-@media (min-width: 840px) and (min-height: 520px) {
+@media (min-width: 840px) and (orientation: landscape),
+       (min-width: 640px) and (max-height: 519px) and (orientation: landscape) {
   :root {
     --shell-w: min(100vw, 1040px);
     --shell-x: calc((100vw - var(--shell-w)) / 2);
@@ -4154,54 +4154,9 @@ details {
     justify-content: flex-end;
   }
 
-  /* Insights: one spread. Charts flow down the left page, then the right. */
-  #story-view.is-insights {
-    display: block;
-    columns: 2;
-    column-gap: calc(2 * var(--gut));
-    /* The spine, drawn as a background so it runs the full height of the page. */
-    background: linear-gradient(var(--edge), var(--edge))
-      calc(var(--shell-w) / 2 - var(--rail-w) - 3px) 0 / 3px 100% no-repeat;
-    min-height: 100dvh;
-    padding: calc(env(safe-area-inset-top, 0px) + 22px)
-      calc(max(var(--rail-w), var(--safe-r)) + var(--gut))
-      calc(28px + var(--bottom)) var(--gut);
-  }
-  .is-insights .story-index {
-    position: static;
-    display: block;
-    height: auto;
-    overflow: visible;
-    border-right: 0;
-  }
-  .is-insights .story-index::after {
-    content: none;
-  }
-  .is-insights .view-head {
-    padding: 0 0 6px;
-  }
-  .is-insights .view-seg,
-  .is-insights #history-library {
-    padding-inline: 0;
-  }
-  .is-insights #history-view {
-    min-height: 0;
-    padding: 0;
-  }
-  .is-insights .rhythm-answer,
-  .is-insights .rhythm-question,
-  .is-insights .insight-section,
-  .is-insights .comparison-controls,
-  .is-insights #compare-result,
-  .is-insights .chart-table tr,
-  .is-insights details {
-    break-inside: avoid;
-  }
-  /* WebKit can fragment a collapsed table across both columns. Keep its
-     month buttons out of layout until the reader expands the table. */
-  .is-insights .chart-data:not([open]) .chart-table {
-    display: none;
-  }
+  /* Insights now uses the same two pages as Story. Wrapped stays on
+     the left while the selected analysis scrolls on the right. */
+  .is-insights .story-index::after { content: none; }
 
   /* Places: the atlas holds the left page while destinations scroll on the right. */
   #places-view .travel-map-block {

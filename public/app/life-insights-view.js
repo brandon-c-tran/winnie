@@ -1,8 +1,8 @@
-import { lifetimeInsights } from "../life-insights.js?v=4.32";
-import { ageAt, ERAS } from "../lifetime.js?v=4.32";
-import { facts } from "./services.js?v=4.32";
-import { $, esc } from "./format.js?v=4.32";
-import { openHistory } from "./nav.js?v=4.32";
+import { lifetimeInsights } from "../life-insights.js?v=4.33";
+import { ageAt, ERAS } from "../lifetime.js?v=4.33";
+import { facts } from "./services.js?v=4.33";
+import { $, esc } from "./format.js?v=4.33";
+import { openHistory } from "./nav.js?v=4.33";
 
 let chart = "bathroom",
   horizon = "all",

@@ -293,7 +293,7 @@ Both are preloaded in `index.html` with `font-display: swap`, and `font-synthesi
 **Character:** Pixelify Sans is the room's voice on the UI: every heading, button, tile name, time and count. Rubik carries anything that reads as a sentence or a name list, so the pixel face never has to set a paragraph.
 
 ### Hierarchy
-- **Display** (Pixelify 700, 34px, 1.1): view titles on Plans, Story and Insights. The join screen uses the same face at 52px.
+- **Display** (Pixelify 700, 34px, 1.1): view titles on Plans, Logbook and Insights. The join screen uses the same face at 52px.
 - **Headline** (Pixelify 700, 22px): the day heading in the Today log; sheet titles at 24px.
 - **Title** (Pixelify 700, 17-20px): card heads (18px), section heads (19px), tile names (20px), status line lead (17px), empty-state heads (17px).
 - **Numeral** (Pixelify 700, 30px, 1.05, tabular figures): the last-time on the Pee and Poop tiles (26px under 370px wide). Entry times in the timeline use Pixelify 600 13.5px, tabular.
@@ -309,28 +309,36 @@ Both are preloaded in `index.html` with `font-display: swap`, and `font-synthesi
 
 ## Layout
 
-On a phone, and on a folded iPhone Duo, the app is a single column, `max-width: 560px`, centred. Above 640px the page behind the column shows a faint gingham backdrop and the column gets 3px ink rails left and right. Two wider layouts exist for the open iPhone Duo; see "iPhone Duo and large screens" below.
+On a phone in portrait, including a folded Duo, the app uses a centred column up to 560px wide. The Duo layouts adapt to both orientation and available height. Wide screens show a gingham backdrop and ink rails.
 
 The side gutter is `gut` (16px), dropping to `gut-narrow` (12px) under 370px. Vertical rhythm on Today: 12px above the log rows, 14px between the two big tiles and 12px between the four chips, 18px above each card, 26px above the day log. Inside cards, 10px gaps; rows use a three-column grid of icon square, flexible text, trailing action.
 
-**Today's order, top to bottom:** the room's full-bleed navy header (60 CSS px plus the top safe area), followed by its canvas (112 art px tall, about 224 CSS px on a phone) with a physical Room lights rocker beside the door; the latest entry or unfinished timers; pending and active-care notices when present; the two big log tiles (Pee, Poop) in a 2-column grid; the optional post-poop controls; the four-chip row (Meal, Photo, Earlier, More); Today's log with pee, poop and meal counts; permanent Care rows; Also today when present; Up next; Notes; On this day when present; and the day log. The room wrapper includes both header and canvas height. The tab bar is fixed to the bottom and the shell pads `76px + safe-area` under it. Safe-area insets are respected at the top of the room and the bottom of the tab bar, toast and sheet.
+**Today** opens with the room and its navy header, the latest entry or timers, notices, two large log tiles and the four shortcuts. The day counts and Replay come next, followed by This week, Care, Also today, Up next, Notes, On this day and the day log. The phone tab bar stays fixed along the bottom.
+
+**This week** shows the first timed pee, poop or meal from 4 AM to noon in San Francisco for each of the past seven days including today. At least three mornings are needed for the median. Each date with entries opens Replay. The status line can compare a first log with the median of at least seven similar mornings, afternoons or evenings in the preceding 28 days.
+
+**Winnie Wrapped** opens from This week or Insights. Each edition uses one calendar year of entries. December defaults to the current year. In other months the latest past edition opens first when available. A routine needs ten mornings with all three times distinct. Each monthly dot needs seven mornings. Unrecorded dates stay blank and only photos eligible for the family album appear.
+
+**Day Replay** uses the room as an illustration. Play and scrub operate on a separate canvas. The original entry opens through View entry. Entries with no clock time go last. The two panels sit side by side in landscape and stack in portrait.
 
 Grids elsewhere: 3-column type and food grids in sheets (14px gap), 2-column notes, 2-column photo grid (3 columns at 520px and up).
 
 ### iPhone Duo and large screens
 
-The Duo is three screens. Folded it is a phone and uses the phone layout unchanged. The two open layouts are chosen by viewport size alone, because Safari reports nothing about the fold. Both need at least 520px of height, which keeps ordinary phones turned sideways on the phone layout. All of it lives in the last section of `public/styles.css`.
+Viewport dimensions choose the layout. The shared rail and book rules are in `public/styles.css`. The controls, charts, replay and orientation adjustments are in `public/duo.css`.
 
-**Open and upright (600px wide and up, about 669×951 on the Duo).** One column fills the screen up to 720px. The room draws at about three CSS px per art pixel, and the bottom tab bar and bottom sheet span the full width. Nothing else changes.
+In folded landscape at 640px wide or more and under 520px tall, a compact 54px rail and the room stay on the left. The six logging actions, day counts and weekly chart start the right page.
+
+In upright portrait from 600px wide, the room and status fill the upper half on the Duo. The two large tiles sit next to a two-by-two shortcut grid below the crease. The tab bar spans the bottom and sheets open in the lower half. Plans groups supplies above the schedule. Insights places Wrapped above the detailed analysis.
 
 **Open as a book (840px wide and up, about 951×669 on the Duo).** A navigation rail and two pages.
 - **The fold.** The Duo folds down the middle of this screen. The left page ends exactly at the centre of the shell and carries a 3px `edge` spine there. No control, picture or line of text sits across the centre; `e2e/duo.spec.mjs` checks every view for that.
-- **Rail.** The tab bar stands up along the left edge: ink fill, 68px plus the left safe area, the four tabs stacked and centred, same icons, labels and yellow selected tab. It replaces the bottom bar, so the shell has no bottom padding.
+- **Rail.** The tab bar stands up along the left edge: ink fill, 68px plus the left safe area, three or four tabs stacked and centred, same icons, labels and yellow selected tab. It replaces the bottom bar, so the shell has no bottom padding.
 - **Pages.** Each view is a two-column grid of `.page-a` and a right page. The left page is `calc(50% - rail / 2)` of the content area, which lands its right edge on the fold. It is sticky and full height, and scrolls on its own only when its content is taller than the screen. The right page scrolls with the document, so every existing scroll position and `window.scrollTo` call still applies.
-- **Today.** Left page: the room, status line, notices, Pee and Poop tiles, post-poop controls and the four chips. The tiles and chips sit at the bottom of the page, under the thumb; spare height goes between the status line and the tiles. The right page opens with the counts and shortcut to today's log, followed by Care, Also today, Up next, Notes, On this day and the day log.
+- **Today** keeps the room, status and one-tap controls on the left. The right page starts with the counts, Replay and This week. Care and the rest of the day follow.
 - **Plans.** Left page: heading, Supplies and food. Right page: Winnie's calendar and Reminders.
-- **Story.** Left page: heading, the Timeline / Photos / Places / Care log row, then that view's search, filters and count, over a faint gingham endpaper that fills the rest. Timeline lists its ages there as a two-column Jump to an age list, and the age menu in the stream is hidden. Right page: the stream, grid or directory. In Places the atlas is pinned to the left page under the navigation at full height; choosing a marker or an outing scrolls its details into view on the right page.
-- **Insights.** One spread instead of an index page: heading, navigation, filters and chart cards flow down the left page and then the right in two equal CSS columns, so the pair is symmetrical about the fold. Cards do not break across pages.
+- **Logbook.** The left page contains the heading, the Care log / Photos / Timeline / Places row, then that view's search, filters and count, over a faint gingham endpaper that fills the rest. Timeline lists its ages there as a two-column Jump to an age list, and the age menu in the stream is hidden. Right page: the stream, grid or directory. In Places the atlas is pinned to the left page under the navigation at full height; choosing a marker or an outing scrolls its details into view on the right page.
+- **Insights** keeps the view selector and Wrapped on the left. The selected analysis scrolls on the right. The Timeline also offers Wrapped below the age index.
 - **Sheets.** The one dialog becomes a full-height side sheet that covers one page. It opens on the page beside the one that was touched (`data-side`, set in `openDialog` from the last pointer position or the focused control), so the thing that opened it stays in view. It slides in from that side, has an ink edge toward the other page and no grab bar, and the backdrop dims the other page less than on a phone.
 - **Toast.** Bottom of the right page.
 - **Safe areas.** The rail absorbs the left inset and the right page the right inset, separately; the top inset is added to the room ledge, the view headings and the top of each right page.
@@ -440,7 +448,7 @@ Plans orders Supplies, Winnie’s calendar and Reminders as flat sections. Suppl
 Reminder creation uses a two-column named-task chooser. Known tasks omit the entry-kind selector; custom reminders label it Kind. Stock editing uses a two-column radio grid with a distinct selected border and sunk fill. These extensions reuse the incumbent palette, square edges and type families.
 
 ### Navigation (tab bar)
-Fixed bottom bar, ink fill, four equal tabs (Today, Plans, Story, Insights), 24px pixel icons over Pixelify 600 14px labels in pale periwinkle (`tabbar-text`), min 52px. Sun Yellow highlights the selected icon, label and short line above the tab. Story restores its last view when returning from another bottom tab.
+The fixed ink bar gives equal width to Today, Logbook and Menu. An optional shortcut fits between Logbook and Menu. Use 24px pixel icons over 14px Pixelify 600 labels in pale periwinkle (`tabbar-text`), min 52px. Sun Yellow marks the active destination. Menu opens a sheet with Plans, Insights, Settings and Navigation & usage. Logbook opens on Care log.
 
 ### Day strip
 A 52px bordered lane per day: care spans and ticks as small care-colour blocks with 2px ink borders, a red "now" post with a square flag, and Pixelify 10px hour labels (12a, 6a, 12p, 6p, 12a).
@@ -508,7 +516,7 @@ All motion is stepped. CSS uses `steps()` timing only: button press `60ms steps(
 - **Don't** add a second colour for a care type or reuse a care colour for an unrelated meaning.
 - **Don't** round UI corners or use blurred shadows (pixel art draws its own curves on the grid).
 - **Don't** use eased or springy CSS curves; use stepped timing.
-- **Don't** use taglines, "our / together / moments / little", exclamation marks, em dashes or rhetorical questions in UI copy. Story is the functional destination label for the combined history and photo views; warm abstractions such as "His story" remain retired.
+- **Don't** use taglines, "our / together / moments / little", exclamation marks, em dashes or rhetorical questions in UI copy. Logbook is the functional destination label for the combined history and photo views; warm abstractions such as "His story" remain retired.
 - **Don't** write copy that explains how the interface works: no hint lines, tutorials, or sentences about what a tap does, where something will show up, or how a date is worked out ("One tap logs it", "Shows up here when it's due", "Tap a group to zoom"). Labels and results speak for themselves. Keep a sentence only when it states a fact the person cannot see and that changes what they do: an error and its fix, when a code expires, that nothing is tracked between logs.
 - **Don't** set paragraphs in Pixelify Sans or use all-caps labels.
 - **Don't** smooth-scale pixel art or draw it off the art grid; scale by integers with `image-rendering: pixelated`.

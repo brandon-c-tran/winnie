@@ -1,10 +1,10 @@
-import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, comparePeriods, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.32';
-import { facts, sync } from './services.js?v=4.32';
-import { $, esc, uid } from './format.js?v=4.32';
-import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.32';
-import { entry, hydratePhotos } from './entries.js?v=4.32';
-import { openHistory } from './nav.js?v=4.32';
-import { wallInstants } from '../photo-metadata.js?v=4.32';
+import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, comparePeriods, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.33';
+import { facts, sync } from './services.js?v=4.33';
+import { $, esc, uid } from './format.js?v=4.33';
+import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.33';
+import { entry, hydratePhotos } from './entries.js?v=4.33';
+import { openHistory } from './nav.js?v=4.33';
+import { wallInstants } from '../photo-metadata.js?v=4.33';
 let month = '', question = '', answerLimit = 20;
 let comparison = null;
 const monthName = value => new Date(value+'-15T12:00Z').toLocaleDateString([], {month:'long',year:'numeric',timeZone:'UTC'});
@@ -71,7 +71,7 @@ export function collectionsHTML() {
 }
 function collectionDialog(title,rows,photos=selectedPhotos(rows)) {
   const days=[...new Set([...dates(rows),...photos.map(p=>p.day)])].sort();
-  openDialog(`<h2 id="dialog-title">${esc(title)}</h2><p class="fine">${days.length} recorded days${days.length?' from '+days[0]+' to '+days.at(-1):''}</p>${photosHTML(photos)}<details><summary>${rows.length} entries</summary>${sourceRows(rows.slice(0,80))}${rows.length>80?'<p class="fine">Use Story’s timeline for the complete date range.</p>':''}</details>`);
+  openDialog(`<h2 id="dialog-title">${esc(title)}</h2><p class="fine">${days.length} recorded days${days.length?' from '+days[0]+' to '+days.at(-1):''}</p>${photosHTML(photos)}<details><summary>${rows.length} entries</summary>${sourceRows(rows.slice(0,80))}${rows.length>80?'<p class="fine">Open Timeline in Logbook for the complete date range.</p>':''}</details>`);
   hydratePhotos();
 }
 document.addEventListener('click',safe(async event=>{

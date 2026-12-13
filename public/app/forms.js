@@ -1,14 +1,14 @@
 // Entry, shared plan, and place forms.
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.32";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.33";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.32";
-import { GROOMING } from "../icons.js?v=4.32";
-import { normalizeFood } from "../everyday.js?v=4.32";
-import { autoPlace, facts, fridge, sync } from "./services.js?v=4.32";
+} from "../care-state.js?v=4.33";
+import { GROOMING } from "../icons.js?v=4.33";
+import { normalizeFood } from "../everyday.js?v=4.33";
+import { autoPlace, facts, fridge, sync } from "./services.js?v=4.33";
 import {
   $,
   TYPES,
@@ -17,7 +17,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.32";
+} from "./format.js?v=4.33";
 import {
   closeDialog,
   openDialog,
@@ -28,10 +28,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.32";
-import { render } from "./today.js?v=4.32";
-import { detail, eventLabel } from "./entries.js?v=4.32";
-import { state } from "./state.js?v=4.32";
+} from "./ui.js?v=4.33";
+import { render } from "./today.js?v=4.33";
+import { detail, eventLabel } from "./entries.js?v=4.33";
+import { state } from "./state.js?v=4.33";
 
 export function editForm(
   type = "note",

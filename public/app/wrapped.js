@@ -1,0 +1,330 @@
+import { $, esc } from "./format.js?v=4.33";
+import { html } from "./ui.js?v=4.33";
+import { icon, typeColor } from "../icons.js?v=4.33";
+import { wrapped, weekRhythm } from "../wrapped.js?v=4.33";
+import { setTab } from "./nav.js?v=4.33";
+import { hydratePhotos } from "./entries.js?v=4.33";
+import { openReplay } from "./replay.js?v=4.33";
+
+const names = { pee: "Pee", poop: "Poop", meal: "Meal" };
+const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+const date = (day) =>
+  new Date(day + "T12:00Z").toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+const monthName = (m) =>
+  new Date(m + "-01T12:00Z").toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    year: "numeric",
+  });
+const root = $("wrapped");
+let data,
+  source,
+  nextChange = 0,
+  chapter,
+  trendType = "meal";
+function example({ day, id }, label = "Replay", text = date(day)) {
+  return `<button class="wrap-example" data-replay-day="${day}" data-event="${esc(id)}">${icon("play", "ic sm")}${label} ${text}</button>`;
+}
+function hero(title, caption) {
+  return `<div class="wrap-hero"><h3>${title}</h3><p>${caption}</p><span aria-hidden="true" class="wrap-dog"></span></div>`;
+}
+function glyph(type) {
+  return `<span class="wrap-glyph" style="--c:${typeColor(type)}">${icon(type)}</span>`;
+}
+function dailyChoice(arr) {
+  // A different real day to rediscover every day, stable across refreshes.
+  return arr[Math.floor(Date.parse(data.today) / 86400000) % arr.length];
+}
+function ritual() {
+  const { matches, count, steps, percent } = data.order;
+  const morning = dailyChoice(matches);
+  return (
+    hero(
+      `${percent}% of mornings`,
+      `${steps.map((s) => names[s.type]).join(" → ")}. The same order on ${matches.length} of ${count} mornings.`,
+    ) +
+    `<div class="wrap-sequence">${steps
+      .map(
+        ({ type, minute }) =>
+          `<div>${glyph(type)}<b>${names[type]}</b><span>${clock(minute)} AM</span></div>`,
+      )
+      .join(icon("right", "ic sm"))}</div>
+      <p class="wrap-caption">Median first logs in this order · SF time</p>
+      ${example({ day: morning.day, id: morning.steps[0].id })}
+      <details><summary>Which mornings count?</summary>
+        <p>All three first logs from 4 AM to noon must have distinct, known minutes. Days with missing times or ties stay out of the comparison. ${date(data.keys[0])} – ${date(data.keys.at(-1))}.</p>
+      </details>`
+  );
+}
+function shift() {
+  const { type, points } =
+    data.trends.find((t) => t.type === trendType) || data.trends[0];
+  const first = points[0],
+    last = points.at(-1),
+    diff = last.minute - first.minute;
+  const title =
+    diff === 0
+      ? "Same minute"
+      : `${Math.abs(diff)} min ${diff > 0 ? "later" : "earlier"}`;
+  const tabs = data.trends
+    .map(
+      (t) =>
+        `<button data-trend="${t.type}" aria-pressed="${t.type === type}">${glyph(t.type)}${names[t.type]}</button>`,
+    )
+    .join("");
+  // Space dots by calendar month and break the line at missing months.
+  const monthIndex = (p) =>
+    Number(p.month.slice(0, 4)) * 12 + Number(p.month.slice(5));
+  const values = points.map((p) => p.minute);
+  const mid = (Math.min(...values) + Math.max(...values)) / 2;
+  const span = Math.max(60, Math.max(...values) - Math.min(...values));
+  const xy = points.map((p) => ({
+    x: Math.round(
+      6 +
+        (308 * (monthIndex(p) - monthIndex(first))) /
+          (monthIndex(last) - monthIndex(first)),
+    ),
+    y: Math.round(36 - (56 * (p.minute - mid)) / span),
+  }));
+  const chart = `<svg viewBox="0 0 320 72" aria-hidden="true"><path d="M0 8H320M0 36H320M0 64H320" stroke="var(--line)" stroke-dasharray="4 4" />
+    ${xy
+      .map(({ x, y }, i) =>
+        i && monthIndex(points[i]) - monthIndex(points[i - 1]) === 1
+          ? `<path d="M${xy[i - 1].x} ${xy[i - 1].y}L${x} ${y}" stroke="var(--text)" stroke-width="2"/>`
+          : "",
+      )
+      .join("")}
+    ${xy.map(({ x, y }) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="${typeColor(type)}" stroke="var(--text)" stroke-width="2"/>`).join("")}</svg>`;
+  const stamp = (p) =>
+    `<span>${monthName(p.month)} · <b>${clock(p.minute)} AM</b></span>`;
+  return (
+    hero(
+      title,
+      `Winnie’s first morning ${names[type].toLowerCase()} log, then and now.`,
+    ) +
+    `<div class="wrap-tabs">${tabs}</div><div class="wrap-line">${chart}<div>${stamp(first)}${stamp(last)}</div></div>
+    ${example(last.example)}<details><summary>Monthly medians</summary>
+    <p>First timed log between 4 AM and noon in SF. Each dot needs at least seven recorded mornings. A gap means fewer than seven.</p>
+    ${points.map((p) => `<button data-replay-day="${p.example.day}" data-event="${esc(p.example.id)}">${monthName(p.month)} · ${p.count} days · ${clock(p.minute)} AM ${icon("play", "ic sm")}</button>`).join("")}
+    </details>`
+  );
+}
+let pickedDay;
+function chooseYearDay(day) {
+  pickedDay = day;
+  const grid = $("wrap-story").querySelector(".wrap-calendar");
+  grid.querySelector(".picked")?.classList.remove("picked");
+  grid.children[
+    Math.round((Date.parse(day) - Date.parse(data.start)) / 86400000)
+  ].classList.add("picked");
+  const n = data.days.get(day).length;
+  const label = `${date(day)} · ${n} ${n === 1 ? "entry" : "entries"}`;
+  $("wrap-day").setAttribute("aria-valuetext", label);
+  const markup = example({ day }, "Replay", label);
+  if ($("wrap-choice").dataset.label !== label) {
+    $("wrap-choice").innerHTML = markup;
+    $("wrap-choice").dataset.label = label;
+  }
+}
+function year() {
+  const { pixels, keys: year } = data;
+  const total = pixels.reduce((n, c) => n + c, 0);
+  const levels = pixels.map((c) =>
+    c === 0 ? 0 : c < 4 ? 1 : c < 9 ? 2 : c < 15 ? 3 : 4,
+  );
+  return (
+    hero(
+      `${year.length} days`,
+      `${total.toLocaleString("en-US")} entries in ${data.edition}${data.end.endsWith("12-31") ? "" : " so far"}. One pixel per day.`,
+    ) +
+    `<div class="wrap-calendar" aria-hidden="true">${levels.map((i) => `<i class="level-${i}"></i>`).join("")}</div>
+    <div class="wrap-key"><time>${date(data.start)}</time><span>Fewer <i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> More</span><time>${date(data.end)}</time></div>
+    <input id="wrap-day" aria-label="Explore recorded days" type="range" min="0" max="${year.length - 1}">
+    <div id="wrap-choice"></div>
+    <details><summary>How to read the year</summary><p>Read down each week from left to right. The colors show 1–3, 4–8, 9–14 or 15+ entries. Blank squares have no log. Drag the slider to pick a recorded day.</p></details>`
+  );
+}
+function album() {
+  const { photos } = data;
+  const samples =
+    photos.length < 3
+      ? photos
+      : [photos[0], photos[Math.floor(photos.length / 2)], photos.at(-1)];
+  return (
+    hero(
+      `${photos.length} photos`,
+      `From the first keepsake to the latest. Tap a photo to replay its day.`,
+    ) +
+    `<div class="wrap-photos">${samples.map((p) => `<button data-replay-day="${p.day}" data-event="${esc(p.id)}" data-frame-photo="${esc(p.photo)}"><img data-photo="${esc(p.photo)}" alt="Winnie"><span>${date(p.day)}</span></button>`).join("")}</div>`
+  );
+}
+function log() {
+  const { keys, days } = data;
+  const rows = keys.flatMap((d) => days.get(d));
+  const totals = Object.keys(names).map((t) => ({
+    type: t,
+    n: rows.filter((e) => e.type === t).length,
+  }));
+  return (
+    hero(
+      `${keys.length} ${keys.length === 1 ? "day" : "days"}`,
+      `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "entry" : "entries"} since ${date(keys[0])}.`,
+    ) +
+    `<div class="wrap-sequence">${totals.map(({ type, n }) => `<div>${glyph(type)}<b>${n.toLocaleString("en-US")}</b><span>${names[type]} logs</span></div>`).join("")}</div>${example({ day: keys[0] }, "First day ·")}`
+  );
+}
+function draw() {
+  if (!data) return;
+  const index = data.chapters.indexOf(chapter);
+  $("wrap-page").textContent = `${index + 1} / ${data.chapters.length}`;
+  $("wrap-next").hidden =
+    $("wrap-prev").hidden =
+    $("wrap-page").hidden =
+      data.chapters.length < 2;
+  root.dataset.chapter = chapter;
+  html("wrap-story", { ritual, shift, year, album, log }[chapter]());
+  if (chapter === "year") {
+    const day = data.keys.includes(pickedDay)
+      ? pickedDay
+      : dailyChoice(data.keys);
+    $("wrap-day").value = data.keys.indexOf(day);
+    $("wrap-day").oninput = (ev) => chooseYearDay(data.keys[ev.target.value]);
+    chooseYearDay(day);
+  }
+  if (chapter === "album") hydratePhotos();
+}
+function turn(delta) {
+  const a = data.chapters;
+  chapter = a[(a.indexOf(chapter) + delta + a.length) % a.length];
+  draw();
+}
+$("wrap-prev").onclick = () => turn(-1);
+$("wrap-next").onclick = () => turn(1);
+root.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (b?.dataset.replayDay) openReplay(b.dataset.replayDay, b.dataset.event, b);
+  if (b?.dataset.trend) {
+    trendType = b.dataset.trend;
+    draw();
+    root
+      .querySelector('[data-trend][aria-pressed="true"]')
+      .focus({ preventScroll: true });
+  }
+});
+
+const dayName = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+});
+let selectedType = "meal",
+  week,
+  edition;
+function drawWeek() {
+  const { points, n, minute, type } = week.find(
+    (item) => item.type === selectedType,
+  );
+  const title =
+    minute === null
+      ? n === 1
+        ? "1 morning"
+        : n + " mornings"
+      : clock(minute) + " AM";
+  const label = names[type].toLowerCase();
+  const subtitle =
+    minute === null
+      ? `First ${label} logs in the last seven mornings. Three days give a median.`
+      : `Median first ${label} across ${n} of the last seven mornings.`;
+  const tabs = week
+    .map(
+      (t) =>
+        `<button data-week-type="${t.type}" aria-pressed="${t.type === type}">${glyph(t.type)}${names[t.type]}</button>`,
+    )
+    .join("");
+  const minutes = points.map((p) => p.minute).filter(Number.isFinite);
+  const low = Math.min(...minutes),
+    high = Math.max(...minutes);
+  const span = Math.max(60, high - low);
+  const dots = points
+    .map(({ day, id, minute: m, count }) => {
+      const known = Number.isFinite(m);
+      const y = known
+        ? Math.round(50 + (70 * ((low + high) / 2 - m)) / span)
+        : 50;
+      const stamp = known ? clock(m) : "–";
+      const dayLabel = dayName.format(Date.parse(day + "T12:00Z"));
+      return `<button ${count ? `data-replay-day="${day}" data-event="${esc(id)}"` : "disabled"} aria-label="${date(day)}, ${known ? names[type] + " at " + stamp + " AM" : "no timed morning " + label + " log"}${count ? ", replay day" : ""}">
+      <b>${stamp}</b><span>${known ? `<i style="top:${y}%"></i>` : ""}</span>${dayLabel}</button>`;
+    })
+    .join("");
+  html(
+    "weekly-chart",
+    hero(title, subtitle) +
+      `<div class="wrap-tabs">${tabs}</div>
+    <div class="week-dots" style="--c:${typeColor(type)}">${dots}</div>
+    <p class="wrap-caption">4 AM to noon in SF · Tap a day to replay</p>`,
+  );
+}
+$("weekly-chart").onclick = (ev) => {
+  const b = ev.target.closest("button");
+  if (b?.dataset.weekType) {
+    selectedType = b.dataset.weekType;
+    drawWeek();
+    $("weekly-chart")
+      .querySelector('[aria-pressed="true"]')
+      .focus({ preventScroll: true });
+  }
+  if (b?.dataset.replayDay) openReplay(b.dataset.replayDay, b.dataset.event, b);
+};
+$("year-link").onclick = () => {
+  setTab("insights");
+  root.querySelector("h2").focus({ preventScroll: true });
+  root.scrollIntoView({ block: "nearest" });
+};
+$("wrap-year").onchange = (ev) => {
+  edition = ev.target.value;
+  chapter = pickedDay = null;
+  data = wrapped(source, Date.now(), edition);
+  chapter = data.chapters[0];
+  html("year-link", `${edition} Wrapped ${icon("right", "ic sm")}`);
+  draw();
+};
+export function renderWrapped(events, now, tab, filter) {
+  const inIndex =
+    tab === "insights" || (tab === "photos" && filter === "memories");
+  $("story-frame").hidden = !inIndex;
+  if (tab !== "today" && !inIndex) return;
+  if (source !== events || now >= nextChange) {
+    source = events;
+    nextChange = events.reduce(
+      (end, e) => (e.time > now ? Math.min(e.time, end) : end),
+      now - (now % 60000) + 60000,
+    );
+    data = wrapped(events, now, edition);
+    root.hidden = $("week-rhythm").hidden = $("play-day").disabled = !data;
+    if (!data) {
+      html("wrap-story", "");
+      html("weekly-chart", "");
+      return;
+    }
+    html("wrap-year", data.years.map((y) => `<option>${y}</option>`).join(""));
+    $("wrap-year").value = data.edition;
+    if (!data.chapters.includes(chapter)) chapter = data.chapters[0];
+    week = weekRhythm(events, now);
+    $("weekly-chart").hidden = !week.some((w) => w.n);
+    $("week-rhythm").hidden = $("weekly-chart").hidden && data.keys.length < 7;
+    $("week-rhythm").querySelector("h2").textContent = $("weekly-chart").hidden
+      ? "Year in review"
+      : "This week";
+    if (!week.some((w) => w.type === selectedType && w.n))
+      selectedType = week.find((w) => w.n)?.type || "meal";
+    drawWeek();
+    draw();
+  }
+  if (data)
+    html("year-link", `${data.edition} Wrapped ${icon("right", "ic sm")}`);
+}

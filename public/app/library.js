@@ -1,35 +1,47 @@
-import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.32';
-import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.32';
-import { selectedPhotos, recordDay } from '../lifetime.js?v=4.32';
-import { isCarePhoto, winniePhotos } from "../keepsakes.js?v=4.32";
-import { renderMemories } from "./memories-view.js?v=4.32";
-import { foodPoopStats } from "../pantry.js?v=4.32";
+import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.33';
+import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.33';
+import { selectedPhotos, recordDay } from '../lifetime.js?v=4.33';
+import { isCarePhoto, winniePhotos } from "../keepsakes.js?v=4.33";
+import { renderMemories } from "./memories-view.js?v=4.33";
+import { foodPoopStats } from "../pantry.js?v=4.33";
 // History, Trends, and Photos: search, filters, counters, charts, evidence.
-import { placeLabel } from "../places.js?v=4.32";
-import { advanceDay } from "../care-plans.js?v=4.32";
-import { elapsed } from "../care-state.js?v=4.32";
-import { icon } from "../icons.js?v=4.32";
+import { placeLabel } from "../places.js?v=4.33";
+import { advanceDay } from "../care-plans.js?v=4.33";
+import { elapsed } from "../care-state.js?v=4.33";
+import { icon } from "../icons.js?v=4.33";
 import {
   rhythmInsights,
   clockMinute,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.32";
-import { insightsView } from "../insight-view.js?v=4.32";
-import { photoCaption } from "../everyday.js?v=4.32";
-import { html, openDialog } from "./ui.js?v=4.32";
-import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.32";
-import { facts, places } from "./services.js?v=4.32";
-import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.32";
-import { addPhotos } from "./photos.js?v=4.32";
-import { earlierSheet } from "./logging.js?v=4.32";
-import { state } from "./state.js?v=4.32";
-import { renderCalendarHistory } from './calendar-view.js?v=4.32';
-import { renderPhotoDiscovery, discoveryMatch, collectionPhotoIds } from './photo-discovery-view.js?v=4.32';
+} from "../insights.js?v=4.33";
+import { insightsView } from "../insight-view.js?v=4.33";
+import { photoCaption } from "../everyday.js?v=4.33";
+import { html, openDialog } from "./ui.js?v=4.33";
+import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.33";
+import { facts, places } from "./services.js?v=4.33";
+import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.33";
+import { addPhotos } from "./photos.js?v=4.33";
+import { earlierSheet } from "./logging.js?v=4.33";
+import { state } from "./state.js?v=4.33";
+import { renderCalendarHistory } from './calendar-view.js?v=4.33';
+import { renderPhotoDiscovery, discoveryMatch, collectionPhotoIds } from './photo-discovery-view.js?v=4.33';
 
 let patternDays = 28,
   insightData = null,
   evidenceLimit = 30;
+
+// On an open book the search page has room for recent care beside the
+// results. Keep the same single disclosure at the end of the phone list.
+const bookLayout = matchMedia("(min-width: 840px) and (min-height: 520px) and (orientation: landscape)");
+function placeLastCare() {
+  const panel = $("last-care");
+  $(bookLayout.matches ? "history-index" : "history-library").append(panel);
+  panel.open = bookLayout.matches;
+}
+bookLayout.addEventListener("change",placeLastCare);
+placeLastCare();
+
 export function renderLastTimes(events) {
   const now = Date.now(),
     title = (t) => (e) =>
@@ -61,10 +73,11 @@ export function renderStory() {
   const lifetime = state.filter === "lifetime";
   const patterns = state.filter === "patterns" || lifetime || state.filter === 'calendar';
   $("story-tools").hidden = patterns;
+  const withPhotos = $("with-photos").getAttribute("aria-pressed") === "true";
   $("last-care").hidden = patterns || !$("last-times").children.length;
   $("history-clear").hidden =
     patterns ||
-    !["story-search", "history-type", "history-from", "history-to"].some(
+    !withPhotos && !["story-search", "history-type", "history-from", "history-to"].some(
       (id) => $(id).value,
     );
   $("story-count").hidden = patterns;
@@ -72,8 +85,11 @@ export function renderStory() {
   if (state.filter === 'calendar') return renderCalendarHistory();
   if (lifetime) return renderLifetime();
   if (patterns) return renderPatterns();
+  for (const button of document.querySelectorAll("[data-log-filter]"))
+    button.setAttribute("aria-pressed",String(button.dataset.logFilter === $("history-type").value));
   const query = $("story-search").value.toLowerCase().trim();
   let events = facts().filter((e) => matches(e, query));
+  if (withPhotos) events = events.filter(e=>e.photos?.length);
   if ($("history-type").value)
     events = events.filter((e) => e.type === $("history-type").value);
   if ($("history-from").value)
@@ -91,7 +107,7 @@ export function renderStory() {
           .slice(0, state.limit)
           .map(
             (e, i, a) =>
-              `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + dateLabel(new Date(recordDay(e)+"T12:00").getTime()) + "</h2>" : ""}${entry(e, { photoRecord: e.type === "moment" })}`,
+              `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + dateLabel(new Date(recordDay(e)+"T12:00").getTime()) + "</h2>" : ""}${entry(e, { photoRecord: withPhotos || e.type === "moment" })}`,
           )
           .join("")
       : '<div class="empty"><h3>' +
@@ -191,7 +207,21 @@ function renderGallery() {
   );
   hydratePhotos();
 }
+for(const button of document.querySelectorAll("[data-log-filter]")) {
+  button.onclick=()=>{
+    const field=$("history-type"),type=button.dataset.logFilter;
+    field.value=field.value===type?"":type;
+    field.dispatchEvent(new Event("change"));
+  };
+}
+$("with-photos").onclick=()=>{
+  const button=$("with-photos");
+  button.setAttribute("aria-pressed",String(button.getAttribute("aria-pressed")!=="true"));
+  state.limit=60;
+  renderStory();
+};
 $("history-clear").onclick = () => {
+  $("with-photos").setAttribute("aria-pressed","false");
   for (const id of [
     "story-search",
     "history-type",

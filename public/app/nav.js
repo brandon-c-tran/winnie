@@ -1,15 +1,15 @@
 // Tabs and day navigation.
-import { icon } from "../icons.js?v=4.32";
-import { careDay, advanceDay } from "../care-plans.js?v=4.32";
-import { $ } from "./format.js?v=4.32";
-import { render } from "./today.js?v=4.32";
-import { state } from "./state.js?v=4.32";
+import { icon } from "../icons.js?v=4.33";
+import { careDay, advanceDay } from "../care-plans.js?v=4.33";
+import { $ } from "./format.js?v=4.33";
+import { render } from "./today.js?v=4.33";
+import { state } from "./state.js?v=4.33";
+import {bindMenu,opened} from "./menu.js?v=4.33";
 
 let selectedDay = null;
 let historySection = "care",
   photosSection = "memories",
-  photoCollection = "moments",
-  storyTab = "photos";
+  photoCollection = "moments";
 let insightReturn = null;
 document.addEventListener("winnie:calendar", () => {
   setTab("calendar");
@@ -20,7 +20,10 @@ document
   .forEach((s) => (s.innerHTML = icon(s.dataset.icon)));
 export function setTab(next) {
   document.querySelectorAll('.timeline-tools[open]').forEach(el => { el.open = false; });
-  if (next === "story") next = storyTab;
+  if (next === "logbook") {
+    historySection = "care";
+    next = "history";
+  }
   document.dispatchEvent(new Event("winnie:surface-change"));
   if (state.tab !== next) state.limit = 60;
   state.tab = next;
@@ -30,7 +33,6 @@ export function setTab(next) {
     state.tab = "history";
   }
   const inStory = !calendar && ["history", "photos"].includes(next);
-  if (inStory) storyTab = next;
   $("today-view").hidden = next !== "today";
   $("plans-view").hidden = next !== "plans";
   $("story-view").hidden = !inStory && next !== "insights" && !calendar;
@@ -41,21 +43,17 @@ export function setTab(next) {
   $("photos-index").hidden = $("photos-view").hidden;
   $("timeline-index").hidden = !(next === "photos" && photosSection === "memories");
   $("story-view").classList.toggle("is-insights", next === "insights");
-  for (const t of ["today", "plans", "story", "insights"]) {
-    if (t === (calendar ? "plans" : inStory ? "story" : next))
-      $(`${t}-tab`).setAttribute("aria-current", "page");
-    else $(`${t}-tab`).removeAttribute("aria-current");
-  }
   if (state.tab === "history")
     state.filter = calendar ? "calendar" : historySection;
   if (state.tab === "photos") state.filter = photosSection;
   if (next === "insights") state.filter = "patterns";
+  opened(next,state.filter);
   const timeline = next === "history" && !calendar;
   $("story-title").textContent = calendar
     ? "Calendar"
     : next === "insights"
       ? "Insights"
-      : "Story";
+      : "Logbook";
   $("story-navigation").hidden = next === "insights" || calendar;
   $("story-add").hidden = next === "insights" || calendar;
   $("story-add").textContent =
@@ -119,7 +117,7 @@ export function setTab(next) {
     heading.focus({ preventScroll: true });
   }
 }
-// Open a photo-led view inside Story, preserving the selected collection.
+// Open a photo-led view inside the logbook, preserving the selected collection.
 export function showPhotos(section) {
   insightReturn = null;
   if (["moments", "care-photos"].includes(section) || section.startsWith("collection:")) photoCollection = section;
@@ -138,6 +136,7 @@ export function openHistory({ type = "", from = "", to = "" } = {}) {
   historySection = "care";
   $("history-type").value = type;
   $("story-search").value = "";
+  $("with-photos").setAttribute("aria-pressed","false");
   for (const id of ["history-from", "history-to"]) {
     $(id).value = id === "history-from" ? from : to;
     $(id).dispatchEvent(new Event("change"));
@@ -147,6 +146,13 @@ export function openHistory({ type = "", from = "", to = "" } = {}) {
 document
   .querySelectorAll("[data-tab]")
   .forEach((b) => (b.onclick = () => { insightReturn = null; setTab(b.dataset.tab); }));
+bindMenu(destination=>{
+  insightReturn=null;
+  if(destination==="timeline")return showPhotos("memories");
+  if(destination==="places")return showPhotos("places");
+  if(destination==="photos")return showPhotos(photoCollection);
+  setTab(destination);
+});
 document.addEventListener("click", (event) => {
   const b=event.target.closest('[data-history]'); if(!b)return;
   insightReturn=null;
@@ -187,6 +193,12 @@ function selectDay(day) {
   render();
 }
 $("day-picker").onchange = e => selectDay(e.target.value);
+$("day-week").onclick = (ev) => {
+  const day = ev.target.closest("[data-week-date]")?.dataset.weekDate;
+  if (!day) return;
+  selectDay(day);
+  $("day-week").querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+};
 const shiftDay = n => selectDay(advanceDay($("day-picker").value || careDay(), n, "day"));
 $("day-reset").onclick = () => {
   selectDay(null);

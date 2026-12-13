@@ -1,18 +1,18 @@
-import { recordDay } from '../lifetime.js?v=4.32';
-import { isCarePhoto } from "../keepsakes.js?v=4.32";
-import { createReactionPicker } from "./reaction-picker.js?v=4.32";
-import { recollectionsHTML } from './recollections.js?v=4.32';
+import { recordDay } from '../lifetime.js?v=4.33';
+import { isCarePhoto } from "../keepsakes.js?v=4.33";
+import { createReactionPicker } from "./reaction-picker.js?v=4.33";
+import { recollectionsHTML } from './recollections.js?v=4.33';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.32";
-import { QUALITY } from "../pantry.js?v=4.32";
-import { placeLabel } from "../places.js?v=4.32";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.32";
-import { photoCaption } from "../everyday.js?v=4.32";
-import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.32";
-import { TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.32";
-import { openDialog, safe, toast } from "./ui.js?v=4.32";
-import { placeSummary } from "./forms.js?v=4.32";
-import { state } from "./state.js?v=4.32";
+import { overdue } from "../care-state.js?v=4.33";
+import { QUALITY } from "../pantry.js?v=4.33";
+import { placeLabel } from "../places.js?v=4.33";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.33";
+import { photoCaption } from "../everyday.js?v=4.33";
+import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.33";
+import { TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.33";
+import { openDialog, safe, toast } from "./ui.js?v=4.33";
+import { placeSummary } from "./forms.js?v=4.33";
+import { state } from "./state.js?v=4.33";
 
 document.addEventListener("click", safe(async ev => {
   const button = ev.target.closest("[data-keep-photo]");

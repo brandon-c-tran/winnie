@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { join, code, goTimeline } from "./helpers.mjs";
+import { join, code, goTimeline, goMemories, goMenu } from "./helpers.mjs";
 
-test("Story and Insights have distinct destinations with reversible evidence paths", async ({ page }, info) => {
+test("Logbook and Insights have distinct destinations with reversible evidence paths", async ({ page }, info) => {
   const errors = await join(page, code(info, "-large"));
-  await page.locator("#story-tab").click();
-  await expect(page.locator("#story-navigation button")).toHaveText(["Timeline", "Photos", "Places", "Care log"]);
+  await goMemories(page);
+  await expect(page.locator("#story-navigation button")).toHaveText(["Care log", "Photos", "Timeline", "Places"]);
   await expect(page.locator(".life-timeline")).toBeVisible();
   await page.locator(".timeline-tools > summary").click();
   await page.locator('[data-history="lifetime"]').click();
@@ -23,7 +23,7 @@ test("Story and Insights have distinct destinations with reversible evidence pat
   await page.locator("#photo-search").fill("beach");
   await page.locator("#photo-collection").selectOption("care-photos");
   await expect(page.locator("#story-add")).toHaveText("Attach photos");
-  await page.locator("#insights-tab").click();
+  await goMenu(page, "insights");
   await expect(page.locator("#insights-navigation button")).toHaveText(["Recent", "Over time", "Compare"]);
   await expect(page.locator("#story-navigation")).toBeHidden();
   await expect(page.locator("article.rhythm-answer")).toBeVisible();
@@ -56,7 +56,7 @@ test("Story and Insights have distinct destinations with reversible evidence pat
     await page.locator(`[data-insights-view="${view}"]`).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await page.locator('[data-history="calendar"]').click();
   await expect(page.locator("#story-back-button")).toHaveText("Back to Plans");
   await page.locator("#story-back-button").click();

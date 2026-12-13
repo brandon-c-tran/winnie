@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { code, join, toast } from "./helpers.mjs";
+import { code, join, toast, goMenu } from "./helpers.mjs";
 
 test("training imports remain planned until a past visit is confirmed", async ({
   page,
@@ -24,7 +24,7 @@ test("training imports remain planned until a past visit is confirmed", async ({
         },
       ],
     };
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await page.locator('#training-visits [data-act="trainer-schedule"]').click();
   await page
     .locator("#trainer-import")
@@ -42,7 +42,7 @@ test("training imports remain planned until a past visit is confirmed", async ({
       .locator("#calendar-results .calendar-entry", { hasText: "Training fixture" })
       .first(),
   ).toContainText("View care record");
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await expect(page.locator("#training-visits")).toContainText(
     "Next training fixture",
   );
@@ -52,7 +52,7 @@ test("training imports remain planned until a past visit is confirmed", async ({
   );
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   await page.reload();
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await expect(page.locator("#training-visits")).toContainText(
     "Next training fixture",
   );
@@ -88,7 +88,7 @@ test("supplies share state and monthly dose stays separate from refill", async (
   page,
 }, info) => {
   const errors = await join(page, code(info));
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await page.getByRole("button", { name: "Update wipes" }).click();
   await page.locator('#supply-form [value="low"]').check();
   await page
@@ -131,7 +131,7 @@ test("supplies share state and monthly dose stays separate from refill", async (
   ).toContainText("Ordered");
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   await page.reload();
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await expect(page.locator(".supply-row", { hasText: "Wipes" })).toContainText(
     "Running low",
   );

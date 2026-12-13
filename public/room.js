@@ -415,10 +415,19 @@ export function createRoom(canvas, opts = {}) {
     // keeps the sprite and scenery on the same grid on high-DPI phones.
     const pixels = Math.round(cssW * dpr);
     const scale = Math.max(1, Math.floor(pixels / 190));
-    if (L && (!canvas.parentElement.clientWidth || (lastWidth === cssW && k === scale))) return;
+    // The upright Duo reserves the upper half for the room. Fit its
+    // background to the available height without stretching the dog or
+    // changing the coordinate system used by the room's touch targets.
+    const host = canvas.parentElement;
+    const style = getComputedStyle(host);
+    const available = style.getPropertyValue("--fit-room")
+      ? host.clientHeight - parseFloat(style.paddingTop) : 0;
+    const columns = Math.min(262, Math.max(190, available > 0
+      ? Math.ceil(cssW * ROOM_H / available) : Math.floor(pixels / scale)));
+    if (L && (!host.clientWidth || (lastWidth === cssW && k === scale && W === columns))) return;
     lastWidth = cssW;
     k = scale;
-    W = Math.min(262, Math.max(190, Math.floor(pixels / k)));
+    W = columns;
     for (const c of [scene, out, relit, mask, roomCache, skyLayer, beamLayer]) {
       c.width = W;
       c.height = ROOM_H;
@@ -1858,6 +1867,13 @@ export function createRoom(canvas, opts = {}) {
       dog.face = 1;
       dog.y = 102;
       dog.pose = "sit";
+      if (still && st.illustration) {
+        dog.pose = st.illustration;
+        if (dog.pose === "eat") {
+          dog.x = L.spot.bowl;
+          kibble = 1;
+        }
+      }
     }
   }
   function react(kind) {
