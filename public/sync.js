@@ -36,6 +36,43 @@ function checkTarget(data, eventId, person) {
   }
 }
 
+// Only a quick Undo may retract a new offline log. A normal deletion
+// needs a tombstone so the separate Restore action still works. Never
+// discard an attachment, another person's work or an uncertain delivery.
+function retractOffline(data, current, person) {
+  if (
+    !current.pending ||
+    current.loggedBy !== person ||
+    data.snapshot.events.some((e) => e.id === current.id)
+  )
+    return false;
+  const rows = data.queue.filter((q) => q.command.eventId === current.id);
+  const [first, ...later] = rows;
+  if (
+    !first?.neverSent ||
+    first.command.kind !== "create" ||
+    rows.some((q) => q.person !== person || q.error || q.upload)
+  )
+    return false;
+  const allowed = [
+    "placePin",
+    "tags",
+    "time",
+    "time_precision",
+    "retroactive",
+    "timezone",
+  ];
+  if (
+    later.some(
+      ({ command: c }) =>
+        c.kind !== "edit" ||
+        Object.keys(c.payload).some((key) => !allowed.includes(key)),
+    )
+  )
+    return false;
+  data.queue = data.queue.filter((q) => q.command.eventId !== current.id);
+  return true;
+}
 // Never send a later edit for a log with a conflict waiting for review.
 function nextChange(queue, person) {
   const blocked = new Set();
@@ -470,11 +507,11 @@ export class WinnieSync extends EventTarget {
   }
   // Count a save only after the local transaction succeeds. No payload,
   // identifier or server response is passed to the activity store.
-  async enqueue(kind, eventId, payload = {}, baseRevision) {
+  async enqueue(kind, eventId, payload = {}, baseRevision, options) {
     const start = Date.now();
     let result;
     try {
-      result = await this.queueCommand(kind, eventId, payload, baseRevision);
+      result = await this.queueCommand(kind, eventId, payload, baseRevision, options);
     } catch (error) {
       this.measure?.("local_failed");
       throw error;
@@ -509,7 +546,7 @@ export class WinnieSync extends EventTarget {
     }
     return result;
   }
-  async queueCommand(kind, eventId, payload, baseRevision) {
+  async queueCommand(kind, eventId, payload, baseRevision, options) {
     let id;
     await this.change((d) => {
       checkTarget(d, eventId, this.session.person);
@@ -527,11 +564,16 @@ export class WinnieSync extends EventTarget {
         if (["delete", "removePhoto", "restore", "attach"].includes(kind) &&
             baseRevision != null && current.revision !== baseRevision)
           throw Error("This log changed. Check the latest entry before continuing.");
+        if (kind === "delete" && options?.quickUndo && baseRevision === current.revision &&
+            retractOffline(d, current, this.session.person)) return;
         command.expectedRevision = baseRevision ?? current.revision;
       }
       id = command.operationId;
+      const offline = kind === "create" && navigator.onLine === false &&
+        ["pee", "poop", "meal"].includes(payload.type);
       d.queue.push({
         command,
+        ...(offline ? {neverSent: true} : {}),
         person: this.session.person,
         queuedAt: Date.now(),
       });
@@ -665,6 +707,16 @@ export class WinnieSync extends EventTarget {
         // entire latest queue. Avoid cloning the snapshot again between items.
         const item = nextChange(this.data.queue, session.person);
         if (!item) break;
+        if (item.neverSent) {
+          // Claim on disk before the first attempt. If another tab just
+          // undid it, the following iteration finds no command. Even a
+          // crash or a lost receipt can no longer look like a local undo.
+          await this.change(d => {
+            const first = nextChange(d.queue, session.person);
+            if (first?.neverSent) delete first.neverSent;
+          });
+          continue;
+        }
         try {
           if (item.upload) {
             const raw = await this.photo(item.upload);

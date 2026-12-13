@@ -368,3 +368,77 @@ test("a double tap makes one log, but explicit Undo or a failed save permits an 
   expect(await read(page)).toHaveLength(1);
   expect(errors).toEqual([]);
 });
+
+test("Undo offline takes back an unsent log, its pin and consistency before any phone can receive it", async ({
+  page,
+}, info) => {
+  await fix(page);
+  const errors = await join(page, code(info));
+  const commands = [];
+  page.on("request", (req) => {
+    if (req.url().includes("action=command"))
+      commands.push(req.postDataJSON().kind);
+  });
+  await page.context().setOffline(true);
+  const count = () =>
+    page.evaluate(async () => {
+      const { sync } = await import("/app/services.js?v=4.35");
+      return (await sync.read()).queue.length;
+    });
+  await page.locator("#care-actions [data-log=poop]").click();
+  await expect(page.locator("#undo-quick")).toBeVisible();
+  await page.locator('#dialog [data-quality="firm"]').click();
+  await expect.poll(count).toBe(3);
+  await page.locator("#undo-quick").click();
+  await expect(toast(page)).toContainText("Undone");
+  await expect.poll(count, { timeout: 2100 }).toBe(0);
+  await expect(page.locator("#dialog")).toBeHidden();
+  await page.locator("#care-actions [data-log=pee]").click();
+  await expect.poll(count).toBe(2);
+  await page.locator("#undo").click();
+  await expect(toast(page)).toContainText("Undone");
+  await expect.poll(count).toBe(0);
+  await page.locator("#log-row [data-log=meal]").click();
+  await page.locator("#custom-food input").fill("Chicken");
+  await page.locator("#custom-food [type=submit]").click();
+  await expect.poll(count).toBe(2);
+  await expect(page.locator("#dialog")).toBeHidden();
+  await page.locator("#undo").click();
+  await expect(toast(page)).toContainText("Undone");
+  await expect.poll(count).toBe(0);
+  await page.context().setOffline(false);
+  await confirm(page);
+  await page.reload();
+  await confirm(page);
+  expect(await read(page)).toEqual([]);
+  expect(commands).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a retracted offline log cannot be edited or restored from another open window", async ({
+  page,
+}, info) => {
+  const errors = await join(page, code(info));
+  const peer = await page.context().newPage();
+  await peer.goto("/");
+  await confirm(peer);
+  await page.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+  await page.context().setOffline(true);
+  await page.locator('#care-actions [data-log="pee"]').click();
+  await expect(
+    peer.locator("#care-actions [data-log=pee] .pending-dot"),
+  ).toBeVisible();
+  await peer.locator(".status-entry").click();
+  await expect(peer.locator(".entry-detail")).toContainText("Not sent");
+  await page.locator("#undo").click();
+  await expect(peer.locator("#dialog-title")).toHaveText("Entry unavailable");
+  await expect(
+    peer.locator(
+      "#dialog [data-restore], #dialog [data-edit], #dialog [data-delete], #dialog [data-photo-camera]",
+    ),
+  ).toHaveCount(0);
+  await page.context().setOffline(false);
+  await confirm(peer);
+  expect(await read(peer)).toEqual([]);
+  expect(errors).toEqual([]);
+});

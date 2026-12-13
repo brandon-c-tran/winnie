@@ -619,3 +619,107 @@ test("recover unsent work left by another profile without uploading or displayin
     "kim",
   );
 });
+
+test("quick Undo retracts only a matching never-sent offline creation and its own care edits", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  await s.enqueue("create", "mine", { type: "poop", time });
+  await s.enqueue("edit", "mine", { tags: ["firm"] }, 1);
+  await s.enqueue("create", "keep", { type: "meal", time });
+  const other = await client("brandon", s);
+  await other.enqueue(
+    "edit",
+    "mine",
+    { time: time - 60000, time_precision: "approx", retroactive: true },
+    2,
+  );
+  await assert.rejects(
+    s.enqueue("delete", "mine", {}, 2, { quickUndo: true }),
+    /changed/,
+  );
+  await other.enqueue("delete", "mine", {}, 3, { quickUndo: true });
+  const reopened = await client("brandon", s);
+  assert.deepEqual(
+    reopened.data.queue.map((q) => q.command.eventId),
+    ["keep"],
+  );
+  // A normal removal of an offline log can itself be undone.
+  await reopened.enqueue("delete", "keep", {}, 1);
+  assert.equal(reopened.data.queue.length, 2);
+  await reopened.enqueue("restore", "keep", {}, 2);
+  navigator.onLine = true;
+  await reopened.flush();
+  assert.equal(reopened.data.queue.length, 0);
+  assert.equal(
+    reopened.view().events.find((e) => e.id === "keep").deletedAt,
+    undefined,
+  );
+  assert.equal(
+    reopened.view().events.find((e) => e.id === "mine"),
+    undefined,
+  );
+  s.db.close();
+});
+test("offline Undo cannot retract a log after a lost receipt, even after reopening the app", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  await s.enqueue("create", "mine", { type: "pee", time });
+  const request = s.request;
+  let sent;
+  s.request = async (action, options) => {
+    const value = await request(action, options);
+    if (action === "command") {
+      sent = options.value.operationId;
+      throw Error("lost receipt");
+    }
+    return value;
+  };
+  navigator.onLine = true;
+  await s.flush();
+  assert.ok(sent);
+  navigator.onLine = false;
+  const reopened = await client("brandon", s);
+  assert.equal(reopened.data.queue[0].neverSent, undefined);
+  await reopened.enqueue("delete", "mine", {}, 1, { quickUndo: true });
+  assert.equal(reopened.data.queue[0].command.operationId, sent);
+  assert.deepEqual(
+    reopened.data.queue.map((q) => q.command.kind),
+    ["create", "delete"],
+  );
+  navigator.onLine = true;
+  await reopened.flush();
+  assert.equal(reopened.data.queue.length, 0);
+  const matches = reopened.data.snapshot.events.filter((e) => e.id === "mine");
+  assert.equal(matches.length, 1);
+  assert.ok(matches[0].deletedAt);
+  s.db.close();
+});
+test("a second window can cancel a new log just as the first window reconnects", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  await s.enqueue("create", "mine", { type: "meal", time });
+  const peer = await client("brandon", s);
+  const change = s.change.bind(s);
+  let raced = false;
+  s.change = async (...args) => {
+    if (!raced) {
+      raced = true;
+      await peer.enqueue("delete", "mine", {}, 1, { quickUndo: true });
+    }
+    return change(...args);
+  };
+  const send = s.request;
+  let commands = 0;
+  s.request = async (action, options) => {
+    if (action === "command") commands++;
+    return send(action, options);
+  };
+  navigator.onLine = true;
+  await s.flush();
+  await settled(peer);
+  assert.equal(raced, true);
+  assert.equal(s.data.queue.length, 0);
+  assert.equal(commands, 0);
+  assert.ok(!s.view().events.some((e) => e.id === "mine"));
+  s.db.close();
+});

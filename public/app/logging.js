@@ -66,7 +66,7 @@ async function undoLog(original) {
     return false;
   }
   autoPlace.cancel(e.id);
-  await sync.enqueue("delete",e.id,{},e.revision);
+  await sync.enqueue("delete", e.id, {}, e.revision, { quickUndo: true });
   clearQuickLock(e.id);
   return true;
 }

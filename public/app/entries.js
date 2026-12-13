@@ -329,15 +329,23 @@ export function refreshOpenEntry() {
     prior = detailState.get(root);
   if (!prior || prior.entry.id !== id) return;
   const e = sync.view().events.find((row) => row.id === id);
-  if (
-    !e ||
-    e === prior.entry ||
-    e.pending ||
-    root.querySelector("[data-photo-camera]:disabled")
-  )
+  if (root.querySelector("[data-photo-camera]:disabled")) return;
+  if (!e) {
+    // An unsent entry can be withdrawn from a different window without
+    // leaving a shared tombstone. Never offer Restore or a stale edit.
+    if (!prior.missing) {
+      root.innerHTML =
+        '<h2 id="dialog-title" role="status">Entry unavailable</h2><p>This entry is no longer in the log on this phone.</p>';
+      prior.missing = true;
+      $("dialog").scrollTop = 0;
+    }
     return;
-  root.querySelector(".pending-dot")?.remove();
-  const message = updatedFacts(prior.entry, e);
+  }
+  if (!prior.missing && (e === prior.entry || e.pending)) return;
+  if (!e.pending) root.querySelector(".pending-dot")?.remove();
+  const message = prior.missing
+    ? "Entry available again."
+    : updatedFacts(prior.entry, e);
   if (!message) {
     prior.entry = e;
     return;
