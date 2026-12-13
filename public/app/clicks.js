@@ -9,6 +9,7 @@ import { careDay } from "../care-plans.js?v=4.35";
 import { sleepContext } from "../everyday.js?v=4.35";
 import {
   closeDialog,
+  finishDraftWrites,
   openDialog,
   safe,
   requestCloseDialog,
@@ -356,7 +357,8 @@ const ACTIONS = {
     openDialog(
       `<h2 id="dialog-title">Shared code</h2><input readonly aria-label="Shared code" value="${esc(sync.session.code)}"><p class="fine">Anyone with this code can join the log.</p>`,
     ),
-  reconnect: () => {
+  reconnect: async () => {
+    await finishDraftWrites();
     if (sync.data.queue.length)
       throw new Error(
         "Finish syncing or reviewing this phone's changes before switching person.",
@@ -364,8 +366,8 @@ const ACTIONS = {
     localStorage.removeItem("winnie:v4:session");
     sync.session = null;
     resetPhotos();
-    closeDialog();
-    render();
+    // Drop old dialog closures, Undo actions and deep links before pairing.
+    location.replace(location.pathname);
   },
 };
 

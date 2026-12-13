@@ -80,20 +80,24 @@ export function watchMedLog(form) {
       confirming = false;
     }
   };
-  sync.addEventListener("change", refresh);
-  sync.addEventListener("status", statusLine);
-  window.addEventListener("offline", statusLine);
-  document.addEventListener(
-    "winnie:surface-change",
-    () => {
-      sync.removeEventListener("change", refresh);
-      sync.removeEventListener("status", statusLine);
-      window.removeEventListener("offline", statusLine);
-    },
-    { once: true },
-  );
-  refresh();
-  return (at) => {
+  function resume() {
+    reset();
+    sync.addEventListener("change", refresh);
+    sync.addEventListener("status", statusLine);
+    window.addEventListener("offline", statusLine);
+    document.addEventListener(
+      "winnie:surface-change",
+      () => {
+        sync.removeEventListener("change", refresh);
+        sync.removeEventListener("status", statusLine);
+        window.removeEventListener("offline", statusLine);
+      },
+      { once: true },
+    );
+    refresh();
+  }
+  resume();
+  function review(at) {
     const now = Date.now();
     const matches = nearbyMedLogs(facts(), at, now);
     const key = JSON.stringify([
@@ -122,5 +126,6 @@ export function watchMedLog(form) {
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "center" });
     return false;
-  };
+  }
+  return { resume, review };
 }

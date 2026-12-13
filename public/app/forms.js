@@ -84,7 +84,7 @@ export function editForm(
     $("dialog-title").textContent = "Review walk";
     f.insertAdjacentHTML("afterbegin", '<p class="fine">Times are estimates from two potty logs. Edit them to match the walk.</p>');
   }
-  retainDialogDraft(draftKey, undefined, undefined, () => ({
+  retainDialogDraft(draftKey, reviewMedication?.resume, undefined, () => ({
     kind: "entry",
     type,
     id,
@@ -189,7 +189,7 @@ export function editForm(
         throw new Error("Choose a photo or add a few words for this moment.");
       if (
         !entrySaved && reviewMedication &&
-        payload.type === "medication" && !reviewMedication(payload.time)
+        payload.type === "medication" && !reviewMedication.review(payload.time)
       ) return;
       // Send only the fields actually edited. Choosing to keep an offline
       // note must not put back an older meal, time or place from the form.

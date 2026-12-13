@@ -55,17 +55,53 @@ export function createDraftStore(storage = indexedDB) {
         reject(tx.error || Error("Draft could not be saved."));
     });
   }
+  // 4.34 used the same key for both people on this device. Claim those
+  // drafts once, for the signed-in caregiver upgrading this household.
+  // A single transaction keeps a second tab from claiming them again.
+  const scoped = (key, person) =>
+    person ? JSON.stringify([person, key]) : key;
+  function forPerson(store, home, person) {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      if (!person) return;
+      const keys = new Set(request.result.map((r) => r.key));
+      for (const row of request.result) {
+        if (row.home !== home || row.person) continue;
+        const key = scoped(row.key, person);
+        if (keys.has(key)) continue;
+        store.delete(row.key);
+        store.put({ ...row, key, localKey: row.key, person });
+        row.person = person;
+      }
+    };
+    return request;
+  }
   return {
+    settled: () => writes,
     put: (value) =>
       write(async () => {
         const saved = await encode(value);
+        if (saved.person) {
+          saved.localKey = saved.key;
+          saved.key = scoped(saved.key, saved.person);
+        }
         return run("readwrite", (store) => store.put(saved));
       }),
-    remove: (key) =>
-      write(() => run("readwrite", (store) => store.delete(key))),
-    list: (home) =>
+    remove: (key, person) =>
+      write(() =>
+        run("readwrite", (store) => store.delete(scoped(key, person))),
+      ),
+    list: (home, person) =>
       writes
-        .then(() => run("readonly", (store) => store.getAll()))
-        .then((rows) => rows.filter((row) => row.home === home).map(decode)),
+        .then(() =>
+          run(person ? "readwrite" : "readonly", (store) =>
+            forPerson(store, home, person),
+          ),
+        )
+        .then((rows) =>
+          rows
+            .filter((row) => row.home === home && row.person === person)
+            .map((row) => decode({ ...row, key: row.localKey || row.key })),
+        ),
   };
 }

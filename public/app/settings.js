@@ -4,7 +4,7 @@ import { cameraOption } from "./camera-option.js?v=4.35";
 import { placeLabel } from "../places.js?v=4.35";
 import { autoPlaceEnabled, sync } from "./services.js?v=4.35";
 import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.35";
-import { openDialog, safe } from "./ui.js?v=4.35";
+import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.35";
 import { eventLabel } from "./entries.js?v=4.35";
 import { render } from "./today.js?v=4.35";
 
@@ -170,6 +170,7 @@ $("connect-form").onsubmit = safe(async (e) => {
     if (/^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/.test(code))
       await sync.join(code, who, name);
     else await sync.pair(code, who, name);
+    await restoreDrafts();
     render();
   } catch (err) {
     $("connect-error").textContent = err.message;

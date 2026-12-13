@@ -86,11 +86,19 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
+export async function finishDraftWrites() {
+  await draftStore.settled();
+  if (draftStorageFailed && drafts.size)
+    throw Error("Finish the open drafts first. This phone could not save them safely.");
+}
 export async function restoreDrafts() {
-  if (!sync.session) return;
+  const session = sync.session;
+  if (!session) return;
   try {
-    for (const saved of await draftStore.list(sync.session.home))
-      drafts.set(saved.key, saved);
+    const rows = await draftStore.list(session.home, session.person);
+    if (sync.session !== session) return;
+    for (const saved of rows)
+      if (!drafts.has(saved.key) && saved.key !== draftKey) drafts.set(saved.key, saved);
     renderDrafts();
   } catch {
     draftStorageFailed = true;
@@ -101,6 +109,7 @@ export function persistDialogDraft() {
   const saved = {
     key: draftKey,
     home: sync.session.home,
+    person: sync.session.person,
     title: $("dialog-title")?.textContent || "Unfinished entry",
     data: draftCapture(),
   };
@@ -145,7 +154,7 @@ function renderDrafts() {
   }
   box.replaceChildren();
   for (const [key, saved] of drafts) {
-    if (!key.includes(`:${sync.session?.home}`)) continue;
+    if (saved.home !== sync.session?.home || saved.person !== sync.session?.person) continue;
     const row = document.createElement("div"),
       label = document.createElement("span"),
       resume = document.createElement("button"),
@@ -162,7 +171,7 @@ function renderDrafts() {
       if (!confirm("Discard this unfinished draft?")) return;
       saved.discard?.();
       drafts.delete(key);
-      void draftStore.remove(key).catch(error);
+      void draftStore.remove(key, saved.person).catch(error);
       renderDrafts();
     };
     row.append(label, resume, discard);
@@ -176,7 +185,7 @@ export function markDialogDirty() {
 }
 export function resumeDialogDraft(key) {
   const saved = drafts.get(key);
-  if (!saved) return false;
+  if (!saved || saved.home !== sync.session?.home || saved.person !== sync.session?.person) return false;
   if (!saved.content) {
     drafts.delete(key);
     document.dispatchEvent(
@@ -214,6 +223,8 @@ export function requestCloseDialog() {
     const content = document.createDocumentFragment();
     content.append(...$("dialog-content").childNodes);
     drafts.set(draftKey, {
+      home: sync.session.home,
+      person: sync.session.person,
       content,
       title,
       resume: draftResume,
@@ -302,7 +313,7 @@ export function openDialog(html) {
 export function closeDialog() {
   if (draftKey) {
     drafts.delete(draftKey);
-    void draftStore.remove(draftKey).catch(error);
+    void draftStore.remove(draftKey, sync.session?.person).catch(error);
   }
   draftKey = null;
   draftResume = null;
