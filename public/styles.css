@@ -4193,8 +4193,14 @@ details {
   .is-insights .insight-section,
   .is-insights .comparison-controls,
   .is-insights #compare-result,
+  .is-insights .chart-table tr,
   .is-insights details {
     break-inside: avoid;
+  }
+  /* WebKit can fragment a collapsed table across both columns. Keep its
+     month buttons out of layout until the reader expands the table. */
+  .is-insights .chart-data:not([open]) .chart-table {
+    display: none;
   }
 
   /* Places: the atlas holds the left page while destinations scroll on the right. */

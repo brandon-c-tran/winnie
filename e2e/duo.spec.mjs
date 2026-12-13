@@ -68,8 +68,17 @@ test.describe("iPhone Duo open as a book", () => {
     expect((await box(page, ".today-record")).left).toBeCloseTo(fold, 0);
     const tiles = await box(page, "#care-actions");
     expect(tiles.bottom).toBeLessThan(BOOK.height);
-    await page.evaluate(() => window.scrollTo(0, 500));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+    // The right page may have no entries yet today. Scroll to the actual
+    // bottom and verify that only this page moves.
+    const log = await box(page, "#day-title");
+    const distance = await page.evaluate(() => {
+      const bottom = document.documentElement.scrollHeight - innerHeight;
+      window.scrollTo(0, bottom);
+      return bottom;
+    });
+    expect(distance).toBeGreaterThan(200);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(distance);
+    expect((await box(page, "#day-title")).top).toBeCloseTo(log.top - distance, 0);
     expect((await box(page, "#care-actions")).top).toBeCloseTo(tiles.top, 0);
     expect((await box(page, "#room")).top).toBeGreaterThanOrEqual(0);
   });
