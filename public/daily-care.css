@@ -826,11 +826,11 @@
     font-size: 12px;
   }
 }
-@media (max-width: 499px) and (max-height: 600px) and (orientation: portrait) {
+@media (max-width: 499px) and (max-height: 675px) and (orientation: portrait) {
   .room-stage .room {
     --fit-room: 1;
     --room-hud-height: calc(52px + env(safe-area-inset-top, 0px));
-    height: calc(46vw + var(--room-hud-height));
+    height: clamp(calc(43cqw + var(--room-hud-height)), 100dvh - 370px - var(--bottom), calc(59cqw + var(--room-hud-height)));
   }
   .hud {
     top: calc(4px + env(safe-area-inset-top, 0px));
@@ -1515,17 +1515,16 @@ button.med-record:active {
   display: block;
   font-size: 11px;
 }
-@media (min-width:568px) and (max-width:840px) and (orientation:landscape) {
+@media (min-width: 568px) and (max-width: 840px) and (orientation: landscape) {
   #console-history .console-clock:has(small) {
-    font-size:11px;
+    font-size: 11px;
     line-height: 1.15;
   }
 }
 
-
 /* Keep yesterday visible when the other phone did the last evening log. */
 @media (max-width: 589px), (orientation: landscape) {
-  .previous-meal .prior-person {
+  .previous-meal .meal-person {
     display: none;
   }
   .previous-meal {
@@ -1547,12 +1546,125 @@ button.med-record:active {
     display: none;
   }
 }
+/* On narrower tiles, keep the caregiver's portrait with the food and
+   elapsed time instead of wrapping the name to a third line. */
+@container (max-width: 389px) {
+  .meal-details .meal-person {
+    display: none;
+  }
+  .meal-details {
+    gap: 4px;
+  }
+  .meal-details .face.tile-face {
+    display: block;
+    width: 22px;
+    height: 27px;
+  }
+}
 @container (max-width: 310px) {
-  .previous-meal {
+  .meal-details {
     gap: 2px;
   }
-  .previous-meal .face.tile-face {
+  .meal-details .face.tile-face {
     width: 18px;
     height: 22px;
+  }
+}
+
+/* Short browser windows and compact foldable cover screens. Preserve the
+   room's aspect ratio, leaving buttons clear of the bottom navigation. */
+@media (max-height: 545px) and (max-width: 499px) and (orientation: portrait) {
+  .quick-actions .tile {
+    min-height: 89px;
+    padding-block: 4px;
+  }
+  .quick-actions .log-row,
+  .quick-actions .log-big {
+    padding-top: 7px;
+  }
+  .quick-actions .meal-chip {
+    padding-block: 3px;
+  }
+}
+@media (min-width: 500px) and (max-width: 599px) and (orientation: portrait) {
+  .room-stage .room {
+    --fit-room: 1;
+    height: clamp(
+      calc(43cqw + var(--room-hud-height)),
+      100dvh - 373px - var(--bottom),
+      calc(59cqw + var(--room-hud-height))
+    );
+  }
+}
+@media (min-width: 500px) and (max-width: 659px) and (max-height: 659px) and (orientation: portrait) {
+  .room-stage .room {
+    --room-hud-height: calc(52px + env(safe-area-inset-top, 0px));
+  }
+  .room-stage .hud {
+    top: calc(4px + env(safe-area-inset-top, 0px));
+  }
+  .today-console .quick-actions {
+    gap: 7px;
+    padding-top: 7px;
+  }
+  .quick-actions .tile,
+  .quick-actions .meal-chip {
+    min-height: 95px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 480px) and (max-width: 567px) and (orientation: landscape) {
+  .today-console {
+    display: grid;
+    grid-template-columns: 46% 54%;
+    align-items: start;
+  }
+  .room-stage {
+    border-right: 3px solid var(--ink);
+  }
+  .room-stage .room {
+    --fit-room: 1;
+    --room-hud-height: calc(52px + env(safe-area-inset-top, 0px));
+    height: clamp(
+      calc(43cqw + var(--room-hud-height)),
+      100dvh - 131px - var(--bottom),
+      calc(59cqw + var(--room-hud-height))
+    );
+  }
+  .room-stage .hud {
+    top: calc(4px + env(safe-area-inset-top, 0px));
+    gap: 1px;
+  }
+  .room-stage .hud-name {
+    font-size: 16px;
+    gap: 2px;
+  }
+  .room-stage #room-status {
+    padding-inline: 8px;
+  }
+  .room-stage .hud-pill:not(.me) {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .quick-actions {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .quick-actions .log-big {
+    padding-top: 9px;
+  }
+  .quick-actions .tile {
+    padding: 4px;
+    min-height: 96px;
+  }
+  .quick-actions .tile-footer {
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .quick-actions .chip {
+    gap: 2px;
+    padding-block: 5px;
+  }
+  .quick-actions .log-row {
+    padding-top: 8px;
   }
 }

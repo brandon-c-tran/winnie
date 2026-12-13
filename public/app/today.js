@@ -424,9 +424,10 @@ function renderToday(events, timers, running, now) {
   const servedBy = person(meal?.loggedBy);
   const prior = overnight(meal, now);
   const mealAgo = meal && !prior ? tileAge(meal,now).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
+  const mealPerson = servedBy ? `<span class="meal-person">${esc(servedBy)} · </span>` : "";
   const mealContext = prior
-    ? `${servedBy ? `<span class="prior-person">${esc(servedBy)} · </span>` : ""}Yesterday${meal.pending ? "<br>Not sent" : ""}`
-    : esc([servedBy, meal?.pending ? "Not sent" : mealAgo].filter(Boolean).join(" · "));
+    ? `Yesterday${meal.pending ? "<br>Not sent" : ""}`
+    : esc(meal?.pending ? "Not sent" : mealAgo);
   const mealInfo = meal ? [careStamp(meal,now,away), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   html(
     "log-row",
@@ -436,7 +437,7 @@ function renderToday(events, timers, running, now) {
         <span class="meal-time">${esc(mealTime)}</span>
         ${meal ? `<span class="meal-details${prior ? " previous-meal" : ""}">${face(meal.loggedBy,"tile-face")}<span>
           ${food ? `<strong>${esc(food)}</strong>` : ""}
-          <span>${mealContext}</span>
+          <span>${mealPerson}${mealContext}</span>
         </span></span>` : ""}
       </button>`,
       `<button class="px chip" style="--c:var(--photo)" data-act="photo">${icon("photo")}Photo</button>`,

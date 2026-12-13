@@ -248,10 +248,16 @@ test("all six actions and the last food fit in intermediate postures with real c
   await expect(meal).toContainText("Brandon");
   await expect(meal).toContainText("11:54 AM");
   for (const [width, height] of [
+    [320, 510],
     [320, 568],
     [375, 667],
+    [390, 613],
+    [540, 676],
     [540, 720],
+    [575, 601],
     [669, 951],
+    [480, 320],
+    [520, 315],
     [568, 320],
     [640, 360],
     [640, 520],
