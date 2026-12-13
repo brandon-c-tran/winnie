@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  canAdjustTime,
+  canUndoLog,
   careStamp,
   foodAge,
   mealContext,
@@ -141,4 +143,48 @@ test("reading a recap reconciles stale tabs and never consumes a later entry, an
   );
   local.open([{ created: 99 }]);
   assert.equal(local.read(), 99);
+});
+
+test("quick fixes are for my recent timed manual logs, even when still offline", () => {
+  const e = meal(15, { source: "manual", time_precision: "approx" });
+  assert.equal(canAdjustTime(e, "kim", now), true);
+  assert.equal(
+    canAdjustTime({ ...e, pending: true, source: undefined }, "kim", now),
+    true,
+  );
+  assert.equal(canAdjustTime(e, "brandon", now), false);
+  for (const change of [
+    { source: "import" },
+    { time_precision: "date" },
+    { time: now + 1 },
+    { type: "walk" },
+    { deletedAt: now },
+    { time: now - 86400000 },
+    { historical: true },
+  ]) {
+    assert.equal(canAdjustTime({ ...e, ...change }, "kim", now), false);
+  }
+});
+test("quick Undo will not discard edits, new attachments or someone else's work", () => {
+  const original = meal(0, { id: "a", foods: ["Beef"] });
+  const row = { ...original, placePin: {}, revision: 2, editedBy: "kim" };
+  assert.equal(canUndoLog(row, original, "kim"), true);
+  assert.equal(canUndoLog(row, original, "brandon"), false);
+  for (const change of [
+    { id: "b" },
+    { editedBy: "brandon" },
+    { time: now - 5 },
+    { note: "Saved" },
+    { location: "Park" },
+    { foods: ["Chicken"] },
+    { photos: [{}] },
+    { reactions: { brandon: {} } },
+    { recollections: { kim: {} } },
+    { tags: ["new"] },
+    { deletedAt: now },
+  ]) {
+    assert.equal(canUndoLog({ ...row, ...change }, original, "kim"), false);
+  }
+  const poop = { ...original, type: "poop", foods: [] };
+  assert.equal(canUndoLog({ ...poop, tags: ["firm"] }, poop, "kim"), true);
 });

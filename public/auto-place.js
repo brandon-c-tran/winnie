@@ -56,5 +56,5 @@ export function createAutoPlace({
       if (pending.get(id) === token) pending.delete(id);
     }
   }
-  return { attach, cancel, cancelAll: () => pending.clear() };
+  return { attach, cancel, isPending: id => pending.has(id), cancelAll: () => pending.clear() };
 }

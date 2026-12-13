@@ -122,3 +122,50 @@ export function createRecapPosition(storage, session) {
   }
   return { key, read, open };
 }
+
+// Quick fixes belong only to the caregiver's own recent, timed entries.
+// The create may still be queued locally and have no source until sync.
+export function canAdjustTime(entry, person, now = Date.now()) {
+  return (
+    !!person &&
+    !!entry &&
+    entry.loggedBy === person &&
+    !entry.deletedAt &&
+    !entry.historical &&
+    !entry.end_time &&
+    (entry.source === "manual" || (!entry.source && entry.pending)) &&
+    ["pee", "poop", "meal"].includes(entry.type) &&
+    hasClock(entry) &&
+    entry.time <= now &&
+    now - entry.time < 24 * 60 * minute
+  );
+}
+
+// A quick log can acquire a pin and a consistency tag while the confirmation
+// is on screen. Protect any additional content or changes made by a partner.
+export function canUndoLog(e, original, person) {
+  if (
+    !person ||
+    !e ||
+    e.deletedAt ||
+    e.loggedBy !== person ||
+    (e.editedBy && e.editedBy !== person) ||
+    e.id !== original.id ||
+    e.type !== original.type ||
+    e.time !== original.time ||
+    e.photos?.length ||
+    e.note ||
+    e.location ||
+    e.end_time ||
+    Object.keys(e.reactions || {}).length ||
+    Object.keys(e.recollections || {}).length
+  )
+    return false;
+  if (
+    e.tags?.some(
+      (t) => e.type !== "poop" || !["firm", "soft", "loose"].includes(t),
+    )
+  )
+    return false;
+  return JSON.stringify(e.foods || []) === JSON.stringify(original.foods || []);
+}

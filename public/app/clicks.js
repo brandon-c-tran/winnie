@@ -62,7 +62,6 @@ const BY_ATTRIBUTE = [
   [
     (b) => has(b, "log"),
     (b) => {
-      if (state.longPressed) return (state.longPressed = false);
       track("quick");
       if ($("dialog").open) closeDialog();
       return log(b.dataset.log);
@@ -99,7 +98,7 @@ const BY_ATTRIBUTE = [
       return editForm(
         state.early.type === "sleep" ? sleepContext(time).type : state.early.type,
         null,
-        { time },
+        { time, retroactive: true },
       );
     },
   ],

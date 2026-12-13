@@ -15,6 +15,8 @@ import { openDialog, safe, toast } from "./ui.js?v=4.35";
 import { nearbyButton } from "./nearby.js?v=4.35";
 import { placeSummary } from "./forms.js?v=4.35";
 import { state } from "./state.js?v=4.35";
+import { canAdjustTime } from "../care-context.js?v=4.35";
+import { changeTime } from "./correction.js?v=4.35";
 
 document.addEventListener("click", safe(async ev => {
   const button = ev.target.closest("[data-keep-photo]");
@@ -227,6 +229,16 @@ export function detail(id, back = null) {
     button.onclick = back.open;
     $("dialog-content").prepend(button);
     button.focus({ preventScroll: true });
+  }
+  if (canAdjustTime(e,sync.session?.person)) {
+    const time=$("dialog-content").querySelector(".entry-dates div:nth-child(2) dd");
+    const button=document.createElement("button");
+    button.className="time-link";
+    button.id="detail-time";
+    button.setAttribute("aria-label","Change "+e.type+" time, "+time.textContent);
+    button.textContent=(e.time_precision==="approx"?"About ":"")+time.textContent;
+    button.onclick=()=>changeTime(id,()=>detail(id,back));
+    time.replaceChildren(button);
   }
   state.detailId = id;
   track("detail");

@@ -377,6 +377,8 @@ export class WinnieSync extends EventTarget {
       };
       if (!["create", "recover"].includes(kind)) {
         if (!current) throw new Error("Entry not found.");
+        if (kind === "delete" && baseRevision != null && current.revision !== baseRevision)
+          throw Error("This log changed. Check the latest entry before removing it.");
         command.expectedRevision = baseRevision ?? current.revision;
       }
       id = command.operationId;

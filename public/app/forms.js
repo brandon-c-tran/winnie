@@ -198,6 +198,7 @@ export function editForm(
         !id &&
         !entrySaved &&
         !e.suggestedFrom &&
+        !e.retroactive &&
         payload.time === new Date(dateTime(e.time)).getTime() &&
         payload.time_precision === "exact"
       )

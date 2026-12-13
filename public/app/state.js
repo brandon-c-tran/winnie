@@ -17,6 +17,5 @@ export const state = {
   dialogReturn: null,
   freshEntry: null,
   flashEntry: null,
-  longPressed: false,
   early: { type: "pee", ago: 15 },
 };

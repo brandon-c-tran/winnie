@@ -39,19 +39,73 @@ import { render } from "./today.js?v=4.35";
 import { state } from "./state.js?v=4.35";
 import { QUALITY } from "../pantry.js?v=4.35";
 import { mealPicker } from "./meal.js?v=4.35";
-let pressTimer = 0;
+import { canUndoLog } from "../care-context.js?v=4.35";
+import { changeTime } from "./correction.js?v=4.35";
+
+function timeAction(id,type){
+  return ["pee","poop","meal"].includes(type) ? {
+    label:"Change "+type+" time",
+    run:()=>changeTime(id),
+  }:null;
+}
+async function undoLog(original) {
+  const e=sync.view().events.find(x=>x.id===original.id);
+  if(!canUndoLog(e,original,sync.session?.person)){
+    $("toast").hidden=true;
+    if(e){
+      detail(e.id);
+      const p=document.createElement("p");
+      p.className="changed-log";
+      p.setAttribute("role","alert");
+      p.textContent="This log changed. Review it before removing it.";
+      $("dialog-content").prepend(p);
+    }else toast("This entry is no longer available.");
+    track("undo_changed");
+    return false;
+  }
+  autoPlace.cancel(e.id);
+  await sync.enqueue("delete",e.id,{},e.revision);
+  return true;
+}
+// A hold belongs to one gesture on one tile. A drag, cancelled touch, or
+// release after opening Earlier must never consume the next tap or keypress.
+let hold, suppressClick;
+function cancelHold() {
+  if (hold) clearTimeout(hold.timer);
+  hold = null;
+}
 document.addEventListener("pointerdown", (ev) => {
-  const b = ev.target.closest("#care-actions [data-log], #log-row [data-log]");
-  if (!b) return;
-  state.longPressed = false;
-  clearTimeout(pressTimer);
-  pressTimer = setTimeout(() => {
-    state.longPressed = true;
-    earlierSheet({ type: b.dataset.log });
+  cancelHold();
+  suppressClick = null;
+  if (!ev.isPrimary || ev.button !== 0) return;
+  const tile = ev.target.closest("#care-actions [data-log], #log-row [data-log]");
+  if (!tile) return;
+  hold = {tile, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY};
+  hold.timer = setTimeout(() => {
+    cancelHold();
+    if (!tile.isConnected || document.hidden || $("dialog").open) return;
+    suppressClick = tile;
+    earlierSheet({ type: tile.dataset.log });
   }, 480);
 });
+document.addEventListener("pointermove", (ev) => {
+  if (ev.pointerId !== hold?.pointer) return;
+  if (Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 12) {
+    suppressClick = hold.tile;
+    cancelHold();
+  }
+},{passive:true});
+document.addEventListener("click", (ev) => {
+  if (ev.detail && suppressClick?.contains(ev.target)) {
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  suppressClick = null;
+}, true);
 for (const name of ["pointerup", "pointercancel", "pointerleave"])
-  document.addEventListener(name, () => clearTimeout(pressTimer));
+  document.addEventListener(name, cancelHold);
+window.addEventListener("blur",cancelHold);
+document.addEventListener("visibilitychange",cancelHold);
 document.addEventListener("contextmenu", (ev) => {
   if (ev.target.closest("[data-log]")) ev.preventDefault();
 });
@@ -96,23 +150,24 @@ export async function log(type, extra = {}) {
     }, 1100);
   }
   const label = TYPES[type][1];
+  const original = {id:eventId,time,type,foods:extra.foods};
   toast(
     `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${clock(time)}`,
     async () => {
-      autoPlace.cancel(eventId);
-      await sync.enqueue("delete", eventId);
+      if(!await undoLog(original))return false;
       if (!timer) room.react("undo");
     },
     timer
       ? []
       : [
-          ["Add photo", () => pottyPhoto(eventId, type), "photo"],
+          ["Add photo", () => pottyPhoto(eventId, type, time), "photo"],
           ...(type === "poop"
             ? []
             : [["Add note", () => editForm(null, eventId), "note"]]),
         ],
+    timeAction(eventId,type),
   );
-  if (type === "poop" && !$("dialog").open) pottyPhoto(eventId, type);
+  if (type === "poop" && !$("dialog").open) pottyPhoto(eventId, type,time);
   if (!extra.retroactive) void autoPlace.attach(eventId);
   return eventId;
 }
@@ -335,15 +390,17 @@ export async function saveEarlier() {
   closeDialog();
   room.react("heart");
   toast(
-    `${type === "grooming" ? "Bath" : TYPES[type][1]} logged for ${clock(time)}`,
-    () => sync.enqueue("delete", eventId),
+    `${type === "grooming" ? "Bath" : TYPES[type][1]} logged for · ${clock(time)}`,
+    () => undoLog({id:eventId,type,time}),
+    [],
+    timeAction(eventId,type),
   );
 }
-function pottyPhoto(id, type) {
+function pottyPhoto(id, type, originalTime) {
   state.quickPhotoId = id;
   const quick = type === "poop" && facts().find((e) => e.id === id);
   openDialog(
-    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}Poop logged at ${clock(quick.time)}<button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
+    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision==="approx"?"about ":""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
       type === "poop"
         ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map(
             (quality) =>
@@ -354,19 +411,21 @@ function pottyPhoto(id, type) {
               }">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
           ).join("")}</div></section>`
         : ""
-    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
+    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${quick?.placePin?"Location saved with this entry.":quick?.retroactive?"No new location added for an earlier log.":autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
   );
   // The modal makes the toast inaccessible, and a photo decision can take
   // longer than the toast lasts. Bind this Undo to this specific entry.
   if (quick) {
+    $("quick-time").onclick=()=>{
+      $("toast").hidden=true;
+      state.lastUndo=null;
+      changeTime(id,time=>pottyPhoto(id,type,time));
+    };
     const undo = $("undo-quick");
     undo.onclick = safe(async () => {
       undo.disabled = true;
-      autoPlace.cancel(id);
       try {
-        const current = facts().find((e) => e.id === id);
-        if (!current || current.photos?.length) return detail(id);
-        await sync.enqueue("delete", id, {}, current.revision);
+        if(!await undoLog({id,type,time:originalTime}))return;
         closeDialog();
         room.react("undo");
         track("undo");

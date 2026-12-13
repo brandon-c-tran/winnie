@@ -7,9 +7,24 @@ import { state } from "./state.js?v=4.35";
 import { createDraftStore } from "../draft-store.js?v=4.35";
 
 let toastTimer;
-export function toast(message, undo = null, actions = []) {
+export function toast(message, undo = null, actions = [], timeAction = null) {
   $("toast-text").textContent = message.replace(" · ", "\n");
   $("toast-text").style.whiteSpace = "pre-line";
+  if (timeAction) {
+    const [first,...stamp]=message.split(" · ");
+    const button=document.createElement("button");
+    button.className="toast-time";
+    button.setAttribute("aria-label",timeAction.label+", "+stamp.join(" · "));
+    const time=document.createElement("span");
+    time.textContent=stamp.join(" · ");
+    button.append(first,time);
+    button.onclick=()=>{
+      $("toast").hidden=true;
+      state.lastUndo=null;
+      safe(timeAction.run)();
+    };
+    $("toast-text").replaceChildren(button);
+  }
   $("toast").hidden = false;
   $("undo").hidden = !undo;
   state.lastUndo = undo;
@@ -339,7 +354,7 @@ $("undo").onclick = safe(async () => {
   state.lastUndo = null;
   $("undo").disabled = true;
   try {
-    await undo();
+    if ((await undo()) === false) return;
     track("undo");
     toast("Undone");
   } finally {
