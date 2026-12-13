@@ -15,7 +15,9 @@ import {
   persistDialogDraft,
 } from "./ui.js?v=4.35";
 import { isCarePhoto } from "../keepsakes.js?v=4.35";
-import { facts, sync, photoURLs } from "./services.js?v=4.35";
+import { cameraOption } from "./camera-option.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.35";
 import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 import { icon } from "../icons.js?v=4.35";
 import { render } from "./today.js?v=4.35";
@@ -287,10 +289,28 @@ async function photoFile(file) {
     URL.revokeObjectURL(url);
   }
 }
-export function choosePhoto(target, camera = false) {
-  state.photoTarget = target;
+// The picker can return after sync, rotation or a change of surface. Bind
+// its result to the original entry and never attach it to a newer form.
+const pickers = new WeakMap();
+export function choosePhoto(target, camera = false, ready = null) {
   const input = $(camera ? "camera-input" : "library-input");
+  const pick = {
+    target,
+    ready,
+    session: sync.session,
+    form: $("event-form"),
+    album: draft,
+    includeLocation: target === "album" || autoPlaceEnabled(),
+  };
+  pickers.set(input, pick);
   input.value = "";
+  input.oncancel = () => {
+    if (pickers.get(input) !== pick) return;
+    pickers.delete(input);
+    input.oncancel = null;
+    if (ready) track("camera_cancel");
+  };
+  if (ready) track("camera_direct");
   input.click();
 }
 function savedPhotos(id, ids) {
@@ -307,59 +327,131 @@ function savedPhotos(id, ids) {
       )
       .join(
         "",
-      )}</div><div class="button-row"><button class="primary" data-act="close">Done</button><button class="text-button" data-open="${esc(id)}">View care entry</button></div><p id="form-error" class="error" role="alert"></p>`,
+      )}</div><div class="button-row"><button class="primary" data-act="close">Done</button><button class="text-button" data-open="${esc(id)}">View care entry</button></div>${entry.type==="poop"?`<section class="saved-camera">${cameraOption()}</section>`:""}<p id="form-error" class="error" role="alert"></p>`,
   );
   hydratePhotos();
 }
 for (const id of ["camera-input", "library-input"])
   $(id).onchange = safe(async (e) => {
-    const files = Array.from(e.target.files || []),
-      target = state.photoTarget,
-      albumDraft = draft;
+    const files = Array.from(e.target.files || []);
+    const pick = pickers.get(e.target);
+    pickers.delete(e.target);
+    e.target.oncancel = null;
+    e.target.value = "";
+    if (!pick || pick.session !== sync.session) return;
+    const { target, ready, album: albumDraft } = pick;
+    if (!files.length) {
+      if (ready) track("camera_cancel");
+      return;
+    }
+    if (ready) {
+      try {
+        await ready;
+      } catch {
+        return;
+      } // The log already surfaced its failed save.
+    }
+    if (
+      pick.session !== sync.session ||
+      (target === "album" && draft !== albumDraft) ||
+      (target === "form" && (!pick.form || pick.form !== $("event-form")))
+    )
+      return;
+    const sheet = $("dialog-title");
     const attached = [];
-    if (!files.length) return;
-    if (files.length > 100) throw Error('Choose up to 100 photos at a time. You can add another batch after saving.');
-    const fingerprints = new Set(facts().filter(e=>e.type==='moment').flatMap(e=>(e.photos||[]).map(p=>p.metadata?.fingerprint)).filter(Boolean));
+    if (files.length > 100)
+      throw Error(
+        "Choose up to 100 photos at a time. You can add another batch after saving.",
+      );
+    const fingerprints =
+      target === "album"
+        ? new Set(
+            facts()
+              .filter((e) => e.type === "moment")
+              .flatMap((e) =>
+                (e.photos || []).map((p) => p.metadata?.fingerprint),
+              )
+              .filter(Boolean),
+          )
+        : null;
     if (target === "album") {
       if (!albumDraft || albumDraft.busy || albumDraft.preparing) return;
-      if (albumDraft.items.length + files.length > 100) throw Error('Save this batch before adding more. Each batch holds up to 100 photos.');
+      if (albumDraft.items.length + files.length > 100)
+        throw Error(
+          "Save this batch before adding more. Each batch holds up to 100 photos.",
+        );
       albumDraft.preparing = true;
       $("form-error").textContent = "";
       renderDraft();
     }
-    const undo = state.quickPhotoId === target && $("undo-quick");
-    if (undo) undo.disabled = true;
-    toast("Preparing photo");
+    const controls =
+      target === "form"
+        ? pick.form.querySelectorAll(
+            "[data-form-camera], [data-form-library], [type=submit]",
+          )
+        : target === state.quickPhotoId || target === state.detailId
+          ? $("dialog-content").querySelectorAll(
+              "#quick-time, #undo-quick, [data-photo-camera], [data-photo-library], [data-quality]",
+            )
+          : [];
+    const locked = [...controls].filter((button) => !button.disabled);
+    locked.forEach((button) => (button.disabled = true));
+    const progress = target === state.quickPhotoId && $("photo-progress");
+    if (progress) {
+      progress.hidden = false;
+      progress.textContent = "Saving photo…";
+    }
+    if ($("form-error")) $("form-error").textContent = "";
+    if (target === "form")
+      $("form-photo-status").textContent = "Preparing photos…";
+    if (!progress && target !== "album" && target !== "form")
+      toast("Preparing photo");
     try {
       for (const file of files) {
-        if (file.size > 40000000) throw Error('Please choose a photo smaller than 40 MB.');
-        const metadata = await readPhotoMetadata(file);
-        if (id === 'camera-input' && !metadata.wall) {
-          metadata.capturedAt = Date.now(); metadata.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-          metadata.wall = wallTime(metadata.capturedAt, metadata.timezone); metadata.origin = 'camera';
+        if (file.size > 40000000)
+          throw Error("Please choose a photo smaller than 40 MB.");
+        const metadata = await readPhotoMetadata(file, {
+          includeLocation:
+            pick.includeLocation && (target === "album" || autoPlaceEnabled()),
+        });
+        if (id === "camera-input" && !metadata.wall) {
+          metadata.capturedAt = Date.now();
+          metadata.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          metadata.wall = wallTime(metadata.capturedAt, metadata.timezone);
+          metadata.origin = "camera";
         }
         if (metadata.pin) {
           await loadCities().catch(() => {});
-          const city = cityFor({placePin: metadata.pin});
+          const city = cityFor({ placePin: metadata.pin });
           if (city) metadata.location = cityLabel(city);
         }
         const blob = await photoFile(file);
+        if (pick.session !== sync.session) return;
         if (target === "album") {
           if (!albumDraft || draft !== albumDraft || albumDraft.busy) return;
-          if (albumDraft.items.some(item => item.metadata.fingerprint === metadata.fingerprint) ||
-              fingerprints.has(metadata.fingerprint)) {
-            toast('This photo is already in Winnie.'); continue;
+          if (
+            albumDraft.items.some(
+              (item) => item.metadata.fingerprint === metadata.fingerprint,
+            ) ||
+            fingerprints.has(metadata.fingerprint)
+          ) {
+            toast("This photo is already in Winnie.");
+            continue;
           }
-          albumDraft.items.push({ id: uid(), photoId: uid(), blob, metadata, url: URL.createObjectURL(blob) });
+          albumDraft.items.push({
+            id: uid(),
+            photoId: uid(),
+            blob,
+            metadata,
+            url: URL.createObjectURL(blob),
+          });
           markDialogDirty();
           await persistDialogDraft();
           renderDraft();
         } else if (target === "form") {
-          if (!$("event-form")) return;
-          state.formPhotos.push({blob, metadata, photoId: uid()});
+          if (pick.form !== $("event-form")) return;
+          state.formPhotos.push({ blob, metadata, photoId: uid() });
           markDialogDirty();
-          $("form-photo-status").textContent =
-            `${state.formPhotos.length} ${state.formPhotos.length === 1 ? "photo" : "photos"} ready to keep.`;
         } else {
           const photoId = await sync.addPhoto(target, blob, metadata);
           photoURLs.set(photoId, URL.createObjectURL(blob));
@@ -368,18 +460,42 @@ for (const id of ["camera-input", "library-input"])
       }
       if (target === "album") toast("Photos ready to save");
       else if (target !== "form") {
-        toast(
-          `${files.length === 1 ? "Photo" : "Photos"} saved on this device.`,
-        );
-        if (state.quickPhotoId === target) {
-          state.quickPhotoId = null;
-          savedPhotos(target, attached);
-        } else if ($("dialog").open && state.detailId === target)
-          detail(target);
+        if (pick.session !== sync.session) return;
+        const sameSheet =
+          $("dialog").open && sheet && $("dialog-title") === sheet;
+        if (ready) {
+          track("camera_saved");
+          if (sameSheet && state.quickPhotoId === target) closeDialog();
+          toast("Poop and photo saved", null, [
+            ["Review", () => detail(target)],
+          ]);
+        } else {
+          toast(
+            `${files.length === 1 ? "Photo" : "Photos"} saved on this device.`,
+          );
+          if (sameSheet && state.quickPhotoId === target) {
+            state.quickPhotoId = null;
+            savedPhotos(target, attached);
+          } else if (sameSheet && state.detailId === target) detail(target);
+        }
         render();
       } else toast("Photo attached. Save to keep it.");
+    } catch (error) {
+      if (pick.session !== sync.session) return;
+      if (error?.name === "NotReadableError")
+        throw Error(
+          "This photo couldn’t be read. Choose a copy saved on this phone or try another.",
+        );
+      throw error;
     } finally {
-      if (undo) undo.disabled = false;
+      if (progress) progress.hidden = true;
+      locked.forEach((button) => (button.disabled = false));
+      if (target === "form" && pick.form === $("event-form")) {
+        const count = state.formPhotos.length;
+        $("form-photo-status").textContent = count
+          ? count + (count === 1 ? " photo" : " photos") + " ready to keep."
+          : "";
+      }
       if (target === "album" && albumDraft === draft) {
         albumDraft.preparing = false;
         renderDraft();

@@ -782,13 +782,13 @@
   }
 }
 @container (max-width:284px) {
-  .quick-actions .tile:not(.logged) .act {
+  .quick-actions .tile:not(.logged) .act:not(:has(.ic)) {
     font-size: 0;
     display: inline-grid;
     grid-template-columns: 0 auto;
     overflow: hidden;
   }
-  .quick-actions .tile:not(.logged) .act::after {
+  .quick-actions .tile:not(.logged) .act:not(:has(.ic))::after {
     content: "+";
     font: 600 13px var(--px);
   }
@@ -931,4 +931,57 @@
   .today-console .quick-actions .log-row {
     padding-top: 8px;
   }
+}
+
+/* Opt in separately for each caregiver on this phone. */
+.camera-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--ground);
+  color: var(--text);
+  border: 2px solid var(--line);
+  font: 600 15px/1.25 var(--px);
+  padding: 7px 10px;
+  text-align: left;
+  min-height: 48px;
+}
+.camera-option .choice {
+  margin-left: auto;
+  padding: 5px 8px;
+  min-width: 46px;
+  text-align: center;
+  font: 600 14px var(--ui);
+  background: var(--surface);
+}
+.camera-option[aria-checked="true"] {
+  border-color: var(--text);
+}
+.camera-option[aria-checked="true"] .choice {
+  background: var(--photo);
+  color: var(--ink);
+}
+#camera-description {
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.saved-camera {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.tile .act:has(.ic) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile .act .ic {
+  width: 15px;
+  height: 15px;
+}
+#dialog-content:has(.saved-camera) .saved-photos img {
+  height: min(31dvh, 260px);
+}
+#dialog-content:has(.saved-camera) .saved-photos figure:last-child {
+  margin-bottom: 0;
 }

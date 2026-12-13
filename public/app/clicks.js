@@ -1,6 +1,7 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
+import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { careDay } from "../care-plans.js?v=4.35";
 import { sleepContext } from "../everyday.js?v=4.35";
@@ -64,7 +65,8 @@ const BY_ATTRIBUTE = [
     (b) => {
       track("quick");
       if ($("dialog").open) closeDialog();
-      return log(b.dataset.log);
+      const direct = b.matches('#care-actions [data-log="poop"]') && cameraOnPoop();
+      return log(b.dataset.log, {}, direct ? (id, ready) => choosePhoto(id, true, ready) : null);
     },
   ],
   [
@@ -260,6 +262,10 @@ const ACTIONS = {
   "next-care": () => nextCareForm(),
   "all-history": () => openHistory(),
   "find-poop": () => openHistory({ type: "poop" }),
+  "poop-camera": () => {
+    setCameraOnPoop(!cameraOnPoop());
+    render();
+  },
   "auto-place": () => {
     localStorage.setItem(
       "winnie:auto-place",

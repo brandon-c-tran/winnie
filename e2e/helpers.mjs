@@ -9,6 +9,9 @@ export function code(testInfo, suffix = "") {
 
 export async function join(page, shared, who = "brandon") {
   const errors = [];
+  // Keep Chrome from synthesizing a cancellation between "Choose photo"
+  // and setInputFiles when a test drives a hidden native file picker.
+  page.on("filechooser", () => {});
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.locator("#shared-code").fill(shared);

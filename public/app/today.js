@@ -1,4 +1,5 @@
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
+import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.35";
 import { careStates, careDay } from "../care-plans.js?v=4.35";
 import { fridgeState, onFridge } from "../fridge-model.js?v=4.35";
 import {
@@ -363,7 +364,7 @@ function renderToday(events, timers, running, now) {
       tm = !l ? "None yet" : today ? sfClock.format(t) : sfDate.format(t),
       meta = l ? elapsed(t) : "",
       logged = l && state.flashEntry === l.id;
-    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}. Last ${esc(tm)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : "+ Log"}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
+    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(tm)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
   html("care-actions", tile("pee") + tile("poop"));
   renderQuality(latest.poop);

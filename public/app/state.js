@@ -7,7 +7,6 @@ export const state = {
   filter: "moments",
   limit: 60,
   quickPhotoId: null,
-  photoTarget: null,
   lastUndo: null,
   actionLock: 0,
   lastLogType: null,

@@ -23,9 +23,9 @@ export function wallInstants(wall, zone) {
       .filter(t => wallTime(t, zone) === wall).sort((a,b) => a-b);
   } catch { return []; }
 }
-export function metadataFromTags(tags = {}) {
+export function metadataFromTags(tags = {}, { includeLocation = true } = {}) {
   const result = { wall: '', timezone: '', capturedAt: null, origin: 'missing', pin: null };
-  if (Number.isFinite(tags.latitude) && Math.abs(tags.latitude) <= 90 &&
+  if (includeLocation && Number.isFinite(tags.latitude) && Math.abs(tags.latitude) <= 90 &&
       Number.isFinite(tags.longitude) && Math.abs(tags.longitude) <= 180) {
     result.pin = {lat: tags.latitude, lng: tags.longitude};
     result.timezone = tzlookup(tags.latitude, tags.longitude);
@@ -54,10 +54,10 @@ export function metadataFromTags(tags = {}) {
   } else result.origin = 'exif-wall';
   return result;
 }
-export async function readPhotoMetadata(file) {
+export async function readPhotoMetadata(file, options) {
   let tags;
   try { tags = await parse(file, {reviveValues: false}); } catch { /* stripped or unsupported EXIF */ }
-  const metadata = metadataFromTags(tags);
+  const metadata = metadataFromTags(tags, options);
   const bytes = await file.arrayBuffer();
   metadata.fingerprint = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
     .map(x => x.toString(16).padStart(2, '0')).join('');

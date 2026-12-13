@@ -1,4 +1,5 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
+import { tileMark } from "./camera-option.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { careStates, completionId } from "../care-plans.js?v=4.35";
 import { elapsed, openTimer, overdue } from "../care-state.js?v=4.35";
@@ -109,7 +110,7 @@ document.addEventListener("visibilitychange",cancelHold);
 document.addEventListener("contextmenu", (ev) => {
   if (ev.target.closest("[data-log]")) ev.preventDefault();
 });
-export async function log(type, extra = {}) {
+export async function log(type, extra = {}, capture = null) {
   if (type === "meal" && !extra.foods) return mealPicker();
   if (type === state.lastLogType && Date.now() - state.actionLock < 600) return;
   state.actionLock = Date.now();
@@ -129,7 +130,7 @@ export async function log(type, extra = {}) {
   const flash = type === "pee" || type === "poop";
   // The local commit already triggers a render. Include the feedback in it.
   if (flash) state.flashEntry = eventId;
-  await sync.enqueue("create", eventId, {
+  const saved = sync.enqueue("create", eventId, {
     type,
     time,
     end_time: null,
@@ -140,6 +141,13 @@ export async function log(type, extra = {}) {
     time_precision: "exact",
     ...extra,
   });
+  // A file chooser needs the original tap. Start the local write before
+  // asking for a photo and let both paths finish independently.
+  if (capture && type === "poop" && !extra.retroactive) {
+    try { capture(eventId, saved); }
+    catch { /* The regular photo prompt below is still available. */ }
+  }
+  await saved;
   const timer = ["nap", "slumber", "walk"].includes(type);
   if (!timer)
     room.react(["pee", "poop", "meal"].includes(type) ? type : "heart");
@@ -151,7 +159,7 @@ export async function log(type, extra = {}) {
       if (!tile) return;
       renderedHTML.delete("care-actions");
       tile.classList.remove("logged");
-      tile.querySelector(".act").textContent = "+ Log";
+      tile.querySelector(".act").innerHTML = tileMark(type);
     }, 1100);
   }
   const label = TYPES[type][1];
@@ -405,7 +413,7 @@ function pottyPhoto(id, type, originalTime) {
   state.quickPhotoId = id;
   const quick = type === "poop" && facts().find((e) => e.id === id);
   openDialog(
-    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision==="approx"?"about ":""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
+    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision==="approx"?"about ":""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<p id="photo-progress" role="status" class="fine" hidden></p><div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
       type === "poop"
         ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map(
             (quality) =>
