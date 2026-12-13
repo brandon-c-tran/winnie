@@ -67,7 +67,7 @@ const BY_ATTRIBUTE = [
       track("quick");
       if ($("dialog").open) closeDialog();
       const direct = b.matches('#care-actions [data-log="poop"]') && cameraOnPoop();
-      return log(b.dataset.log, {}, direct ? (id, ready) => choosePhoto(id, true, ready) : null);
+      return log(b.dataset.log, {}, direct ? (id, ready, original) => choosePhoto(id, true, ready, original) : null);
     },
   ],
   [
@@ -112,21 +112,14 @@ const BY_ATTRIBUTE = [
     (b) => has(b, "quality"),
     async (b) => {
       const e = sync.view().events.find((x) => x.id === b.dataset.id);
-      if (!e) return;
+      if (!e || e.deletedAt || e.type !== "poop") return;
       const q = b.dataset.quality,
         tags = (e.tags || []).filter((t) => !QUALITY.includes(t));
       await sync.enqueue("edit", e.id, {
         tags: e.tags?.includes(q) ? tags : [...tags, q],
-      });
-      if ($("dialog").open && state.quickPhotoId === e.id) {
-        const selected =
-          sync.view().events.find((event) => event.id === e.id)?.tags || [];
-        for (const button of $("dialog").querySelectorAll("[data-quality]")) {
-          const pressed = selected.includes(button.dataset.quality);
-          button.classList.toggle("selected", pressed);
-          button.setAttribute("aria-pressed", String(pressed));
-        }
-      } else if ($("dialog").open) detail(e.id);
+      }, e.revision);
+      if ($("dialog").open && state.detailId === e.id && b.isConnected)
+        detail(e.id);
     },
   ],
   [

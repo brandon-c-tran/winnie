@@ -229,3 +229,87 @@ test("late file after a cancelled camera request cannot land on the next entry",
   expect((await entries(page)).map((e) => e.photos.length)).toEqual([0, 0]);
   expect(errors).toEqual([]);
 });
+
+test("a partner's correction during direct capture makes the photo wait for a new choice", async ({
+  page,
+  browser,
+}, info) => {
+  const shared = code(info);
+  const errors = await join(page, shared);
+  const other = await browser.newContext({ ...info.project.use });
+  try {
+    const kim = await other.newPage();
+    const peer = await join(kim, shared, "kim");
+    await page.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+    await enable(page);
+    const picker = await snap(page);
+    await expect(page.locator("#quick-time")).toBeVisible();
+    await upToDate(page);
+    const [row] = await entries(page);
+    const changed = row.time - 20 * 60000;
+    await kim.evaluate(
+      async ({ id, time }) => {
+        const { sync } = await import("/app/services.js?v=4.35");
+        await sync.refresh();
+        await sync.enqueue("edit", id, { time });
+      },
+      { id: row.id, time: changed },
+    );
+    await upToDate(kim);
+    await page.evaluate(async () => {
+      const { sync } = await import("/app/services.js?v=4.35");
+      await sync.refresh();
+    });
+    expect((await entries(page))[0].time).toBe(changed);
+    await picker.setFiles(photo);
+    await expect(page.locator("#form-error")).toContainText("entry changed");
+    await expect(page.locator("#dialog-title")).toHaveText("Poop");
+    await expect(page.locator("#undo-quick")).toHaveCount(0);
+    await expect(page.locator("#dialog [data-photo-camera]")).toBeEnabled();
+    expect((await entries(page))[0].photos).toHaveLength(0);
+    await page.locator("#dialog [data-photo-library]").click();
+    await page.locator("#library-input").setInputFiles(photo);
+    await expect(page.locator("#dialog .detail-photo")).toBeVisible();
+    await upToDate(page);
+    expect((await entries(page))[0].photos).toHaveLength(1);
+    expect(peer).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await other.close();
+  }
+});
+
+test("a quick photo sheet reflects changed tags and retires its controls on removal", async ({
+  page,
+}, info) => {
+  const errors = await join(page, code(info));
+  await page.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
+  await page.locator(poop).click();
+  await expect(page.locator("#quick-time")).toBeVisible();
+  await upToDate(page);
+  const [row] = await entries(page);
+  await page.evaluate(async (id) => {
+    const { sync } = await import("/app/services.js?v=4.35");
+    await sync.enqueue("edit", id, { tags: ["soft"] });
+  }, row.id);
+  await upToDate(page);
+  await expect(page.locator('#dialog [data-quality="soft"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.evaluate(async (id) => {
+    const { sync } = await import("/app/services.js?v=4.35");
+    await sync.enqueue("delete", id);
+  }, row.id);
+  await upToDate(page);
+  await expect(page.locator("#dialog-title")).toHaveText("Entry removed");
+  await expect(
+    page.locator(
+      "#dialog [data-quality], #undo-quick, #dialog [data-photo-camera]",
+    ),
+  ).toHaveCount(0);
+  await expect(page.locator("#dialog [data-restore]")).toBeVisible();
+  await page.locator("#dialog-close").click();
+  await expect(page.locator("#toast")).toBeHidden();
+  expect(errors).toEqual([]);
+});

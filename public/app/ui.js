@@ -234,7 +234,6 @@ export function requestCloseDialog() {
         formPhotos: state.formPhotos,
         formType: state.formType,
         detailId: state.detailId,
-        quickPhotoId: state.quickPhotoId,
       },
     });
     draftKey = null;
@@ -305,6 +304,7 @@ export function openDialog(html) {
   draftCapture = null;
   dirty = false;
   state.detailId = null;
+  state.quickPhoto = null;
   if (!d.open) {
     d.showModal();
     room?.pause(true);
@@ -332,7 +332,7 @@ export function closeDialog() {
   } else d.close();
   room?.pause(false);
   state.detailId = null;
-  state.quickPhotoId = null;
+  state.quickPhoto = null;
   state.formPhotos = [];
   state.formType = null;
   renderDrafts();

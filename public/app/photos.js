@@ -491,14 +491,14 @@ for (const id of ["camera-input", "library-input"])
         ? pick.form.querySelectorAll(
             "[data-form-camera], [data-form-library], [type=submit]",
           )
-        : target === state.quickPhotoId || target === state.detailId
+        : target === state.quickPhoto?.id || target === state.detailId
           ? $("dialog-content").querySelectorAll(
               "#quick-time, #undo-quick, [data-photo-camera], [data-photo-library], [data-quality]",
             )
           : [];
     const locked = [...controls].filter((button) => !button.disabled);
     locked.forEach((button) => (button.disabled = true));
-    const progress = target === state.quickPhotoId && $("photo-progress");
+    const progress = target === state.quickPhoto?.id && $("photo-progress");
     if (progress) {
       progress.hidden = false;
       progress.textContent = "Saving photo…";
@@ -568,7 +568,7 @@ for (const id of ["camera-input", "library-input"])
           $("dialog").open && sheet && $("dialog-title") === sheet;
         if (ready) {
           track("camera_saved");
-          if (sameSheet && state.quickPhotoId === target) closeDialog();
+          if (sameSheet && state.quickPhoto?.id === target) closeDialog();
           toast("Poop and photo saved", null, [
             ["Review", () => detail(target)],
           ]);
@@ -576,8 +576,7 @@ for (const id of ["camera-input", "library-input"])
           toast(
             `${files.length === 1 ? "Photo" : "Photos"} saved on this device.`,
           );
-          if (sameSheet && state.quickPhotoId === target) {
-            state.quickPhotoId = null;
+          if (sameSheet && state.quickPhoto?.id === target) {
             savedPhotos(target, attached);
           } else if (sameSheet && state.detailId === target) detail(target);
         }
@@ -593,7 +592,8 @@ for (const id of ["camera-input", "library-input"])
     } finally {
       if (progress) progress.hidden = true;
       locked.forEach((button) => (button.disabled = false));
-      if (target === state.detailId) refreshOpenEntry();
+      if (target === state.detailId || target === state.quickPhoto?.id)
+        refreshOpenEntry();
       if (target === "form" && pick.form === $("event-form")) {
         const count = state.formPhotos.length;
         $("form-photo-status").textContent = count

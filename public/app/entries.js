@@ -17,7 +17,7 @@ import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 import { nearbyButton } from "./nearby.js?v=4.35";
 import { placeSummary } from "./forms.js?v=4.35";
 import { state } from "./state.js?v=4.35";
-import { canAdjustTime, hasClock } from "../care-context.js?v=4.35";
+import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.35";
 import { changeTime } from "./correction.js?v=4.35";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
@@ -322,7 +322,45 @@ function controlKey(button) {
   const { revision, ...keys } = button.dataset;
   return JSON.stringify(keys);
 }
+// A camera may stay open while the other phone corrects the log. A new
+// destination needs a fresh choice. Tag changes can update in place.
+function refreshQuickPhoto(original) {
+  const dialog = $("dialog");
+  if (
+    !dialog.open ||
+    dialog.querySelector("#undo-quick:disabled, [data-photo-camera]:disabled")
+  )
+    return;
+  const row = sync.view().events.find((e) => e.id === original.id);
+  if (!samePhotoTarget(original, row)) {
+    $("toast").hidden = true;
+    state.lastUndo = null;
+    if (!row) {
+      closeDialog();
+      toast("This entry is no longer available.");
+      return;
+    }
+    detail(row.id);
+    if (!row.deletedAt) {
+      const message = document.createElement("p");
+      message.className = "changed-log";
+      message.setAttribute("role", "status");
+      message.textContent =
+        "This entry changed. Check it before adding a photo.";
+      $("dialog-content").prepend(message);
+    }
+    dialog.scrollTop = 0;
+    $("dialog-close").focus({ preventScroll: true });
+    return;
+  }
+  for (const button of dialog.querySelectorAll("[data-quality]")) {
+    const pressed = row.tags?.includes(button.dataset.quality) || false;
+    button.classList.toggle("selected", pressed);
+    button.setAttribute("aria-pressed", String(pressed));
+  }
+}
 export function refreshOpenEntry() {
+  if (state.quickPhoto) return refreshQuickPhoto(state.quickPhoto);
   const id = state.detailId;
   if (!id || !$("dialog").open) return;
   const root = activeDetail(),

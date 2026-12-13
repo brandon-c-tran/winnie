@@ -154,7 +154,9 @@ export async function log(type, extra = {}, capture = null) {
   // A file chooser needs the original tap. Start the local write before
   // asking for a photo and let both paths finish independently.
   if (capture && type === "poop" && !extra.retroactive) {
-    try { capture(eventId, saved); }
+    try {
+      capture(eventId, saved, {id:eventId, type, time, loggedBy:sync.session.person});
+    }
     catch { /* The regular photo prompt below is still available. */ }
   }
   try {
@@ -426,36 +428,33 @@ export async function saveEarlier() {
 }
 function pottyPhoto(id, type, originalTime) {
   const row = facts().find((e) => e.id === id);
-  if (!row || row.type !== type) return toast("This log changed. Check the shared entry.");
-  state.quickPhotoId = id;
+  if (!row || row.type !== type)
+    return toast("This log changed. Check the shared entry.");
   const quick = type === "poop" && row;
   openDialog(
-    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision==="approx"?"about ":""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<p id="photo-progress" role="status" class="fine" hidden></p><div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
+    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision === "approx" ? "about " : ""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<p id="photo-progress" role="status" class="fine" hidden></p><div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
       type === "poop"
         ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map(
             (quality) =>
-              `<button data-quality="${quality}" data-id="${esc(id)}" aria-pressed="${
-                facts()
-                  .find((event) => event.id === id)
-                  ?.tags?.includes(quality) || false
-              }">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
+              `<button data-quality="${quality}" data-id="${esc(id)}" aria-pressed="${row.tags?.includes(quality) || false}" class="${row.tags?.includes(quality) ? "selected" : ""}">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
           ).join("")}</div></section>`
         : ""
-    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${row.placePin?"Location saved with this entry.":row.retroactive?"No new location added for an earlier log.":autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
+    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${row.placePin ? "Location saved with this entry." : row.retroactive ? "No new location added for an earlier log." : autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
   );
+  state.quickPhoto = row;
   // The modal makes the toast inaccessible, and a photo decision can take
   // longer than the toast lasts. Bind this Undo to this specific entry.
   if (quick) {
-    $("quick-time").onclick=()=>{
-      $("toast").hidden=true;
-      state.lastUndo=null;
-      changeTime(id,time=>pottyPhoto(id,type,time));
+    $("quick-time").onclick = () => {
+      $("toast").hidden = true;
+      state.lastUndo = null;
+      changeTime(id, (time) => pottyPhoto(id, type, time));
     };
     const undo = $("undo-quick");
     undo.onclick = safe(async () => {
       undo.disabled = true;
       try {
-        if(!await undoLog({id,type,time:originalTime}))return;
+        if (!(await undoLog({ id, type, time: originalTime }))) return;
         closeDialog();
         room.react("undo");
         track("undo");
