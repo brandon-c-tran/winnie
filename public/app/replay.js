@@ -1,23 +1,23 @@
-import { track } from "./activity.js?v=4.34";
-import { placeLabel } from "../places.js?v=4.34";
-import { $, esc, face, person } from "./format.js?v=4.34";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.34";
-import { createRoom } from "../room.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { placeLabel } from "../places.js?v=4.35";
+import { $, esc, face, person } from "./format.js?v=4.35";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.35";
+import { createRoom } from "../room.js?v=4.35";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.34";
+} from "../replay.js?v=4.35";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.34";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.34";
+} from "./services.js?v=4.35";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 
 const clock = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",

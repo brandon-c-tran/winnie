@@ -1,17 +1,17 @@
-import { track } from "./activity.js?v=4.34";
-import { openReplay } from "./replay.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { openReplay } from "./replay.js?v=4.35";
 import {
   morningNearby,
   nearSpot,
   possibleWalk,
   radius,
-} from "../nearby.js?v=4.34";
-import { icon } from "../icons.js?v=4.34";
-import { $, TYPES, clock, esc } from "./format.js?v=4.34";
-import { facts, sync } from "./services.js?v=4.34";
-import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.34";
-import { editForm } from "./forms.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
+} from "../nearby.js?v=4.35";
+import { icon } from "../icons.js?v=4.35";
+import { $, TYPES, clock, esc } from "./format.js?v=4.35";
+import { facts, sync } from "./services.js?v=4.35";
+import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.35";
+import { editForm } from "./forms.js?v=4.35";
+import { detail } from "./entries.js?v=4.35";
 
 const typeLabel = (e) => TYPES[e.type][1];
 const labelDate = new Intl.DateTimeFormat("en-US", {

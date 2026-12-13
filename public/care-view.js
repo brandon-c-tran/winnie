@@ -4,9 +4,9 @@ import {
   planState,
   completionId,
   validateCarePlans,
-} from "./care-plans.js?v=4.34";
-import { ROUTINE } from "./routine.js?v=4.34";
-import { icon } from "./icons.js?v=4.34";
+} from "./care-plans.js?v=4.35";
+import { ROUTINE } from "./routine.js?v=4.35";
+import { icon } from "./icons.js?v=4.35";
 
 export function createCare({
   root,

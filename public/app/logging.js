@@ -1,21 +1,17 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { track } from "./activity.js?v=4.34";
-import { careStates, completionId } from "../care-plans.js?v=4.34";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.34";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.34";
-import { durationLabel } from "../insights.js?v=4.34";
-import {
-  sleepContext,
-  foodChoices,
-  normalizeFood,
-} from "../everyday.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { careStates, completionId } from "../care-plans.js?v=4.35";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.35";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.35";
+import { durationLabel } from "../insights.js?v=4.35";
+import { sleepContext } from "../everyday.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
   facts,
   room,
   sync,
-} from "./services.js?v=4.34";
+} from "./services.js?v=4.35";
 import {
   $,
   TYPES,
@@ -25,7 +21,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.34";
+} from "./format.js?v=4.35";
 import {
   closeDialog,
   retainDialogDraft,
@@ -36,15 +32,13 @@ import {
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
-import { editForm } from "./forms.js?v=4.34";
-import { render } from "./today.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.34";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.34";
-
-let mealSubmitting = false;
+} from "./ui.js?v=4.35";
+import { detail } from "./entries.js?v=4.35";
+import { editForm } from "./forms.js?v=4.35";
+import { render } from "./today.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { QUALITY } from "../pantry.js?v=4.35";
+import { mealPicker } from "./meal.js?v=4.35";
 let pressTimer = 0;
 document.addEventListener("pointerdown", (ev) => {
   const b = ev.target.closest("#care-actions [data-log], #log-row [data-log]");
@@ -76,7 +70,7 @@ export async function log(type, extra = {}) {
     if (type === "sleep") type = sleepContext().type;
   }
   const eventId = uid(),
-    time = Date.now();
+    time = extra.time ?? Date.now();
   state.freshEntry = eventId;
   await sync.enqueue("create", eventId, {
     type,
@@ -103,7 +97,7 @@ export async function log(type, extra = {}) {
   }
   const label = TYPES[type][1];
   toast(
-    `${timer ? label + " started" : label + " logged"} · ${clock(time)}`,
+    `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${clock(time)}`,
     async () => {
       autoPlace.cancel(eventId);
       await sync.enqueue("delete", eventId);
@@ -119,7 +113,7 @@ export async function log(type, extra = {}) {
         ],
   );
   if (type === "poop" && !$("dialog").open) pottyPhoto(eventId, type);
-  void autoPlace.attach(eventId);
+  if (!extra.retroactive) void autoPlace.attach(eventId);
   return eventId;
 }
 export function correctTimer(id) {
@@ -312,7 +306,7 @@ export function earlierSheet(next = {}) {
     name = (t) =>
       t === "sleep" ? "Sleep" : t === "grooming" ? "Bath" : TYPES[t][1];
   openDialog(
-    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${t === "sleep" ? "var(--sleep)" : typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>Log ${name(state.early.type).toLowerCase()}${day} at ${clock(time)}</button><button class="text-button" data-early-form>Pick an exact time</button></div><p id="form-error" class="error" role="alert"></p>`,
+    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${t === "sleep" ? "var(--sleep)" : typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>${state.early.type === "meal" ? "Choose food for meal" : "Log " + name(state.early.type).toLowerCase()}${day} at ${clock(time)}</button><button class="text-button" data-early-form>Pick an exact time</button></div><p id="form-error" class="error" role="alert"></p>`,
   );
 }
 export async function saveEarlier() {
@@ -320,6 +314,7 @@ export async function saveEarlier() {
     eventId = uid(),
     type =
       state.early.type === "sleep" ? sleepContext(time).type : state.early.type;
+  if (type === "meal") return mealPicker({ time, precision: "approx" });
   if (type === "grooming") return routineSheet("Bath", null, time);
   if (["walk", "nap", "slumber"].includes(type) && openTimer(facts(), type))
     throw Error(
@@ -335,8 +330,6 @@ export async function saveEarlier() {
     note: "",
     time_precision: "approx",
     retroactive: true,
-    ...(type === "grooming" ? { careTitle: "Bath" } : {}),
-    ...(type === "meal" ? { foods: [] } : {}),
   });
   track("early_saved");
   closeDialog();
@@ -382,118 +375,6 @@ function pottyPhoto(id, type) {
         undo.disabled = false;
       }
     });
-  }
-}
-// In-stock foods first, preserving rotation order (eaten longest ago first) within each group.
-function mealOptions() {
-  const events = facts(),
-    pantry = pantryNow(),
-    names = foodChoices(events, sync.view().profile.pantry || {});
-  const used = names.filter(
-    (n) =>
-      pantry.foods.some((f) => f.name.toLowerCase() === n.toLowerCase()) ||
-      lastEaten(n, events),
-  );
-  const rest = names.filter((n) => !used.includes(n));
-  const inStock = new Set(
-    pantry.foods.filter((f) => f.left > 0).map((f) => f.name.toLowerCase()),
-  );
-  const ordered = [...rotation(used, events), ...rest].sort(
-    (a, b) =>
-      Number(inStock.has(b.toLowerCase())) -
-      Number(inStock.has(a.toLowerCase())),
-  );
-  return ordered.map((food) => {
-    const t = lastEaten(food, events),
-      stock = pantry.foods.find(
-        (f) => f.name.toLowerCase() === food.toLowerCase(),
-      ),
-      d = t ? Math.floor((Date.now() - t) / 86400000) : null;
-    const parts = [
-      d === null ? "" : d === 0 ? "today" : `${d}d ago`,
-      stock ? `${Math.round(stock.left)} left` : "",
-    ].filter(Boolean);
-    return { food, notes: parts };
-  });
-}
-function mealPicker() {
-  track("meal_picker");
-  const options = mealOptions();
-  openDialog(
-    `<div class="card-head"><h2 id="dialog-title">Meal</h2><button class="text-button" id="manage-foods">Manage foods</button></div>${
-      options.length
-        ? `<div class="food-grid">${options
-            .map(
-              ({ food, notes }) =>
-                `<button class="px" style="--c:var(--meal)" data-food="${esc(food)}">${esc(food)}${notes.map((note) => `<small>${esc(note)}</small>`).join("")}</button>`,
-            )
-            .join("")}</div>`
-        : '<p class="fine">Foods you log will appear here for next time.</p>'
-    }<form id="custom-food"><label>${options.length ? "Other food" : "Food"}<input name="food" maxlength="40" required placeholder="Food name" autocomplete="off"></label><div class="button-row"><button class="px btn ink" type="submit">Log meal</button><button class="text-button" type="button" data-food-unknown>Log without a food</button></div></form><p id="form-error" class="error" role="alert"></p>`,
-  );
-  $("manage-foods").onclick = foodOptionsSheet;
-  $("custom-food").onsubmit = safe(async (ev) => {
-    ev.preventDefault();
-    const food = normalizeFood(new FormData(ev.target).get("food"));
-    if (!food) throw Error("Enter a food name.");
-    const button = ev.target.querySelector("button");
-    button.disabled = true;
-    try {
-      await saveMeal(food);
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-function foodOptionsSheet() {
-  const pantry = sync.view().profile.pantry || {},
-    hidden = new Set((pantry.hiddenFoods || []).map(normalizeFood)),
-    names = [
-      ...new Set([
-        ...foodChoices(facts(), { ...pantry, hiddenFoods: [] }),
-        ...hidden,
-      ]),
-    ].sort(
-      (a, b) =>
-        Number(hidden.has(a)) - Number(hidden.has(b)) || a.localeCompare(b),
-    );
-  openDialog(
-    `<h2 id="dialog-title">Manage foods</h2><p class="fine">Remove foods from the meal picker. Past meals and food stock stay saved.</p><div id="food-options-list">${names.map((name) => `<div class="food-row"><div class="food-main"><b>${esc(name)}</b>${hidden.has(name) ? "<small>Removed from picker</small>" : ""}</div><button class="text-button" data-food-option="${esc(name)}" aria-label="${hidden.has(name) ? "Restore" : "Remove"} ${esc(name)}">${hidden.has(name) ? "Restore" : "Remove"}</button></div>`).join("") || "<p>No saved food options yet.</p>"}</div><div class="button-row"><button class="secondary" id="food-options-done">Back to meal</button></div><p id="form-error" class="error" role="alert"></p>`,
-  );
-  $("food-options-done").onclick = mealPicker;
-  $("food-options-list").onclick = safe(async (event) => {
-    const button = event.target.closest("[data-food-option]");
-    if (!button) return;
-    button.disabled = true;
-    const name = button.dataset.foodOption,
-      restoring = hidden.has(name);
-    try {
-      await savePantry((p) => {
-        const next = new Set((p.hiddenFoods || []).map(normalizeFood));
-        if (restoring) next.delete(name);
-        else next.add(name);
-        p.hiddenFoods = [...next];
-      });
-      foodOptionsSheet();
-      const replacement = [
-        ...$("food-options-list").querySelectorAll("[data-food-option]"),
-      ].find((b) => b.dataset.foodOption === name);
-      replacement?.focus();
-      toast(`${name} ${restoring ? "restored" : "removed from picker"}`);
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-export async function saveMeal(food) {
-  if (mealSubmitting) return;
-  mealSubmitting = true;
-  try {
-    state.actionLock = 0;
-    const id = await log("meal", { foods: food ? [food] : [] });
-    if (id) closeDialog();
-  } finally {
-    mealSubmitting = false;
   }
 }
 const roomActionsHTML = `<details class="room-actions"><summary>Explore the room</summary><div class="button-row">${[

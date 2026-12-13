@@ -1,0 +1,270 @@
+.entry-return {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 44px;
+}
+.entry-return svg {
+  flex: none;
+}
+/* Shared care in the room and meal sheet. Use the sheet width on an open Duo. */
+#meal-sheet {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container: meal / inline-size;
+}
+#meal-sheet .card-head {
+  gap: 6px;
+  margin: 0;
+}
+#meal-sheet .card-head h2 {
+  font: 700 23px/1.2 var(--px);
+}
+#meal-sheet .text-button {
+  min-height: 44px;
+}
+.meal-summary {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--ground);
+  border: 0;
+  border-left: 4px solid var(--meal);
+}
+.meal-face {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  color: var(--ink);
+  background: var(--meal);
+}
+.meal-face .meal-portrait {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.meal-face > svg {
+  margin: auto;
+}
+.meal-summary b {
+  display: block;
+  font: 700 17px/1.25 var(--ui);
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.meal-summary small {
+  display: block;
+  font: 500 13px/1.35 var(--ui);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.meal-target {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.meal-target h3 {
+  text-wrap: balance;
+}
+#meal-sheet .food-grid {
+  gap: 13px 12px;
+}
+#meal-sheet .food-grid button {
+  overflow-wrap: anywhere;
+  padding: 9px 5px;
+  gap: 3px;
+}
+#meal-sheet .food-grid small {
+  font-size: 12px;
+}
+#meal-sheet .food-grid + form {
+  margin-top: 20px;
+}
+#meal-times:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  padding: 10px 0 16px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.meal-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.meal-presets button {
+  border: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--text);
+  min-height: 44px;
+  font: 600 14px var(--ui);
+}
+#meal-times input {
+  min-width: 0;
+  width: 100%;
+}
+#meal-check p {
+  margin: 10px 0 14px;
+  font: 400 15px/1.45 var(--ui);
+  overflow-wrap: anywhere;
+}
+#meal-sheet .error:empty {
+  display: none;
+}
+.meal-summary:active,
+.meal-presets button:active {
+  background: var(--sunk);
+}
+@container meal (max-width:335px) {
+  #meal-sheet .food-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .meal-summary {
+    gap: 8px;
+    padding: 9px;
+  }
+  .meal-summary small {
+    font-size: 12px;
+  }
+  .meal-face,
+  .meal-face .meal-portrait {
+    width: 38px;
+    height: 38px;
+  }
+}
+@container meal (min-width:495px) {
+  #meal-sheet .food-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A compact portrait and the newest entry share one tap target. */
+#partner-catchup:not([hidden]),
+#recap-sheet header,
+.recap-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#partner-catchup {
+  width: calc(100% - var(--gut) * 2);
+  margin: 12px var(--gut) 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--pee);
+  color: var(--text);
+  text-align: left;
+}
+.recap-face.face {
+  width: 43px;
+  height: 48px;
+}
+.recap-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.recap-copy strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+  font: 700 16px/1.2 var(--ui);
+}
+.recap-copy > span,
+.recap-copy small,
+#recap-sheet header p {
+  font: 500 13px/1.35 var(--ui);
+  color: var(--muted);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#partner-catchup .recap-copy > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recap-count {
+  display: inline-block;
+  padding: 2px 6px;
+  background: var(--pee);
+  font: 700 11px/1.3 var(--ui);
+  color: var(--ink);
+}
+#partner-catchup > .ic,
+.recap-entry > .ic {
+  flex: none;
+}
+#partner-history:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+#recap-sheet header {
+  padding: 4px 0 16px;
+  border-bottom: 2px solid var(--line);
+}
+#recap-sheet h2 {
+  font: 700 23px/1.25 var(--px);
+  margin-bottom: 3px;
+}
+#recap-new {
+  min-height: 44px;
+}
+.recap-entry {
+  width: 100%;
+  color: var(--text);
+  text-align: left;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+#partner-catchup:active,
+.recap-entry:active {
+  background: var(--sunk);
+}
+.recap-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.recap-clock {
+  font: 600 13px/1.45 var(--ui);
+  max-width: 95px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 360px) {
+  .recap-entry,
+  #partner-catchup:not([hidden]) {
+    gap: 8px;
+  }
+  #partner-catchup {
+    padding: 8px;
+  }
+  .recap-copy strong {
+    font-size: 15px;
+  }
+  .recap-clock {
+    max-width: 75px;
+    font-size: 12px;
+  }
+}

@@ -1,17 +1,17 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
-import { track } from "./activity.js?v=4.34";
-import { careDay } from "../care-plans.js?v=4.34";
-import { sleepContext } from "../everyday.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { careDay } from "../care-plans.js?v=4.35";
+import { sleepContext } from "../everyday.js?v=4.35";
 import {
   closeDialog,
   openDialog,
   safe,
   toast,
   requestCloseDialog,
-} from "./ui.js?v=4.34";
-import { $, clock, dayKey, esc } from "./format.js?v=4.34";
+} from "./ui.js?v=4.35";
+import { $, clock, dayKey, esc } from "./format.js?v=4.35";
 import {
   earlierSheet,
   correctTimer,
@@ -22,25 +22,24 @@ import {
   routineSheet,
   moreCare,
   saveEarlier,
-  saveMeal,
-} from "./logging.js?v=4.34";
-import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.34";
-import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.34";
-import { showEvidence } from "./library.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
+} from "./logging.js?v=4.35";
+import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.35";
+import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.35";
+import { showEvidence } from "./library.js?v=4.35";
+import { detail } from "./entries.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
   photoURLs,
   sync,
-} from "./services.js?v=4.34";
-import { addPhotos, choosePhoto, download } from "./photos.js?v=4.34";
-import { review, settings, updatePushStatus } from "./settings.js?v=4.34";
-import { openHistory } from "./nav.js?v=4.34";
-import { render, roomObject } from "./today.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { QUALITY } from "../pantry.js?v=4.34";
-import { postcard, setRecapYear } from "./memories-view.js?v=4.34";
+} from "./services.js?v=4.35";
+import { addPhotos, choosePhoto, download } from "./photos.js?v=4.35";
+import { review, settings, updatePushStatus } from "./settings.js?v=4.35";
+import { openHistory } from "./nav.js?v=4.35";
+import { render, roomObject } from "./today.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { QUALITY } from "../pantry.js?v=4.35";
+import { postcard, setRecapYear } from "./memories-view.js?v=4.35";
 
 // Disable the button while an async handler runs, so a double tap can't repeat it.
 const busy = (fn) => async (b) => {
@@ -103,10 +102,6 @@ const BY_ATTRIBUTE = [
         { time },
       );
     },
-  ],
-  [
-    (b) => has(b, "food") || flag(b, "data-food-unknown"),
-    busy((b) => saveMeal(b.dataset.food || "")),
   ],
   [(b) => has(b, "visit"), (b) => confirmVisit(b.dataset.visit)],
   [

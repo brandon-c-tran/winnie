@@ -1,20 +1,20 @@
-import { track } from "./activity.js?v=4.34";
-import { recordDay } from '../lifetime.js?v=4.34';
-import { isCarePhoto } from "../keepsakes.js?v=4.34";
-import { createReactionPicker } from "./reaction-picker.js?v=4.34";
-import { recollectionsHTML } from './recollections.js?v=4.34';
+import { track } from "./activity.js?v=4.35";
+import { recordDay } from '../lifetime.js?v=4.35';
+import { isCarePhoto } from "../keepsakes.js?v=4.35";
+import { createReactionPicker } from "./reaction-picker.js?v=4.35";
+import { recollectionsHTML } from './recollections.js?v=4.35';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.34";
-import { QUALITY } from "../pantry.js?v=4.34";
-import { placeLabel } from "../places.js?v=4.34";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.34";
-import { photoCaption } from "../everyday.js?v=4.34";
-import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.34";
-import { TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.34";
-import { openDialog, safe, toast } from "./ui.js?v=4.34";
-import { nearbyButton } from "./nearby.js?v=4.34";
-import { placeSummary } from "./forms.js?v=4.34";
-import { state } from "./state.js?v=4.34";
+import { overdue } from "../care-state.js?v=4.35";
+import { QUALITY } from "../pantry.js?v=4.35";
+import { placeLabel } from "../places.js?v=4.35";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.35";
+import { photoCaption } from "../everyday.js?v=4.35";
+import { photoLoading, photoURLs, room, sync } from "./services.js?v=4.35";
+import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.35";
+import { openDialog, safe, toast } from "./ui.js?v=4.35";
+import { nearbyButton } from "./nearby.js?v=4.35";
+import { placeSummary } from "./forms.js?v=4.35";
+import { state } from "./state.js?v=4.35";
 
 document.addEventListener("click", safe(async ev => {
   const button = ev.target.closest("[data-keep-photo]");
@@ -190,7 +190,7 @@ export async function hydratePhotos() {
       .finally(() => photoLoading.delete(id));
   }
 }
-export function detail(id) {
+export function detail(id, back = null) {
   const e = sync.view().events.find((e) => e.id === id);
   if (!e) {
     toast("This entry isn’t available yet. Refresh to try again.");
@@ -219,6 +219,15 @@ export function detail(id) {
       <footer class="detail-section"><button class="text-button danger" data-delete="${esc(id)}">Remove entry</button></footer><p id="form-error" class="error" role="alert"></p>
     </article>`,
   );
+  if (back?.open && back.label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "text-button entry-return";
+    button.innerHTML = icon("left", "ic sm") + esc(back.label);
+    button.onclick = back.open;
+    $("dialog-content").prepend(button);
+    button.focus({ preventScroll: true });
+  }
   state.detailId = id;
   track("detail");
   hydratePhotos();

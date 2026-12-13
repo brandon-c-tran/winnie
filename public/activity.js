@@ -1,6 +1,6 @@
 // Only these counters, SF days, app releases and coarse layouts can be stored
 // or exported. No arbitrary properties and no individual event stream.
-import { advanceDay, validDay } from "./care-plans.js?v=4.34";
+import { advanceDay, validDay } from "./care-plans.js?v=4.35";
 
 export const retention = 180;
 export const layoutNames = {
@@ -25,6 +25,7 @@ export const tools = {
   settings: "Settings",
 };
 export const cards = {
+  recap: "Caregiver updates",
   morning: "Morning comparison",
   nearby: "Nearby history",
   walk: "Possible walk",
@@ -51,6 +52,10 @@ export const groups = {
   "Care log": {
     quick: "Quick log choices",
     meal_picker: "Meal picker opens",
+    meal_previous: "Previous meals opened",
+    meal_check: "Possible repeat meals reviewed",
+    meal_another: "Second meals confirmed",
+    meal_earlier: "Past meals saved from the picker",
     early: "Earlier opens",
     early_saved: "Earlier saves",
     entry_form: "Entry forms opened",
@@ -106,6 +111,8 @@ export const groups = {
     spot_replay: "Morning chart replays",
     city_replay: "City replays",
     replay: "Day Replays opened",
+    recap_open: "Caregiver recaps opened",
+    recap_detail: "Entries opened from a recap",
     play: "Replay playback starts",
     scrub: "Manual replay steps",
     replay_detail: "Replay source opens",

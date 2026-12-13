@@ -1,0 +1,124 @@
+// Care prompts use recorded events already visible on this device. A second
+// nearby log may be intentional, so it must always remain possible to save it.
+import { careDay, advanceDay } from "./care-plans.js?v=4.35";
+
+const minute = 60000;
+const sfClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const sfDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  month: "short",
+  day: "numeric",
+});
+const unknown = new Set(["day", "date", "unknown", "interval"]);
+export const hasClock = (e) =>
+  Number.isFinite(e?.time) && !unknown.has(e.time_precision);
+export const partnerOf = (person) =>
+  person === "kim" ? "brandon" : person === "brandon" ? "kim" : null;
+
+export function careStamp(e, now = Date.now(), away = false) {
+  if (!Number.isFinite(e?.time)) return "Time unknown";
+  const day = careDay(e.time),
+    today = careDay(now);
+  const date =
+    day === today
+      ? "Today"
+      : day === advanceDay(today, -1, "day")
+        ? "Yesterday"
+        : sfDate.format(e.time);
+  if (!hasClock(e)) return date;
+  const clock = sfClock.format(e.time) + (away ? " SF" : "");
+  return (
+    (date === "Today" ? "" : date + " · ") +
+    (e.time_precision === "approx" ? "About " : "") +
+    clock
+  );
+}
+
+export function foodAge(time, now = Date.now()) {
+  if (!Number.isFinite(time) || time > now) return "";
+  const days = Math.round(
+    (Date.parse(careDay(now)) - Date.parse(careDay(time))) / 86400000,
+  );
+  return days === 0 ? "today" : days === 1 ? "yesterday" : days + "d ago";
+}
+
+export function mealContext(events, person, at, now = Date.now()) {
+  const partner = partnerOf(person);
+  let last = null,
+    overlap = null;
+  for (const e of events) {
+    if (
+      e.type !== "meal" ||
+      e.deletedAt ||
+      !Number.isFinite(e.time) ||
+      e.time > now
+    )
+      continue;
+    if (!last || e.time > last.time) last = e;
+    if (!partner || e.loggedBy !== partner || e.historical || !hasClock(e))
+      continue;
+    const delta = Math.abs(e.time - at);
+    if (
+      delta <= 15 * minute &&
+      (!overlap || delta < Math.abs(overlap.time - at))
+    )
+      overlap = e;
+  }
+  return { last, overlap };
+}
+
+// The log time orders the recap. The server creation time identifies what
+// arrived after it was last opened, including care entered a little later.
+export function partnerLog(events, person, now = Date.now()) {
+  const partner = partnerOf(person);
+  if (!partner) return [];
+  return events
+    .filter(
+      (e) =>
+        !e.deletedAt &&
+        !e.historical &&
+        e.source === "manual" &&
+        e.loggedBy === partner &&
+        Number.isFinite(e.created) &&
+        e.created > 0 &&
+        Number.isFinite(e.time) &&
+        e.time <= now &&
+        e.time > now - 24 * 60 * minute,
+    )
+    .sort((a, b) => b.time - a.time || b.created - a.created);
+}
+
+// This is a local reading position. It contains no profile details, session,
+// entry text, times of app use or event IDs. Preserve it even when the app
+// is offline and avoid moving it backwards from a stale tab.
+export function createRecapPosition(storage, session) {
+  const key =
+    "winnie:recap:v1:" + JSON.stringify([session.home, session.person]);
+  let position = 0;
+  function read() {
+    try {
+      const saved = Number(storage?.getItem(key));
+      if (Number.isSafeInteger(saved) && saved > position) position = saved;
+    } catch {
+      /* Remember the position in this tab when storage is blocked. */
+    }
+    return position;
+  }
+  function open(rows) {
+    const previous = read();
+    for (const { created } of rows)
+      if (Number.isSafeInteger(created)) position = Math.max(position, created);
+    if (position > previous) {
+      try {
+        storage?.setItem(key, String(position));
+      } catch {
+        /* In memory only. */
+      }
+    }
+  }
+  return { key, read, open };
+}

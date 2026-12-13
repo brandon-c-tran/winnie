@@ -3,7 +3,7 @@ import { code, join } from "./helpers.mjs";
 
 async function roomTap(page, name) {
   const point = await page.evaluate(async (name) => {
-    const { room } = await import("/app/services.js?v=4.34");
+    const { room } = await import("/app/services.js?v=4.35");
     const box = room.layout[name],
       scale =
         document.querySelector("#room").getBoundingClientRect().height / 112;
@@ -29,7 +29,7 @@ test("room controls reach the visible objects at phone sizes", async ({
     );
     expect(
       await page.evaluate(async () => {
-        const { room } = await import("/app/services.js?v=4.34");
+        const { room } = await import("/app/services.js?v=4.35");
         const { bowl, door, crate, frame, ribbon } = room.layout;
         return (
           bowl.x + bowl.w < room.dog.x &&
@@ -59,8 +59,8 @@ test("overdue timers do not hide a newer timer or finish on a room tap, even off
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await join(page, code(info));
   const stamp = await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.34");
-    const { dateTime } = await import("/app/format.js?v=4.34");
+    const { sync } = await import("/app/services.js?v=4.35");
+    const { dateTime } = await import("/app/format.js?v=4.35");
     const time = Date.now() - 48 * 3600000;
     await sync.enqueue("create", "forgotten-walk", {
       type: "walk",
@@ -96,8 +96,8 @@ test("overdue timers do not hide a newer timer or finish on a room tap, even off
   await expect(status).toContainText("Nap timer running");
   expect(
     await page.evaluate(async () => {
-      const { facts } = await import("/app/services.js?v=4.34");
-      const { dateTime } = await import("/app/format.js?v=4.34");
+      const { facts } = await import("/app/services.js?v=4.35");
+      const { dateTime } = await import("/app/format.js?v=4.35");
       return dateTime(facts().find((e) => e.id === "forgotten-walk").end_time);
     }),
   ).toBe(stamp);
@@ -174,7 +174,7 @@ test("a log during the return from a walk cannot leave Winnie invisible", async 
 }, info) => {
   const errors = await join(page, code(info));
   const state = await page.evaluate(async () => {
-    const { room } = await import("/app/services.js?v=4.34");
+    const { room } = await import("/app/services.js?v=4.35");
     room.set({ walk: true }, { instant: true });
     room.set({ walk: false });
     room.react("pee");
@@ -200,7 +200,7 @@ test("Earlier keeps the time shown, and note edits retain seconds and the record
   await page.locator("[data-early-save]").click();
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   const time = await page.evaluate(async () => {
-    const { sync, facts } = await import("/app/services.js?v=4.34");
+    const { sync, facts } = await import("/app/services.js?v=4.35");
     const first = facts().find((e) => e.type === "pee" && e.id !== "demo-pee");
     await sync.enqueue("create", "away", {
       type: "meal",
@@ -218,7 +218,7 @@ test("Earlier keeps the time shown, and note edits retain seconds and the record
   await expect(page.locator("#dialog")).not.toBeVisible();
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   const entry = await page.evaluate(async () =>
-    (await import("/app/services.js?v=4.34"))
+    (await import("/app/services.js?v=4.35"))
       .facts()
       .find((e) => e.id === "away"),
   );

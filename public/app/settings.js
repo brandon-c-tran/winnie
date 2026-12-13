@@ -1,10 +1,10 @@
 // Settings, sync status, review of conflicting or older changes, and joining.
-import { placeLabel } from "../places.js?v=4.34";
-import { autoPlaceEnabled, sync } from "./services.js?v=4.34";
-import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.34";
-import { openDialog, safe } from "./ui.js?v=4.34";
-import { eventLabel } from "./entries.js?v=4.34";
-import { render } from "./today.js?v=4.34";
+import { placeLabel } from "../places.js?v=4.35";
+import { autoPlaceEnabled, sync } from "./services.js?v=4.35";
+import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.35";
+import { openDialog, safe } from "./ui.js?v=4.35";
+import { eventLabel } from "./entries.js?v=4.35";
+import { render } from "./today.js?v=4.35";
 
 function syncSheet() {
   const pending = sync.data.queue.length,

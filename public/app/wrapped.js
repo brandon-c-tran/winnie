@@ -1,13 +1,13 @@
-import { $, esc } from "./format.js?v=4.34";
-import { html } from "./ui.js?v=4.34";
-import { icon, typeColor } from "../icons.js?v=4.34";
-import { spotChart } from "./nearby.js?v=4.34";
-import { loadCities } from "../places.js?v=4.34";
-import { cityYear, hasCityPin } from "../nearby.js?v=4.34";
-import { wrapped, weekRhythm } from "../wrapped.js?v=4.34";
-import { setTab } from "./nav.js?v=4.34";
-import { hydratePhotos } from "./entries.js?v=4.34";
-import { openReplay } from "./replay.js?v=4.34";
+import { $, esc } from "./format.js?v=4.35";
+import { html } from "./ui.js?v=4.35";
+import { icon, typeColor } from "../icons.js?v=4.35";
+import { spotChart } from "./nearby.js?v=4.35";
+import { loadCities } from "../places.js?v=4.35";
+import { cityYear, hasCityPin } from "../nearby.js?v=4.35";
+import { wrapped, weekRhythm } from "../wrapped.js?v=4.35";
+import { setTab } from "./nav.js?v=4.35";
+import { hydratePhotos } from "./entries.js?v=4.35";
+import { openReplay } from "./replay.js?v=4.35";
 
 const names = { pee: "Pee", poop: "Poop", meal: "Meal" };
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;

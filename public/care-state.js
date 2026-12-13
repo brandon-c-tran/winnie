@@ -1,6 +1,6 @@
-import { eventPosition, placeName } from "./places.js?v=4.34";
-import { localParts } from "./insights.js?v=4.34";
-import { advanceDay } from "./care-plans.js?v=4.34";
+import { eventPosition, placeName } from "./places.js?v=4.35";
+import { localParts } from "./insights.js?v=4.35";
+import { advanceDay } from "./care-plans.js?v=4.35";
 
 // The log may contain an unfinished walk and sleep at the same time. Neither
 // one should block access to the other or imply an end time we don't know.

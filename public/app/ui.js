@@ -1,10 +1,10 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { track } from "./activity.js?v=4.34";
-import { icon } from "../icons.js?v=4.34";
-import { $ } from "./format.js?v=4.34";
-import { room, sync } from "./services.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { createDraftStore } from "../draft-store.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { icon } from "../icons.js?v=4.35";
+import { $ } from "./format.js?v=4.35";
+import { room, sync } from "./services.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { createDraftStore } from "../draft-store.js?v=4.35";
 
 let toastTimer;
 export function toast(message, undo = null, actions = []) {

@@ -1,7 +1,7 @@
 // Hooks know only fixed action names. Never persist an input value, event
 // object, URL, free-form error, account/device identifier, or a location.
-import { careDay } from "../care-plans.js?v=4.34";
-import { createActivityStore, screenLayout } from "../activity.js?v=4.34";
+import { careDay } from "../care-plans.js?v=4.35";
+import { createActivityStore, screenLayout } from "../activity.js?v=4.35";
 const release = new URL(import.meta.url).searchParams.get("v");
 const layout = () => screenLayout(innerWidth, innerHeight);
 let store,
@@ -106,6 +106,7 @@ export async function readActivity() {
   return { available: !unavailable, enabled: false, rows: [] };
 }
 function currentCard(el) {
+  if (el.id === "partner-catchup") return "recap";
   if (el.id === "wrapped") return "wrapped";
   if (el.id === "weekly-chart") return "weekly";
   if (el.hasAttribute("data-review-walk")) return "walk";
@@ -119,7 +120,7 @@ function noteCard(el, action = false) {
   const name = currentCard(el);
   if (!name || el.hidden) return;
   const id =
-    el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
+    el.dataset.recap || el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
   const day = careDay();
   if (day !== lastDay) {
     lastDay = day;
@@ -161,7 +162,7 @@ export function refreshCards() {
     );
     const targets = new Set(
       document.querySelectorAll(
-        "#recent-place .spot-row,#weekly-chart,#wrapped",
+        "#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup",
       ),
     );
     for (const el of watched.keys())
@@ -226,7 +227,7 @@ document.addEventListener(
     for (const [selector, name] of clicks)
       if (el.matches(selector)) events.push(name);
     track(...events);
-    const card = el.closest("#recent-place .spot-row,#weekly-chart,#wrapped");
+    const card = el.closest("#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
     if (card) noteCard(card, true);
   },
   true,
