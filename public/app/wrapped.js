@@ -1,10 +1,13 @@
-import { $, esc } from "./format.js?v=4.33";
-import { html } from "./ui.js?v=4.33";
-import { icon, typeColor } from "../icons.js?v=4.33";
-import { wrapped, weekRhythm } from "../wrapped.js?v=4.33";
-import { setTab } from "./nav.js?v=4.33";
-import { hydratePhotos } from "./entries.js?v=4.33";
-import { openReplay } from "./replay.js?v=4.33";
+import { $, esc } from "./format.js?v=4.34";
+import { html } from "./ui.js?v=4.34";
+import { icon, typeColor } from "../icons.js?v=4.34";
+import { spotChart } from "./nearby.js?v=4.34";
+import { loadCities } from "../places.js?v=4.34";
+import { cityYear, hasCityPin } from "../nearby.js?v=4.34";
+import { wrapped, weekRhythm } from "../wrapped.js?v=4.34";
+import { setTab } from "./nav.js?v=4.34";
+import { hydratePhotos } from "./entries.js?v=4.34";
+import { openReplay } from "./replay.js?v=4.34";
 
 const names = { pee: "Pee", poop: "Poop", meal: "Meal" };
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
@@ -178,6 +181,87 @@ function log() {
     `<div class="wrap-sequence">${totals.map(({ type, n }) => `<div>${glyph(type)}<b>${n.toLocaleString("en-US")}</b><span>${names[type]} logs</span></div>`).join("")}</div>${example({ day: keys[0] }, "First day ·")}`
   );
 }
+// Only the year view needs city data. Warm the bundled lookup on first
+// use in Insights or Timeline. A late response must never select a year.
+let citiesReady = false,
+  loadingCities = false,
+  inYearView = false;
+function prepareCities() {
+  if (!inYearView || !data || Object.hasOwn(data, "cities")) return;
+  if (citiesReady) {
+    data.cities = cityYear(data.days);
+    if (data.cities) data.chapters.splice(-1, 0, "places");
+    return !!data.cities;
+  }
+  if (
+    loadingCities ||
+    ![...data.days.values()].some((rows) => rows.some(hasCityPin))
+  )
+    return;
+  loadingCities = true;
+  loadCities()
+    .then(
+      () => {
+        citiesReady = true;
+        if (prepareCities()) draw();
+      },
+      () => {
+        /* Other chapters remain usable when the gazetteer is offline. */
+      },
+    )
+    .finally(() => {
+      loadingCities = false;
+    });
+}
+
+function spot() {
+  const pattern = data.spot;
+  return (
+    hero(
+      "His morning spot",
+      "Winnie’s first pee was logged in the same area on " +
+        pattern.records.length +
+        " of " +
+        pattern.total +
+        " mornings with reliable pins.",
+    ) +
+    spotChart(pattern) +
+    "<details><summary>How we found this spot</summary><p>We took the first pee logged from 4 AM to noon in SF each day. We kept fresh phone pins accurate to 50 m and looked for the pin with the most mornings within 120 m. At least seven mornings and a majority of the eligible days must fall in that area.</p><p>Each morning has a full 20 minutes of follow-up time. A missing entry leaves the outcome unknown.</p></details>"
+  );
+}
+function places() {
+  const { count, days, highlights, others } = data.cities;
+  const first = highlights[0];
+  function stop(s) {
+    const unit = s.count === 1 ? "day" : "days";
+    const label =
+      s.km != null
+        ? "Farthest · " + s.km.toLocaleString("en-US") + " km"
+        : s.label === "First log"
+          ? "First log · " + date(s.day).split(",")[0]
+          : s.label;
+    const marks = Array.from(
+      { length: 12 },
+      (_, i) => `<i class="${s.months.includes(i + 1) ? "marked" : ""}"></i>`,
+    ).join("");
+    return `<button class="city-stamp" data-replay-day="${s.day}" data-event="${esc(s.id)}" aria-label="${esc(s.name)}, ${s.count} ${unit}. Replay ${date(s.day)}">
+     <span class="stamp-text">${label ? `<small>${label}</small>` : ""}<b>${esc(s.name)}</b></span>
+     <span class="stamp-dates"><b>${s.count} ${unit}</b><span aria-hidden="true">${marks}</span></span>
+     ${icon("play", "ic sm")}</button>`;
+  }
+  return (
+    hero(
+      count + " cities",
+      `Across ${days} ${days === 1 ? "day" : "days"} with saved pins. Tap a city to replay its first log in ${data.edition}.`,
+    ) +
+    `<div class="city-stamps">${highlights.map(stop).join("")}</div>
+ <p class="wrap-caption">Jan → Dec · Lit squares mark months with logs</p>
+ ${others.length ? `<details><summary>${others.length} more ${others.length === 1 ? "city" : "cities"}</summary>${others.map(stop).join("")}</details>` : ""}
+ <details><summary>About the pins</summary><p>Each city counts once per SF day. We use the nearest city within 30 km of each entry pin. Pins with reported accuracy over 1 km are skipped.</p>
+ <p>Distance is a straight line between city centers, measured from ${esc(first.name)}, a city with the most recorded days. Travel distance and visits are unknown.</p></details>`
+  );
+}
+
 function draw() {
   if (!data) return;
   const index = data.chapters.indexOf(chapter);
@@ -187,7 +271,10 @@ function draw() {
     $("wrap-page").hidden =
       data.chapters.length < 2;
   root.dataset.chapter = chapter;
-  html("wrap-story", { ritual, shift, year, album, log }[chapter]());
+  html(
+    "wrap-story",
+    { ritual, shift, year, spot, album, places, log }[chapter](),
+  );
   if (chapter === "year") {
     const day = data.keys.includes(pickedDay)
       ? pickedDay
@@ -289,6 +376,7 @@ $("wrap-year").onchange = (ev) => {
   edition = ev.target.value;
   chapter = pickedDay = null;
   data = wrapped(source, Date.now(), edition);
+  prepareCities();
   chapter = data.chapters[0];
   html("year-link", `${edition} Wrapped ${icon("right", "ic sm")}`);
   draw();
@@ -296,6 +384,7 @@ $("wrap-year").onchange = (ev) => {
 export function renderWrapped(events, now, tab, filter) {
   const inIndex =
     tab === "insights" || (tab === "photos" && filter === "memories");
+  inYearView = inIndex;
   $("story-frame").hidden = !inIndex;
   if (tab !== "today" && !inIndex) return;
   if (source !== events || now >= nextChange) {
@@ -313,6 +402,7 @@ export function renderWrapped(events, now, tab, filter) {
     }
     html("wrap-year", data.years.map((y) => `<option>${y}</option>`).join(""));
     $("wrap-year").value = data.edition;
+    prepareCities();
     if (!data.chapters.includes(chapter)) chapter = data.chapters[0];
     week = weekRhythm(events, now);
     $("weekly-chart").hidden = !week.some((w) => w.n);
@@ -325,6 +415,7 @@ export function renderWrapped(events, now, tab, filter) {
     drawWeek();
     draw();
   }
+  if (prepareCities()) draw();
   if (data)
     html("year-link", `${data.edition} Wrapped ${icon("right", "ic sm")}`);
 }

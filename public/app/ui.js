@@ -1,9 +1,10 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { icon } from "../icons.js?v=4.33";
-import { $ } from "./format.js?v=4.33";
-import { room, sync } from "./services.js?v=4.33";
-import { state } from "./state.js?v=4.33";
-import { createDraftStore } from "../draft-store.js?v=4.33";
+import { track } from "./activity.js?v=4.34";
+import { icon } from "../icons.js?v=4.34";
+import { $ } from "./format.js?v=4.34";
+import { room, sync } from "./services.js?v=4.34";
+import { state } from "./state.js?v=4.34";
+import { createDraftStore } from "../draft-store.js?v=4.34";
 
 let toastTimer;
 export function toast(message, undo = null, actions = []) {
@@ -40,6 +41,7 @@ export function toast(message, undo = null, actions = []) {
   );
 }
 export function error(err) {
+  track("handled");
   const box = $("form-error");
   if ($("dialog").open && box) box.textContent = err.message;
   else toast(err.message);
@@ -316,6 +318,7 @@ $("undo").onclick = safe(async () => {
   $("undo").disabled = true;
   try {
     await undo();
+    track("undo");
     toast("Undone");
   } finally {
     $("undo").disabled = false;

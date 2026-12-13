@@ -89,6 +89,42 @@ async function settled(s) {
   while (s.busy) await new Promise((r) => setTimeout(r, 5));
 }
 
+test("activity separates an offline save, a sync outage across retries and a single confirmation", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  const metrics = [];
+  s.measure = (...names) => metrics.push(...names);
+  await s.enqueue("create", "private-event", {
+    type: "pee",
+    time,
+    note: "private note",
+  });
+  await settled(s);
+  const count = (name) => metrics.filter((m) => m === name).length;
+  for (const name of ["created", "pee", "offline_save"])
+    assert.equal(count(name), 1);
+  assert.equal(
+    metrics.some((m) => m.startsWith("sync_")),
+    false,
+  );
+  navigator.onLine = true;
+  const request = s.request;
+  s.request = async () => {
+    throw new Error("private network detail");
+  };
+  await s.flush();
+  await s.flush();
+  assert.equal(count("sync_failure"), 1);
+  s.request = request;
+  await s.flush();
+  await s.flush();
+  assert.equal(count("sync_recovery"), 1);
+  assert.equal(count("sync_fast") + count("sync_wait") + count("sync_slow"), 1);
+  assert.equal(count("created"), 1);
+  assert.doesNotMatch(JSON.stringify(metrics), /private/);
+  s.db.close();
+});
+
 test("chosen care photo survives offline reload and commits after its attachment", async () => {
   navigator.onLine = false;
   const first = await client();

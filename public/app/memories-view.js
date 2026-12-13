@@ -1,23 +1,23 @@
-import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.33';
-import { collectionsHTML } from './lifetime-view.js?v=4.33';
-import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.33';
-import { state } from './state.js?v=4.33';
+import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.34';
+import { collectionsHTML } from './lifetime-view.js?v=4.34';
+import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.34';
+import { state } from './state.js?v=4.34';
 // Memories: this week's postcard, on this day, milestones, and the year so far.
-import { memoryEvents } from "../keepsakes.js?v=4.33";
-import { placeLabel } from "../places.js?v=4.33";
+import { memoryEvents } from "../keepsakes.js?v=4.34";
+import { placeLabel } from "../places.js?v=4.34";
 import {
   milestones,
   weekStats,
   onThisDay,
   yearRecap,
-} from "../memories.js?v=4.33";
-import { cityFor } from "../places.js?v=4.33";
-import { icon, TYPES as TYPE_META } from "../icons.js?v=4.33";
-import { facts, sync } from "./services.js?v=4.33";
-import { $, esc } from "./format.js?v=4.33";
-import { html, toast } from "./ui.js?v=4.33";
-import { hydratePhotos } from "./entries.js?v=4.33";
-import { download } from "./photos.js?v=4.33";
+} from "../memories.js?v=4.34";
+import { cityFor } from "../places.js?v=4.34";
+import { icon, TYPES as TYPE_META } from "../icons.js?v=4.34";
+import { facts, sync } from "./services.js?v=4.34";
+import { $, esc } from "./format.js?v=4.34";
+import { html, toast } from "./ui.js?v=4.34";
+import { hydratePhotos } from "./entries.js?v=4.34";
+import { download } from "./photos.js?v=4.34";
 
 const DAY = 86400000;
 const short = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });

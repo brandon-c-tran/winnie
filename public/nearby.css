@@ -1,0 +1,106 @@
+/* The latest log can offer one short follow-up, below the fast controls. */
+#recent-place {margin:12px var(--gut) 0}
+.spot-row,.spot-log,.spot-pair div {
+  display:flex;
+  width:100%;
+  text-align:left;
+  align-items:center;
+  gap:12px;
+  padding:10px;
+  background:var(--surface);
+  color:var(--text);
+  border:0;
+  min-height:54px;
+}
+.spot-row {border:1px solid var(--line)}
+.detail-place .spot-row {margin-top:10px;background:var(--sunk)}
+.spot-row > span:nth-child(2),.spot-log > span,.spot-pair b {flex:1;min-width:0}
+.spot-row b,.spot-log b,.spot-pair b {font:600 17px/1.1 var(--px)}
+.spot-row small,.spot-log small {display:block;color:var(--muted);font:400 13px/1.35 var(--ui);margin-top:3px}
+.spot-glyph {width:36px;height:36px;display:grid;place-items:center;background:var(--walk);color:var(--ink)}
+.spot-row[data-nearby] .spot-glyph {background:var(--pee)}
+.spot-pair,.spot-history {margin:14px 0}
+.spot-pair div {background:var(--sunk)}
+.spot-pair div+div,.spot-log,.spot-history summary {border-top:1px solid var(--line)}
+.spot-history summary {padding-block:13px}
+.spot-intro {margin:12px 0 6px}
+.spot-log:active,.spot-row:active {background:var(--sunk)}
+#wrapped[data-chapter="places"] {--night:#153c49;--land:#276552;--hills:#50b08d;--star:#ffe680}
+[data-chapter="places"] .wrap-dog {background-position:50% 0}
+.city-stamps {padding:4px 14px 8px}
+#wrapped .city-stamp {
+ width:100%;
+ gap:10px;
+ text-align:left;
+ justify-content:flex-start;
+ padding:10px 0;
+ min-height:54px;
+ font-family:var(--ui);
+}
+#wrapped .city-stamp+.city-stamp {border-top:1px dashed var(--edge)}
+.city-stamp .stamp-text {min-width:0;flex:1}
+.stamp-text b {display:block;overflow-wrap:anywhere;font:600 16px/1.2 var(--px);color:var(--text)}
+.stamp-text small {display:block;font:400 13px/1.4 var(--ui);color:var(--muted)}
+.stamp-dates {display:grid;justify-items:end;gap:5px}
+.stamp-dates b {font:500 13px var(--ui);color:var(--text)}
+.stamp-dates span {display:grid;grid-template-columns:repeat(12,5px);gap:2px}
+.stamp-dates i {height:7px;background:var(--line)}
+.stamp-dates .marked {background:#268264}
+@media(prefers-color-scheme:dark){.stamp-dates .marked {background:#89e5bc}}
+#wrapped .city-stamp:active {background:var(--sunk)}
+
+/* Morning comparisons share one visual language in Today and Wrapped. */
+.spot-row[data-spot-morning] .spot-glyph {background:var(--poop)}
+#wrapped[data-chapter="spot"] {--night:#493053;--land:#90506a;--hills:#e98166;--star:#ffe798}
+[data-chapter="spot"] .wrap-dog {background-position:0 0}
+.spot-pattern {container-type:inline-size;--pad:0px}
+#wrapped .spot-pattern {--pad:14px;padding-top:14px}
+.spot-pattern h3 {font:600 18px var(--px);padding-inline:var(--pad)}
+.spot-pattern p {padding:6px var(--pad);font:400 14px/1.4 var(--ui)}
+.spot-pattern p b {font-weight:600}
+.spot-bars {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px var(--pad)}
+#wrapped .spot-bars button,.spot-bars button {
+  display:grid;
+  grid-template-rows:86px auto;
+  justify-content:stretch;
+  align-items:stretch;
+  gap:5px;
+  padding:0;
+  border:none;
+  background:none;
+  font:500 clamp(11px,3.9cqw,13px) var(--ui);
+  color:var(--text);
+}
+.spot-bars button:disabled {opacity:1;color:var(--muted)}
+.spot-bin {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:end;
+  border-bottom:2px solid var(--line);
+  gap:5px;
+}
+.spot-bin b {font:600 18px/1 var(--px)}
+.spot-bin i {
+  width:min(42px,78%);
+  height:calc(5px * var(--steps));
+  background:repeating-linear-gradient(0deg,var(--poop) 0 4px,transparent 4px 5px);
+}
+.spot-bars button:enabled:active,.spot-days button:active {background:var(--sunk)}
+.spot-pattern .spot-help {text-align:center;color:var(--muted);font-size:13px;margin:4px 0 8px}
+.spot-pattern summary {padding:12px 0;min-height:44px;font:500 14px var(--ui);cursor:pointer}
+.spot-pattern details {border-top:1px solid var(--line)}
+#wrapped .spot-days button,.spot-days button {
+ width:100%;
+ display:flex;
+ align-items:center;
+ min-height:46px;
+ border:none;
+ border-top:1px solid var(--line);
+ background:none;
+ padding:0;
+ color:var(--text);
+ gap:8px;
+ font:500 14px var(--ui);
+}
+.spot-days small {font:400 13px var(--ui);color:var(--muted);margin-left:auto}

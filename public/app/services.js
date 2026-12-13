@@ -1,19 +1,21 @@
 // Long-lived services: the shared log, the room, plans, notes, places, location.
-import { createCare } from "../care-view.js?v=4.33";
-import { createPlacesView } from "../places-view.js?v=4.33";
-import { createFridge } from "../fridge.js?v=4.33";
-import { createAutoPlace } from "../auto-place.js?v=4.33";
-import { createRoom } from "../room.js?v=4.33";
-import { WinnieSync } from "../sync.js?v=4.33";
-import { $, esc, person } from "./format.js?v=4.33";
-import { detail, entry, hydratePhotos } from "./entries.js?v=4.33";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.33";
-import { editForm } from "./forms.js?v=4.33";
-import { log, routineSheet } from "./logging.js?v=4.33";
-import { roomObject } from "./today.js?v=4.33";
-import { pantryNextHTML } from "./pantry-view.js?v=4.33";
+import { track } from "./activity.js?v=4.34";
+import { createCare } from "../care-view.js?v=4.34";
+import { createPlacesView } from "../places-view.js?v=4.34";
+import { createFridge } from "../fridge.js?v=4.34";
+import { createAutoPlace } from "../auto-place.js?v=4.34";
+import { createRoom } from "../room.js?v=4.34";
+import { WinnieSync } from "../sync.js?v=4.34";
+import { $, esc, person } from "./format.js?v=4.34";
+import { detail, entry, hydratePhotos } from "./entries.js?v=4.34";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.34";
+import { editForm } from "./forms.js?v=4.34";
+import { log, routineSheet } from "./logging.js?v=4.34";
+import { roomObject } from "./today.js?v=4.34";
+import { pantryNextHTML } from "./pantry-view.js?v=4.34";
 
 export const sync = new WinnieSync();
+sync.measure = track;
 export const places = createPlacesView({
   root: $("places-view"),
   esc,
@@ -61,6 +63,7 @@ export const fridge = createFridge({
 export const autoPlaceEnabled = () =>
   localStorage.getItem("winnie:auto-place") !== "off";
 export const autoPlace = createAutoPlace({
+  measure: track,
   getEvent: (id) => sync.view().events.find((e) => e.id === id),
   save: (id, placePin, revision) =>
     sync.enqueue("edit", id, { placePin }, revision),

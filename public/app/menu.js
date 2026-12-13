@@ -4,12 +4,14 @@ import {
   sharedLogging,
   suggestedShortcut,
   usageCounts,
-} from "../navigation.js?v=4.33";
-import { careDay } from "../care-plans.js?v=4.33";
-import { icon } from "../icons.js?v=4.33";
-import { $ } from "./format.js?v=4.33";
-import { facts, room, sync } from "./services.js?v=4.33";
-import { settings } from "./settings.js?v=4.33";
+} from "../navigation.js?v=4.34";
+import { activityProfile, activityScreen, track } from "./activity.js?v=4.34";
+import { showActivity } from "./activity-view.js?v=4.34";
+import { careDay } from "../care-plans.js?v=4.34";
+import { icon } from "../icons.js?v=4.34";
+import { $ } from "./format.js?v=4.34";
+import { facts, room, sync } from "./services.js?v=4.34";
+import { settings } from "./settings.js?v=4.34";
 
 const tools = {
   plans: ["Plans", "plans", "meal", "Reminders, calendar and supplies"],
@@ -44,6 +46,7 @@ let session,
 
 function update(change) {
   preferences = store.update(careDay(), change);
+  activityProfile(session, preferences.enabled, preferences.available);
   const { pin } = preferences,
     button = $("shortcut-tab");
   if (button.dataset.shortcut !== (pin || "")) {
@@ -73,6 +76,7 @@ export function syncNavigation() {
   session = sync.session;
   if (dialog.open) dialog.close();
   if (!session) {
+    activityProfile(null, false);
     store = preferences = null;
     return;
   }
@@ -103,7 +107,10 @@ export function opened(view, section) {
               : "photos"
           : view;
   current = destination;
+  activityScreen(destination);
   update({ open: destination });
+  track("open_" + destination);
+  if (section === "calendar" && view === "history") track("calendar");
 }
 
 function square(key) {
@@ -159,13 +166,14 @@ function usage(focusSelector) {
       }
       <small>Both people · Excludes photo moments and imports</small>
     </section>
+    ${enabled ? `<button id="activity-open">${square("insights")}<span><b>Activity report</b><small>Usage, reliability and exports</small></span>${icon("right", "ic sm")}</button>` : ""}
     <section class="nav-choices">
       <h3>This phone</h3>
       <p>${suggestion && !pin ? `You opened ${tools[suggestion][0]} on ${dayCount(counts[suggestion])}. Pin it for one-tap access.` : "Pin one extra shortcut. Today and Logbook stay in place."}</p>
       ${enabled ? `<p>Days opened since ${since} · 28 days max.</p>` : ""}
       ${rows}
-      <p>${available ? "These counts stay on this phone for this profile." : "Storage unavailable. Changes only last until you reload."}</p>
-      <button id="count-opens" class="text-button">${enabled ? "Turn off and clear visit counts" : "Count days opened"}</button>
+      <p>${!available ? "Storage unavailable. Changes only last until you reload." : enabled ? "Daily usage and reliability counts stay on this phone for up to 180 days. Turning off counting clears them and keeps your pin." : "Counting is off. Your pin is still available."}</p>
+      <button id="count-opens" class="text-button">${enabled ? "Turn off and clear activity" : "Count app activity"}</button>
     </section>`;
   if (focusSelector)
     dialog.querySelector(focusSelector)?.focus({ preventScroll: true });
@@ -187,6 +195,7 @@ export function bindMenu(navigate) {
   };
   $("menu-close").onclick = () => dialog.close();
   $("menu-back").onclick = () => {
+    if ($("activity-report")) return usage("#activity-open");
     home();
     dialog.querySelector('[data-menu-page="navigation"]').focus();
   };
@@ -197,6 +206,7 @@ export function bindMenu(navigate) {
     if (ev.target === dialog) return dialog.close();
     const b = ev.target.closest("button");
     if (!b) return;
+    if (b.id === "activity-open") return void showActivity();
     if (b.id === "count-opens") {
       update({ enabled: !preferences.enabled });
       return usage("#count-opens");
@@ -209,7 +219,9 @@ export function bindMenu(navigate) {
     if (!menuPage) return;
     if (menuPage === "navigation") return usage();
     dialog.close();
-    if (menuPage === "settings") settings();
-    else navigate(menuPage);
+    if (menuPage === "settings") {
+      track("open_settings");
+      settings();
+    } else navigate(menuPage);
   });
 }

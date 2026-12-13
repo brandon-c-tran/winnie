@@ -1,4 +1,4 @@
-import { notificationState } from "./everyday.js?v=4.33";
+import { notificationState } from "./everyday.js?v=4.34";
 const API = "/.netlify/functions/api";
 const empty = () => ({
   snapshot: {
@@ -317,7 +317,48 @@ export class WinnieSync extends EventTarget {
     }
     return this.viewCache;
   }
+  // Count a save only after the local transaction succeeds. No payload,
+  // identifier or server response is passed to the activity store.
   async enqueue(kind, eventId, payload = {}, baseRevision) {
+    const start = Date.now();
+    let result;
+    try {
+      result = await this.queueCommand(kind, eventId, payload, baseRevision);
+    } catch (error) {
+      this.measure?.("local_failed");
+      throw error;
+    }
+    if (this.measure) {
+      const elapsed = Date.now() - start;
+      const metrics = [
+        elapsed < 250
+          ? "local_fast"
+          : elapsed < 1000
+            ? "local_ok"
+            : "local_slow",
+      ];
+      if (navigator.onLine === false) metrics.push("offline_save");
+      if (kind === "create" && !payload.historical) {
+        const type = payload.type;
+        if (type === "moment") metrics.push("moment");
+        else
+          metrics.push(
+            "created",
+            ["pee", "poop", "meal", "walk"].includes(type)
+              ? type
+              : ["nap", "slumber"].includes(type)
+                ? "sleep"
+                : "other",
+          );
+      } else if (kind === "edit" && !Object.hasOwn(payload, "placePin"))
+        metrics.push("edit");
+      else if (kind === "delete") metrics.push("deleted");
+      else if (kind === "restore") metrics.push("restored");
+      this.measure(...metrics);
+    }
+    return result;
+  }
+  async queueCommand(kind, eventId, payload, baseRevision) {
     let id;
     await this.change((d) => {
       const snap = project(d),
@@ -350,6 +391,7 @@ export class WinnieSync extends EventTarget {
   }
   async addPhoto(eventId, blob, metadata = null, id = uid()) {
     if (this.view().events.find(e => e.id === eventId)?.photos?.some(p => p.id === id)) return id;
+    let attached = false;
     // Store bytes rather than a Blob: WebKit can abort IndexedDB writes of
     // canvas-created Blobs. Existing Blob records remain readable below.
     const stored = { bytes: await blob.arrayBuffer(), type: blob.type };
@@ -368,6 +410,7 @@ export class WinnieSync extends EventTarget {
           "The entry was removed. Your photo remains on this device.",
         );
       if (event.photos?.some(p => p.id === id)) return;
+      attached = true;
       d.queue.push({
         command: {
           protocol: 4,
@@ -382,6 +425,7 @@ export class WinnieSync extends EventTarget {
         upload: id,
       });
     });
+    if (attached) this.measure?.("photo");
     this.flush();
     return id;
   }
@@ -465,10 +509,25 @@ export class WinnieSync extends EventTarget {
               (q) => q.command.operationId !== item.command.operationId,
             );
           });
+          if (
+            item.person === this.session.person &&
+            Number.isFinite(item.queuedAt)
+          ) {
+            const delay = Date.now() - item.queuedAt;
+            this.measure?.(
+              delay < 5000
+                ? "sync_fast"
+                : delay < 60000
+                  ? "sync_wait"
+                  : "sync_slow",
+            );
+          }
           this.lastError = "";
           this.lastChecked = Date.now();
         } catch (err) {
           if ([400, 404, 409, 413, 415].includes(err.status)) {
+            if (item.person === this.session.person)
+              this.measure?.("sync_blocked");
             await this.change((d) => {
               const q = d.queue.find(
                 (q) => q.command.operationId === item.command.operationId,
@@ -486,7 +545,11 @@ export class WinnieSync extends EventTarget {
       if (navigator.locks)
         await navigator.locks.request(`winnie-sync-${this.session.home}`, run);
       else await run();
+      if (this.syncInterrupted) this.measure?.("sync_recovery");
+      this.syncInterrupted = false;
     } catch (err) {
+      if (!this.syncInterrupted) this.measure?.("sync_failure");
+      this.syncInterrupted = true;
       this.lastError = err.message;
     } finally {
       this.busy = false;

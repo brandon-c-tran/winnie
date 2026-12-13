@@ -1,20 +1,21 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { careStates, completionId } from "../care-plans.js?v=4.33";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.33";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.33";
-import { durationLabel } from "../insights.js?v=4.33";
+import { track } from "./activity.js?v=4.34";
+import { careStates, completionId } from "../care-plans.js?v=4.34";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.34";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.34";
+import { durationLabel } from "../insights.js?v=4.34";
 import {
   sleepContext,
   foodChoices,
   normalizeFood,
-} from "../everyday.js?v=4.33";
+} from "../everyday.js?v=4.34";
 import {
   autoPlace,
   autoPlaceEnabled,
   facts,
   room,
   sync,
-} from "./services.js?v=4.33";
+} from "./services.js?v=4.34";
 import {
   $,
   TYPES,
@@ -24,7 +25,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.33";
+} from "./format.js?v=4.34";
 import {
   closeDialog,
   retainDialogDraft,
@@ -35,13 +36,13 @@ import {
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.33";
-import { detail } from "./entries.js?v=4.33";
-import { editForm } from "./forms.js?v=4.33";
-import { render } from "./today.js?v=4.33";
-import { state } from "./state.js?v=4.33";
-import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.33";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.33";
+} from "./ui.js?v=4.34";
+import { detail } from "./entries.js?v=4.34";
+import { editForm } from "./forms.js?v=4.34";
+import { render } from "./today.js?v=4.34";
+import { state } from "./state.js?v=4.34";
+import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.34";
+import { pantryNow, savePantry } from "./pantry-view.js?v=4.34";
 
 let mealSubmitting = false;
 let pressTimer = 0;
@@ -158,6 +159,7 @@ export async function finishTimer(kind, id) {
     return toast("This timer has changed. Check Today.");
   if (overdue(e, now)) return correctTimer(e.id);
   await sync.enqueue("edit", e.id, { end_time: now }, e.revision);
+  track("timer_end");
   const label = kind === "walk" ? "Walk finished" : TYPES[e.type][1] + " ended";
   toast(
     `${label} · ${durationLabel(Math.max(1, Math.round((now - e.time) / 60000)))}`,
@@ -300,6 +302,7 @@ document.addEventListener("winnie:resume-draft", ({ detail: data }) => {
 export function earlierSheet(next = {}) {
   const reset =
     !$("dialog").open || !$("dialog").querySelector("[data-early-save]");
+  if (reset) track("early");
   state.early = { ...state.early, ...next };
   if (reset || next.ago || !state.early.time)
     state.early.time = Date.now() - state.early.ago * 60000;
@@ -335,6 +338,7 @@ export async function saveEarlier() {
     ...(type === "grooming" ? { careTitle: "Bath" } : {}),
     ...(type === "meal" ? { foods: [] } : {}),
   });
+  track("early_saved");
   closeDialog();
   room.react("heart");
   toast(
@@ -372,6 +376,7 @@ function pottyPhoto(id, type) {
         await sync.enqueue("delete", id, {}, current.revision);
         closeDialog();
         room.react("undo");
+        track("undo");
         toast("Undone");
       } finally {
         undo.disabled = false;
@@ -412,6 +417,7 @@ function mealOptions() {
   });
 }
 function mealPicker() {
+  track("meal_picker");
   const options = mealOptions();
   openDialog(
     `<div class="card-head"><h2 id="dialog-title">Meal</h2><button class="text-button" id="manage-foods">Manage foods</button></div>${

@@ -1,21 +1,23 @@
-import { $, esc, face, person } from "./format.js?v=4.33";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.33";
-import { createRoom } from "../room.js?v=4.33";
+import { track } from "./activity.js?v=4.34";
+import { placeLabel } from "../places.js?v=4.34";
+import { $, esc, face, person } from "./format.js?v=4.34";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.34";
+import { createRoom } from "../room.js?v=4.34";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.33";
+} from "../replay.js?v=4.34";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.33";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.33";
+} from "./services.js?v=4.34";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.34";
 
 const clock = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -50,7 +52,8 @@ function context(e) {
     parts.push(e.foods.join(", "));
   if (e.end_time > e.time && !untimed(e) && e.end_time <= Date.now())
     parts.push(Math.round((e.end_time - e.time) / 60000) + " min");
-  if (typeof e.location === "string" && e.location) parts.push(e.location);
+  const place = placeLabel(e);
+  if (place) parts.push(place);
   if (e.note && e.note !== eventLabel(e)) parts.push(e.note);
   if (person(e.loggedBy)) parts.push("Logged by " + person(e.loggedBy));
   if (e.pending) parts.push("Not sent");
@@ -64,6 +67,7 @@ function stop() {
   $("play-pause").setAttribute("aria-label", "Play replay");
 }
 function play() {
+  track("play");
   if (records.length < 2) return;
   if (index === records.length - 1) select(0);
   $("play-pause").innerHTML = icon("pause", "ic sm") + "Pause";
@@ -153,6 +157,7 @@ export function openReplay(requested, entryId, from) {
   if (!keys.length) return;
   trigger = from || document.activeElement;
   modal.showModal();
+  track("replay");
   room.pause(true);
   stage ??= createRoom($("replay-room"), {
     sprite: roomSprite,

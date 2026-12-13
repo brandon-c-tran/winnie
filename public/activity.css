@@ -1,0 +1,170 @@
+/* Activity lives in the navigation sheet so the logging surface stays fast. */
+#activity-open {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+#activity-open > span:nth-child(2) {
+  flex: 1;
+}
+#activity-report {
+  padding-block: 12px;
+  container-type: inline-size;
+}
+.report-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.report-options,
+.report-export > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.report-options button,
+.report-export button {
+  border: none;
+  background: var(--ground);
+  color: var(--text);
+  padding: 3px;
+  min-height: 44px;
+  font: 600 15px var(--px);
+}
+.report-options [aria-pressed="true"] {
+  background: var(--sunk);
+  box-shadow: inset 0 -3px var(--text);
+}
+.report-options:nth-of-type(2) [aria-pressed="true"] {
+  background: var(--pee);
+  color: var(--ink);
+  box-shadow: inset 0 -3px #d9aa35;
+}
+.report-hero {
+  background: var(--ink);
+  padding: 14px;
+  color: #fff;
+  margin-top: 14px;
+}
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+}
+#menu-body .report-stats b {
+  display: block;
+  color: var(--pee);
+  font: 700 26px/1.2 var(--px);
+  overflow-wrap: anywhere;
+}
+.report-bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 62px;
+  border-bottom: 2px solid #adb6e5;
+  margin: 16px 0 6px;
+  background: linear-gradient(
+    transparent 49%,
+    #424775 49% 51%,
+    transparent 51%
+  );
+}
+.report-bars i {
+  flex: 1;
+  background: #8de1b2;
+}
+.report-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 6px;
+}
+#menu-body .report-hero small {
+  color: #c6cef6;
+  border-top: 1px solid #565e8f;
+  padding-top: 9px;
+  margin-top: 10px;
+}
+.report-group {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#activity-report h3 {
+  margin: 4px 0 6px;
+  font-size: 18px;
+}
+#activity-report summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font: 600 16px var(--px);
+}
+#activity-report details {
+  border-bottom: 1px solid var(--line);
+}
+.report-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font: 400 14px/1.3 var(--ui);
+  padding: 8px 0;
+}
+.report-line strong {
+  text-align: right;
+  flex-shrink: 0;
+  font: 600 16px var(--px);
+}
+.report-line + .report-line {
+  border-top: 1px solid var(--line);
+}
+#activity-report .report-foot {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+.report-signal .nav-ratio {
+  margin: 0 0 8px;
+  background: var(--line);
+}
+.report-signal .nav-ratio i {
+  background: #27846a;
+}
+.report-note {
+  padding: 12px 14px;
+  background: var(--ground);
+  margin: 12px 0;
+  border-left: 4px solid var(--pee);
+}
+.report-export > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+.report-export [data-export="share"] {
+  grid-column: 1/-1;
+  background: var(--ink);
+  color: white;
+}
+@container (max-width:316px) {
+  .report-options button {
+    font-size: 13px;
+  }
+  .report-stats,
+  .report-axis {
+    font-size: 11px;
+  }
+  .report-hero {
+    padding-inline: 8px;
+  }
+}

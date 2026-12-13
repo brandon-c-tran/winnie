@@ -1,10 +1,10 @@
-import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, comparePeriods, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.33';
-import { facts, sync } from './services.js?v=4.33';
-import { $, esc, uid } from './format.js?v=4.33';
-import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.33';
-import { entry, hydratePhotos } from './entries.js?v=4.33';
-import { openHistory } from './nav.js?v=4.33';
-import { wallInstants } from '../photo-metadata.js?v=4.33';
+import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, comparePeriods, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.34';
+import { facts, sync } from './services.js?v=4.34';
+import { $, esc, uid } from './format.js?v=4.34';
+import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.34';
+import { entry, hydratePhotos } from './entries.js?v=4.34';
+import { openHistory } from './nav.js?v=4.34';
+import { wallInstants } from '../photo-metadata.js?v=4.34';
 let month = '', question = '', answerLimit = 20;
 let comparison = null;
 const monthName = value => new Date(value+'-15T12:00Z').toLocaleDateString([], {month:'long',year:'numeric',timeZone:'UTC'});
