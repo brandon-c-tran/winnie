@@ -76,6 +76,7 @@ export function editForm(
       )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const f = $("event-form");
+  const originalFields = draftFields(f);
   track("entry_form");
   if (e.suggestedFrom) {
     $("dialog-title").textContent = "Review walk";
@@ -184,6 +185,20 @@ export function editForm(
         !e.photos?.length
       )
         throw new Error("Choose a photo or add a few words for this moment.");
+      // Send only the fields actually edited. Choosing to keep an offline
+      // note must not put back an older meal, time or place from the form.
+      if (id && !entrySaved) {
+        for (const field of Object.keys(payload)) {
+          if (!Object.hasOwn(originalFields, field)) continue;
+          if (field === "end_time" && payload.end_time === null && e.end_time &&
+              input.get("type") !== e.type) continue;
+          if (originalFields[field] === input.get(field)) delete payload[field];
+        }
+        if (!Object.keys(payload).length) {
+          closeDialog();
+          return;
+        }
+      }
       await sync.enqueue(
         id || entrySaved ? "edit" : "create",
         eventId,

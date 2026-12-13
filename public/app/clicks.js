@@ -211,8 +211,16 @@ const BY_ATTRIBUTE = [
   [
     (b) => has(b, "resolve"),
     async (b) => {
-      await sync.resolve(b.dataset.resolve, b.dataset.mine === "yes");
-      review();
+      const card = b.closest("[data-choice]");
+      const mine = b.dataset.mine === "yes";
+      b.disabled = true;
+      try {
+        await sync.resolve(b.dataset.resolve, mine, Number(card.dataset.revision));
+        track(mine ? "sync_kept_local" : "sync_kept_shared");
+        if (card.isConnected && $("dialog").open) review();
+      } finally {
+        if (card.isConnected && !card.querySelector("[data-latest-choice]")) b.disabled = false;
+      }
     },
   ],
   [

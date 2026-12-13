@@ -1,4 +1,5 @@
 // Settings, sync status, review of conflicting or older changes, and joining.
+import { changeReview, watchReview } from "./change-review.js?v=4.35";
 import { cameraOption } from "./camera-option.js?v=4.35";
 import { placeLabel } from "../places.js?v=4.35";
 import { autoPlaceEnabled, sync } from "./services.js?v=4.35";
@@ -143,7 +144,7 @@ export function review() {
   const conflicts = sync.data.queue.filter((q) => q.error),
     older = legacyDiff();
   openDialog(
-    `<h2 id="dialog-title">Review changes</h2><p class="fine">Nothing is deleted until you choose.</p>${conflicts.map((q) => `<div class="recovery"><h3>${esc(q.error)}</h3><p class="fine">${esc(q.command.kind)} · ${esc(q.command.payload.note || q.command.payload.type || q.command.eventId)}</p><details><summary>Compare saved changes</summary><p class="fine">Your pending change</p><pre>${esc(compareEntry(q.command.payload))}</pre><p class="fine">Latest shared entry</p><pre>${esc(compareEntry(q.current))}</pre></details><div class="button-row">${!["create", "recover"].includes(q.command.kind) && q.current && !q.current.deletedAt ? `<button class="secondary small" data-resolve="${q.command.operationId}" data-mine="yes">Use my changes</button>` : ""}<button class="text-button" data-resolve="${q.command.operationId}">Keep shared version</button></div></div>`).join("")}${older
+    `<h2 id="dialog-title">Review changes</h2>${changeReview(conflicts)}${older
       .slice(0, 25)
       .map((e) => {
         const shared = sync.data.snapshot.events.find((x) => x.id === e.id);
@@ -153,6 +154,7 @@ export function review() {
         "",
       )}${!conflicts.length && !older.length ? '<div class="empty"><h3>Nothing to review.</h3></div>' : ""}${older.length > 25 ? '' : ""}<p id="form-error" class="error" role="alert"></p>`,
   );
+  watchReview(review);
 }
 $("sync-chip").onclick = () => syncSheet();
 $("settings").onclick = settings;

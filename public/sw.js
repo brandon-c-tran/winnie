@@ -74,6 +74,7 @@ const SHELL = [
   "/app/photos.js?v=4.35",
   "/app/services.js?v=4.35",
   "/app/settings.js?v=4.35",
+  "/app/change-review.js?v=4.35",
   "/app/state.js?v=4.35",
   "/app/today.js?v=4.35",
   "/app/weather.js?v=4.35",

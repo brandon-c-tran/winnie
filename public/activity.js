@@ -137,6 +137,8 @@ export const groups = {
     sync_wait: "Acknowledged in 5–59 s",
     sync_slow: "Acknowledged after 1 min",
     sync_blocked: "Commands needing review",
+    sync_kept_shared: "Chose shared version",
+    sync_kept_local: "Chose pending change",
     sync_failure: "Sync interruptions",
     sync_recovery: "Sync recoveries",
     handled: "Errors shown to you",

@@ -417,3 +417,103 @@ test("photo bytes are bound to the active profile across storage and download", 
   b.db.close();
 });
 
+
+async function offlineConflict(kind = "delete") {
+  navigator.onLine = false;
+  const s = await client();
+  await s.enqueue("edit", "old", { note: "offline note" });
+  await s.enqueue(kind, "old", kind === "edit" ? { tags: ["outdoors"] } : {});
+  await s.request("command", {
+    method: "POST",
+    value: {
+      protocol: 4,
+      operationId: "partner-note",
+      kind: "edit",
+      eventId: "old",
+      expectedRevision: 1,
+      payload: { note: "new note" },
+    },
+  });
+  navigator.onLine = true;
+  await s.flush();
+  return s;
+}
+
+test("keeping a shared note cannot authorize a later offline deletion", async () => {
+  const s = await offlineConflict();
+  const [note, removal] = s.data.queue.map((q) => q.command.operationId);
+  assert.equal(s.view().events[0].note, "new note");
+  assert.equal(s.view().events[0].deletedAt, undefined);
+  await s.resolve(note, false, 2);
+  await settled(s);
+  assert.equal(s.data.queue.length, 1);
+  assert.ok(s.data.queue[0].error);
+  assert.equal(s.data.queue[0].command.operationId, removal);
+  assert.equal(s.data.queue[0].command.expectedRevision, 2);
+  assert.equal(s.view().events[0].deletedAt, undefined);
+  const restored = await client("brandon", s);
+  await restored.flush();
+  await restored.resolve(removal, false, 2);
+  await settled(restored);
+  assert.equal(restored.data.queue.length, 0);
+  assert.equal(restored.data.snapshot.events[0].deletedAt, undefined);
+  assert.equal(restored.data.snapshot.events[0].note, "new note");
+  s.db.close();
+});
+
+test("two pending edits are compared and confirmed one at a time", async () => {
+  const s = await offlineConflict("edit");
+  const [note, tags] = s.data.queue.map((q) => q.command.operationId);
+  navigator.onLine = false;
+  await s.resolve(note, true, 2);
+  await assert.rejects(s.resolve(tags, true, 2), /previous choice/);
+  assert.equal(s.view().events[0].note, "offline note");
+  assert.ok(!s.view().events[0].tags?.length);
+  navigator.onLine = true;
+  await s.flush();
+  assert.equal(s.data.queue.length, 1);
+  assert.equal(s.data.snapshot.events[0].revision, 3);
+  await assert.rejects(s.resolve(tags, true, 2), /changed again/);
+  assert.ok(s.data.queue[0].error);
+  await s.resolve(tags, true, 3);
+  await settled(s);
+  assert.equal(s.data.queue.length, 0);
+  assert.deepEqual(s.data.snapshot.events[0].tags, ["outdoors"]);
+  assert.equal(s.data.snapshot.events[0].note, "offline note");
+  s.db.close();
+});
+
+test("losing a photo receipt does not double the photo or invalidate a follow-up note", async () => {
+  navigator.onLine = false;
+  const s = await client();
+  const photo = await s.addPhoto(
+    "old",
+    new Blob([new Uint8Array([255, 216, 255, ...Array(40).fill(4)])], {
+      type: "image/jpeg",
+    }),
+  );
+  const request = s.request;
+  s.request = async (action, options) => {
+    const data = await request(action, options);
+    if (action === "command") throw Error("lost confirmation");
+    return data;
+  };
+  navigator.onLine = true;
+  await s.flush();
+  s.request = request;
+  await s.refresh();
+  assert.equal(s.data.queue.length, 1);
+  assert.deepEqual(
+    s.view().events[0].photos.map((p) => p.id),
+    [photo],
+  );
+  assert.equal(s.view().events[0].revision, 2);
+  navigator.onLine = false;
+  await s.enqueue("edit", "old", { note: "after attachment" });
+  navigator.onLine = true;
+  await s.flush();
+  assert.equal(s.data.queue.length, 0);
+  assert.equal(s.data.snapshot.events[0].note, "after attachment");
+  assert.equal(s.data.snapshot.events[0].photos.length, 1);
+  s.db.close();
+});

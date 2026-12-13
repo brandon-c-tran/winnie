@@ -12,8 +12,23 @@ const empty = () => ({
 });
 // Never send a later edit for a log with a conflict waiting for review.
 function nextChange(queue) {
-  const blocked = new Set(queue.filter(q => q.error).map(q => q.command.eventId));
-  return queue.find(q => !q.error && !blocked.has(q.command.eventId));
+  const blocked = new Set();
+  for (const q of queue) {
+    if (q.error) blocked.add(q.command.eventId);
+    else if (!blocked.has(q.command.eventId)) return q;
+  }
+}
+
+// A conflict response may have arrived after the last poll. Conversely,
+// polling while a review is open can bring a newer shared copy.
+export function reviewEntry(data, item) {
+  const { eventId, kind } = item.command;
+  const shared = kind === "profile"
+    ? data.snapshot.profile
+    : data.snapshot.events.find(e => e.id === eventId);
+  return (shared?.revision || 0) >= (item.current?.revision || 0)
+    ? shared
+    : item.current;
 }
 const uid = () => crypto.randomUUID();
 const ordered = (v) =>
@@ -57,9 +72,11 @@ export function project(data) {
     }
     return snap.events[i];
   };
+  const blocked = new Set();
   for (const item of data.queue) {
     const c = item.command;
-    if (item.error) continue;
+    if (item.error) blocked.add(c.eventId);
+    if (blocked.has(c.eventId)) continue;
     const e = ["create", "recover", "profile"].includes(c.kind)
       ? index.has(c.eventId)
       : writable(c.eventId);
@@ -96,6 +113,12 @@ export function project(data) {
       if (c.kind === "edit") Object.assign(e, c.payload);
       if (c.kind === "delete") e.deletedAt = Date.now();
       if (c.kind === "restore") delete e.deletedAt;
+      // A lost receipt can leave the same attachment in both the
+      // snapshot and the queue until the idempotent retry succeeds.
+      if (c.kind === "attach" && e.photos?.some(p => p.id === c.payload.photoId)) {
+        e.pending = true;
+        continue;
+      }
       if (c.kind === "attach")
         e.photos = [
           ...(e.photos || []),
@@ -613,19 +636,20 @@ export class WinnieSync extends EventTarget {
       if (this.session && this.session !== session) void this.flush();
     }
   }
-  async resolve(id, keepMine) {
+  async resolve(id, keepMine, seenRevision) {
     await this.change((d) => {
       const item = d.queue.find((q) => q.command.operationId === id);
-      if (!item) return;
-      const c = item.command,
-        current =
-          c.kind === "profile"
-            ? d.snapshot.profile
-            : d.snapshot.events.find((e) => e.id === c.eventId);
+      if (!item?.error) throw Error("This change was already reviewed.");
+      const c = item.command, current = reviewEntry(d, item);
+      const related = d.queue.filter(q => q.command.eventId === c.eventId);
+      if (related[0] !== item)
+        throw Error("Finish syncing the previous choice first.");
+      if (seenRevision != null && (current?.revision || 0) !== seenRevision)
+        throw Error("The shared version changed again. Check the latest entry.");
       if (keepMine) {
         if (
           !current ||
-          current.deletedAt ||
+          (current.deletedAt && c.kind !== "restore") ||
           ["create", "recover"].includes(c.kind)
         )
           throw new Error(
@@ -638,15 +662,13 @@ export class WinnieSync extends EventTarget {
         delete item.error;
         delete item.current;
       } else d.queue = d.queue.filter((q) => q.command.operationId !== id);
-      // Rebase only later, never-transmitted dependents. An uncertain sent operation is never rewritten.
-      let revision = current?.revision || 0;
-      for (const q of d.queue.filter((q) => q.command.eventId === c.eventId)) {
-        if (q !== item) {
-          q.command.expectedRevision = revision;
-          q.command.operationId = uid();
-          delete q.error;
-        }
-        revision++;
+      // A choice covers exactly the change that was shown. In particular,
+      // "Keep shared version" can never authorize a later queued deletion.
+      const next = related[1];
+      if (next && !next.error) {
+        next.error = "Check this follow-up against the latest shared version.";
+        next.followUp = true;
+        next.current = current || null;
       }
     });
     this.flush();

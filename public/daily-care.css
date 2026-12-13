@@ -985,3 +985,61 @@
 #dialog-content:has(.saved-camera) .saved-photos figure:last-child {
   margin-bottom: 0;
 }
+
+/* Show only the change awaiting a decision, with readable values. */
+.change-card {
+  overflow-wrap: anywhere;
+}
+.change-pair {
+  display: grid;
+  gap: 8px;
+  margin-block: 14px;
+}
+.change-side {
+  padding: 12px;
+  background: var(--ground);
+  border-left: 4px solid var(--meal);
+  font: 400 15px/1.45 var(--ui);
+  white-space: pre-wrap;
+}
+.change-side.local {
+  border-color: var(--pee);
+}
+.change-side header,
+.change-photo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.change-side header {
+  font-size: 14px;
+}
+.change-side div + div {
+  margin-top: 4px;
+}
+.change-side b {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.change-card .button-row button {
+  min-height: 44px;
+  white-space: normal;
+}
+.change-card .button-row {
+  align-items: baseline;
+}
+.change-card .button-row details {
+  flex-basis: 100%;
+}
+.change-card .button-row summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+.change-photo img {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}

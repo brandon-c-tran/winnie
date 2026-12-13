@@ -158,6 +158,7 @@ function reliability({ current: { totals: t } }) {
  </section><section class="report-group"><h3>Sync</h3><small>Elapsed time from queuing to confirmation, including time offline.</small>
  ${row("Under 5 seconds", num(t.sync_fast))}${row("5–59 seconds", num(t.sync_wait))}${row("1 minute or longer", num(t.sync_slow))}
  ${row("Queued offline", num(t.offline_save))}${row("Needs review", num(t.sync_blocked))}
+ ${t.sync_kept_local || t.sync_kept_shared ? row("Kept shared · used local",num(t.sync_kept_shared)+" · "+num(t.sync_kept_local)) : ""}
  ${row("Interruptions · recoveries", num(t.sync_failure) + " · " + num(t.sync_recovery))}
  </section><section class="report-group"><h3>Location requests</h3>
  ${row("Saved · failed · set aside", [t.fix_saved, t.fix_failed, t.fix_cancel].map(num).join(" · "))}
