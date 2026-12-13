@@ -61,7 +61,7 @@ function context(e) {
   if (e.note && e.note !== eventLabel(e)) parts.push(e.note);
   if (person(e.loggedBy)) parts.push("Logged by " + person(e.loggedBy));
   if (e.pending) parts.push("Not sent");
-  return parts.join(" · ");
+  return parts.map((part) => `<small>${esc(part)}</small>`).join("");
 }
 
 function stop() {
@@ -100,8 +100,7 @@ function select(i) {
   if (match) {
     const next = match.pee === e.id;
     const title =
-      (next ? "Poop" : "Pee") +
-      " · " +
+      (next ? "Poop " : "Pee ") +
       gapLabel(match.gap).toLowerCase() +
       (next ? " later" : " earlier");
     jump.innerHTML = icon(next ? "poop" : "pee", "ic sm") + esc(title);
@@ -127,7 +126,7 @@ function select(i) {
   photo.alt = "";
   if (id) {
     photo.dataset.photo = id;
-    photo.alt = "Winnie · " + eventLabel(e);
+    photo.alt = "Winnie during " + eventLabel(e);
     photo.onload = () => {
       if (photo.dataset.photo === id && photo.naturalWidth)
         photo.hidden = false;
@@ -140,9 +139,9 @@ function stopLabel(e) {
   const match = matches.get(e.id);
   if (!match || match.poop !== e.id) return "";
   const apart = match.meters
-    ? " · Pins about " + match.meters + " m apart"
+    ? `<small>Pins about ${match.meters} m apart</small>`
     : "";
-  return `<span class="replay-gap">${gapLabel(match.gap)} after pee${apart}</span>`;
+  return `<span class="replay-gap">${gapLabel(match.gap)} after pee</span>${apart}`;
 }
 function showDay(key, keepId) {
   stop();
@@ -165,7 +164,7 @@ function showDay(key, keepId) {
     .map(
       (e, i) => `<button data-frame="${i}" style="--c:${typeColor(e.type)}">
     <span class="replay-icon">${icon(typeIcon(e.type, e.careTitle))}</span>
-    <span class="scene-copy"><b>${esc(eventLabel(e))}</b>${stopLabel(e)}<small>${esc(context(e))}</small></span>
+    <span class="scene-copy"><b>${esc(eventLabel(e))}</b>${stopLabel(e)}${context(e)}</span>
     <span class="scene-time">${esc(time(e))}</span>${face(e.loggedBy, "record")}
   </button>`,
     )

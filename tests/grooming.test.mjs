@@ -173,7 +173,7 @@ test("grooming push reads as what was done", () => {
   assert.equal(n("").title, "Kim logged grooming");
   const react = n("Bath", { kind: "react", emoji: "❤️" });
   assert.equal(react.title, "Kim reacted ❤️");
-  assert.match(react.body, /^To Winnie's bath · /);
+  assert.match(react.body, /^To Winnie's bath on /);
   // Other types are unchanged.
   assert.equal(
     notification({ ...job, type: "pee", careTitle: undefined }).title,

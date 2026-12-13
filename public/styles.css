@@ -522,6 +522,10 @@ main:focus {
 }
 .room-lights:hover, .room-lights:active { background: transparent; transform: translate(-50%, -50%); box-shadow: none; }
 .room-lights:focus-visible { outline: 3px solid var(--photo); outline-offset: 0; }
+#sync-status small {
+  display: block;
+  font-size: 11px;
+}
 .sync .dot {
   flex-shrink: 0;
   width: 8px;
@@ -1833,7 +1837,12 @@ html {
     opacity: 0;
   }
 }
+.toast-detail {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
 .toast-text {
+  white-space: pre-line;
   flex: 1 1 7em;
   min-width: 0;
   line-height: 1.25;
@@ -2361,6 +2370,26 @@ details {
 }
 .setting-block h3 {
   font: 700 16px var(--px);
+}
+.device small {
+  display: block;
+  color: var(--muted);
+}
+.device strong {
+  flex: none;
+  font-size: 13px;
+}
+.history-counts {
+  color: var(--muted);
+  font-size: 14px;
+  margin-block: 8px;
+}
+.history-counts div {
+  display: flex;
+  justify-content: space-between;
+}
+.history-counts dd {
+  font-variant-numeric: tabular-nums;
 }
 .device {
   display: flex;

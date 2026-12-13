@@ -52,8 +52,8 @@ export function watchMedLog(form) {
         : [];
     details.hidden = !logs.length;
     if (logs.length) {
-      const label = "Medication log · " + logs.length + " in the last 48 hours";
-      details.querySelector("summary").textContent = label;
+      details.querySelector("summary").innerHTML =
+        `Medication log <small>${logs.length} in the last 48 hours</small>`;
       const next = medRows(logs, Date.now(), away);
       if (next !== prior) list.innerHTML = prior = next;
     }

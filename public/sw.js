@@ -1,5 +1,5 @@
 // Versioned files are served cache-first: change a file, bump its ?v= tag and CACHE.
-const CACHE = "winnie-v4-20261213-daily-care";
+const CACHE = "winnie-v4-20261213-care-layout";
 const SHELL = [
   "/daily-care.css?v=4.35",
   "/care-context.js?v=4.35",

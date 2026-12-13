@@ -190,6 +190,30 @@
 .wrap-tabs .ic {width:16px;height:16px}
 #wrapped button[aria-pressed=true] {background:var(--sunk);box-shadow:inset 0 -3px var(--text)}
 .wrap-line {padding:10px 14px 4px}
+.wrap-line b, #wrapped .month-median small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.wrap-line span:last-child {text-align:right}
+#wrapped .month-median {
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding-block: 8px;
+}
+#wrapped .month-median b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#wrapped .month-median small, #wrap-choice small {
+  color: var(--muted);
+  font: 500 12px/1.4 var(--ui);
+}
+#wrap-choice .wrap-example {
+  flex-wrap: wrap;
+  padding: 8px;
+  row-gap: 2px;
+}
 .wrap-line svg {width:100%;display:block;max-height:128px}
 .wrap-line div,.wrap-key {display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:6px}
 .wrap-calendar {

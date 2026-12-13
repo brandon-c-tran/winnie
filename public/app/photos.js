@@ -47,8 +47,8 @@ function recentCarePhotos(form, current) {
    .map(
      (e) => `<button type="button" data-photo-recent="${esc(e.id)}">
  <span class="sq" style="--c:var(--poop)">${icon("poop", "ic sm")}</span>
- <span><b>Poop · ${careStamp(e, Date.now(), away)}</b>
- <small>${esc(person(e.loggedBy))} · No photo</small></span>
+ <span><b>Poop</b><small>${esc(careStamp(e, Date.now(), away))}</small>
+ <small>Logged by ${esc(person(e.loggedBy))}</small></span>
  <strong>Choose</strong>${icon("right", "ic sm")}</button>`,
    )
    .join("")}
@@ -108,9 +108,9 @@ export function addPhotos(care = false, restored = null) {
         visible
           .map(
             (e) =>
-              `<button class="attach-entry" data-attach-entry="${esc(e.id)}"><span><strong>${esc(eventLabel(e))}</strong><small>${esc([dateLabel(e.time), person(e.loggedBy)].filter(Boolean).join(" · "))}</small>
+              `<button class="attach-entry" data-attach-entry="${esc(e.id)}"><span><strong>${esc(eventLabel(e))}</strong>${person(e.loggedBy) ? `<small>Logged by ${esc(person(e.loggedBy))}</small>` : ""}
               <small>${!e.photos?.length ? "No photo" : e.photos.length === 1 ? "1 photo" : e.photos.length + " photos"}</small>
-              ${e.note ? `<span>${esc(e.note)}</span>` : ""}</span><span class="entry-time">${hasClock(e) ? (e.time_precision === "approx" ? "About " : "") + clock(e.time) : "Time unknown"}</span></button>`,
+              ${e.note ? `<span>${esc(e.note)}</span>` : ""}</span><span class="entry-time"><small>${esc(dateLabel(e.time))}</small> ${hasClock(e) ? (e.time_precision === "approx" ? "About " : "") + clock(e.time) : "Time unknown"}</span></button>`,
           )
           .join("") || '<p class="fine">No matching care entries.</p>';
       if (entries.length > limit)

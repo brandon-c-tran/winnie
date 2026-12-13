@@ -18,27 +18,33 @@ if ("IntersectionObserver" in window) {
 
 let toastTimer;
 export function toast(message, undo = null, actions = [], timeAction = null) {
-  $("toast-text").textContent = message.replace(" · ", "\n");
-  $("toast-text").style.whiteSpace = "pre-line";
+  const { title, detail } = typeof message === "string" ? { title: message } : message;
+  const text = $("toast-text");
+  text.textContent = title;
+  if (detail && !timeAction) {
+    const line = document.createElement("span");
+    line.className = "toast-detail";
+    line.textContent = detail;
+    text.append(line);
+  }
   if (timeAction) {
-    const [first, ...stamp] = message.split(" · ");
     const button = document.createElement("button");
     button.className = "toast-time";
     button.setAttribute(
       "aria-label",
-      timeAction.label + ", " + stamp.join(" · "),
+      timeAction.label + ", " + detail,
     );
     const time = document.createElement("span");
-    time.textContent = stamp.join(" · ");
+    time.textContent = detail;
     const label = document.createElement("b");
-    label.textContent = first;
+    label.textContent = title;
     button.append(label, time);
     button.onclick = () => {
       $("toast").hidden = true;
       state.lastUndo = null;
       safe(timeAction.run)();
     };
-    $("toast-text").replaceChildren(button);
+    text.replaceChildren(button);
   }
   $("toast").hidden = false;
   $("undo").hidden = !undo;

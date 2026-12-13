@@ -33,8 +33,8 @@ let data,
   nextChange = 0,
   chapter,
   trendType = "meal";
-function example({ day, id }, label = "Replay", text = date(day)) {
-  return `<button class="wrap-example" data-replay-day="${day}" data-event="${esc(id)}">${icon("play", "ic sm")}${label} ${text}</button>`;
+function example({ day, id }, label = "Replay", count = "") {
+  return `<button class="wrap-example" data-replay-day="${day}" data-event="${esc(id)}">${icon("play", "ic sm")}<span>${label} ${date(day)}</span>${count ? `<small>${count}</small>` : ""}</button>`;
 }
 function hero(title, caption) {
   return `<div class="wrap-hero"><h3>${title}</h3><p>${caption}</p><span aria-hidden="true" class="wrap-dog"></span></div>`;
@@ -60,7 +60,7 @@ function ritual() {
           `<div>${glyph(type)}<b>${names[type]}</b><span>${clock(minute)} AM</span></div>`,
       )
       .join(icon("right", "ic sm"))}</div>
-      <p class="wrap-caption">Median first logs in this order · SF time</p>
+      <p class="wrap-caption">Median times for the first logs in SF</p>
       ${example({ day: morning.day, id: morning.steps[0].id })}
       <details><summary>Which mornings count?</summary>
         <p>All three first logs from 4 AM to noon must have distinct, known minutes. Days with missing times or ties stay out of the comparison. ${date(data.keys[0])} – ${date(data.keys.at(-1))}.</p>
@@ -107,7 +107,7 @@ function shift() {
       .join("")}
     ${xy.map(({ x, y }) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="${typeColor(type)}" stroke="var(--text)" stroke-width="2"/>`).join("")}</svg>`;
   const stamp = (p) =>
-    `<span>${monthName(p.month)} · <b>${clock(p.minute)} AM</b></span>`;
+    `<span>${monthName(p.month)}<b>${clock(p.minute)} AM</b></span>`;
   return (
     hero(
       title,
@@ -116,7 +116,7 @@ function shift() {
     `<div class="wrap-tabs">${tabs}</div><div class="wrap-line">${chart}<div>${stamp(first)}${stamp(last)}</div></div>
     ${example(last.example)}<details><summary>Monthly medians</summary>
     <p>First timed log between 4 AM and noon in SF. Each dot needs at least seven recorded mornings. A gap means fewer than seven.</p>
-    ${points.map((p) => `<button data-replay-day="${p.example.day}" data-event="${esc(p.example.id)}">${monthName(p.month)} · ${p.count} days · ${clock(p.minute)} AM ${icon("play", "ic sm")}</button>`).join("")}
+    ${points.map((p) => `<button class="month-median" data-replay-day="${p.example.day}" data-event="${esc(p.example.id)}"><span>${monthName(p.month)}<small>${p.count} days</small></span><b>${clock(p.minute)} AM</b>${icon("play", "ic sm")}</button>`).join("")}
     </details>`
   );
 }
@@ -129,9 +129,10 @@ function chooseYearDay(day) {
     Math.round((Date.parse(day) - Date.parse(data.start)) / 86400000)
   ].classList.add("picked");
   const n = data.days.get(day).length;
-  const label = `${date(day)} · ${n} ${n === 1 ? "entry" : "entries"}`;
+  const count = `${n} ${n === 1 ? "entry" : "entries"}`;
+  const label = `${date(day)} with ${count}`;
   $("wrap-day").setAttribute("aria-valuetext", label);
-  const markup = example({ day }, "Replay", label);
+  const markup = example({ day }, "Replay", count);
   if ($("wrap-choice").dataset.label !== label) {
     $("wrap-choice").innerHTML = markup;
     $("wrap-choice").dataset.label = label;
@@ -184,11 +185,11 @@ function together() {
     ) +
     `<div class="together-pick">
       <button data-together-step="-1" aria-label="Earlier shared day">${icon("left", "ic sm")}</button>
-      <span>${date(pair.day)}<small>${days.indexOf(pair) + 1} of ${days.length} · SF time</small></span>
+      <span>${date(pair.day)}<small>Day ${days.indexOf(pair) + 1} of ${days.length}</small></span>
       <button data-together-step="1" aria-label="Later shared day">${icon("right", "ic sm")}</button>
     </div>
     <div class="together-entries">${entry("brandon")}${entry("kim")}</div>
-    <details><summary>Which days count?</summary><p>A day counts once if you each logged a pee, poop or meal. The two replays open one entry from each of you. Only synced logs with a caregiver name count. Older records without a name stay in the rest of Wrapped.</p></details>`
+    <details><summary>Which days count?</summary><p>We use SF time. A day counts once if you each logged a pee, poop or meal. The two replays open one entry from each of you. Only synced logs with a caregiver name count. Older records without a name stay in the rest of Wrapped.</p></details>`
   );
 }
 function album() {
@@ -217,7 +218,7 @@ function log() {
       `${keys.length} ${keys.length === 1 ? "day" : "days"}`,
       `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "entry" : "entries"} since ${date(keys[0])}.`,
     ) +
-    `<div class="wrap-sequence">${totals.map(({ type, n }) => `<div>${glyph(type)}<b>${n.toLocaleString("en-US")}</b><span>${names[type]} logs</span></div>`).join("")}</div>${example({ day: keys[0] }, "First day ·")}`
+    `<div class="wrap-sequence">${totals.map(({ type, n }) => `<div>${glyph(type)}<b>${n.toLocaleString("en-US")}</b><span>${names[type]} logs</span></div>`).join("")}</div>${example({ day: keys[0] }, "First log on")}`
   );
 }
 // Only the year view needs city data. Warm the bundled lookup on first
@@ -275,9 +276,9 @@ function places() {
     const unit = s.count === 1 ? "day" : "days";
     const label =
       s.km != null
-        ? "Farthest · " + s.km.toLocaleString("en-US") + " km"
+        ? "Farthest at " + s.km.toLocaleString("en-US") + " km"
         : s.label === "First log"
-          ? "First log · " + date(s.day).split(",")[0]
+          ? "First log on " + date(s.day).split(",")[0]
           : s.label;
     const marks = Array.from(
       { length: 12 },
@@ -294,7 +295,7 @@ function places() {
       `Across ${days} ${days === 1 ? "day" : "days"} with saved pins. Tap a city to replay its first log in ${data.edition}.`,
     ) +
     `<div class="city-stamps">${highlights.map(stop).join("")}</div>
- <p class="wrap-caption">Jan → Dec · Lit squares mark months with logs</p>
+ <p class="wrap-caption">Each lit square marks a month with logs, from January to December.</p>
  ${others.length ? `<details><summary>${others.length} more ${others.length === 1 ? "city" : "cities"}</summary>${others.map(stop).join("")}</details>` : ""}
  <details><summary>About the pins</summary><p>Each city counts once per SF day. We use the nearest city within 30 km of each entry pin. Pins with reported accuracy over 1 km are skipped.</p>
  <p>Distance is a straight line between city centers, measured from ${esc(first.name)}, a city with the most recorded days. Travel distance and visits are unknown.</p></details>`
@@ -481,7 +482,7 @@ function drawPairWeek() {
     ) +
       weekTabs() +
       `<div class="week-dots pair-dots">${slots}</div>
-      <p class="wrap-caption">Within 20 min · Tap a pair to replay</p>`,
+      <p class="wrap-caption">Paired logs are at most 20 minutes apart.</p>`,
   );
 }
 function drawWeek() {
@@ -545,7 +546,7 @@ function drawWeek() {
     hero(title, subtitle) +
       `${tabs}
     <div class="week-dots" style="--c:${typeColor(type)}">${dots}</div>
-    <p class="wrap-caption">Exact times · ${night ? "4 PM–midnight" : "4 AM–noon"} SF · Tap to replay</p>`,
+    <p class="wrap-caption">Exact times from ${night ? "4 PM to midnight" : "4 AM to noon"} in SF</p>`,
   );
 }
 $("weekly-chart").onclick = (ev) => {

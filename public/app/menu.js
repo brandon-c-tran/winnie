@@ -164,20 +164,20 @@ function usage(focusSelector) {
     .join("");
   $("menu-body").innerHTML = `
     <section class="nav-household">
-      <h3>Shared log · Last 28 days</h3>
+      <h3 class="context-heading">Shared log <small>Last 28 days</small></h3>
       ${
         log.care
           ? `<p>Care logged on <b>${dayCount(log.days)}</b>. Pee, poop and meals made up <b>${log.core} of ${log.care}</b> entries.</p>
       <div class="nav-ratio" aria-hidden="true"><i style="width:${share}%"></i></div>`
           : "<p>No new manual care entries.</p>"
       }
-      <small>Both people · Excludes photo moments and imports</small>
+      <small>Counts both of you. Excludes photo moments and imports.</small>
     </section>
     ${enabled ? `<button id="activity-open">${square("insights")}<span><b>Activity report</b><small>Usage, reliability and exports</small></span>${icon("right", "ic sm")}</button>` : ""}
     <section class="nav-choices">
       <h3>This phone</h3>
       <p>${suggestion && !pin ? `You opened ${tools[suggestion][0]} on ${dayCount(counts[suggestion])}. Pin it for one-tap access.` : "Pin one extra shortcut. Today and Logbook stay in place."}</p>
-      ${enabled ? `<p>Days opened since ${since} · 28 days max.</p>` : ""}
+      ${enabled ? `<p>Days opened since ${since}, up to 28 days.</p>` : ""}
       ${rows}
       <p>${!available ? "Storage unavailable. Changes only last until you reload." : enabled ? "Daily usage and reliability counts stay on this phone for up to 180 days. Turning off counting clears them and keeps your pin." : "Counting is off. Your pin is still available."}</p>
       <button id="count-opens" class="text-button">${enabled ? "Turn off and clear activity" : "Count app activity"}</button>

@@ -47,9 +47,7 @@ export function sharedStatus(
   } else if (!online || lastError) {
     flag = online ? "review" : "offline";
     title = online ? "Sync needs attention" : "Offline";
-    summary = waiting
-      ? `${online ? "" : "Offline · "}${waiting} not sent`
-      : title;
+    summary = waiting ? `${waiting} not sent` : title;
     message = [
       local,
       online

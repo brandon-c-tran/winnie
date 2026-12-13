@@ -9,7 +9,7 @@ function stamp(time, precision) {
   const label = dateLabel(time);
   return ["date", "day", "unknown", "interval"].includes(precision)
     ? label
-    : label + " · " + (precision === "approx" ? "About " : "") + clock(time);
+    : label + " at " + (precision === "approx" ? "about " : "") + clock(time);
 }
 function line(label, value) {
   return `<div><b>${esc(label)}</b>${esc(value || "None")}</div>`;
@@ -95,7 +95,7 @@ function version(q, current, mine) {
       ? current?.loggedBy
       : current?.editedBy || current?.loggedBy;
   const title = mine ? "This phone" : "Shared now";
-  return `<section class="change-side ${mine ? "local" : "shared"}"><header>${face(who)}<strong>${title}${person(who) ? " · " + person(who) : ""}</strong></header>${changeText(q, current, mine)}</section>`;
+  return `<section class="change-side ${mine ? "local" : "shared"}"><header>${face(who)}<strong>${title}</strong>${person(who) ? `<span>${esc(person(who))}</span>` : ""}</header>${changeText(q, current, mine)}</section>`;
 }
 function changeCard(q) {
   const { eventId, operationId, kind, payload } = q.command;
@@ -121,7 +121,8 @@ function changeCard(q) {
       : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .map((value) => `<span>${esc(value)}</span>`)
+    .join("");
   const separate = separateCare(q);
   const sameKind = separate && current.type === payload.type;
   const near =
@@ -170,7 +171,7 @@ function changeCard(q) {
   const pin = includesNewPin(q, related[1]);
   const more = related.length - (pin ? 2 : 1);
   return `<article class="recovery change-card${separate ? " care-comparison" : ""}" data-choice="${esc(operationId)}" data-revision="${current?.revision || 0}">
-    <h3>${esc(heading)}</h3>${separate ? "" : `<p class="fine">${esc(subtitle)}</p>`}
+    <h3>${esc(heading)}</h3>${separate ? "" : `<p class="fine change-summary">${subtitle}</p>`}
     ${photo ? `<div class="change-photo"><img data-photo="${esc(payload.photoId)}" alt="Photo to review"><button class="text-button" data-download-photo="${esc(payload.photoId)}">Save a copy</button></div>` : ""}
     <div class="change-pair">${version(q, current, false)}${version(q, current, true)}</div>
     <p class="fine">${esc(why)}</p>

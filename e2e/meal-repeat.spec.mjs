@@ -13,10 +13,10 @@ const mealCount = (page) =>
     return facts().filter((e) => e.type === "meal" && e.id !== "demo-meal")
       .length;
   });
-async function fill(page, shared) {
+async function fill(page, shared, food = "Chicken") {
   await page.clock.setFixedTime(time);
   const errors = await join(page, shared);
-  await page.evaluate(async () => {
+  await page.evaluate(async (dish) => {
     const { sync } = await import("/app/services.js?v=4.35");
     localStorage.setItem("winnie:auto-place", "off");
     const meal = async (id, ago) =>
@@ -30,7 +30,7 @@ async function fill(page, shared) {
           payload: {
             type: "meal",
             time: Date.now() - ago * 3600000,
-            foods: ["Chicken"],
+            foods: [dish],
             time_precision: "exact",
             who: "us",
           },
@@ -42,10 +42,24 @@ async function fill(page, shared) {
     }
     await meal("breakfast", 10);
     await sync.refresh();
-  });
-  await expect(repeat(page)).toBeVisible();
+  }, food);
+  await expect(page.locator("#meal-repeat")).toBeVisible();
   return errors;
 }
+test("punctuation in a food name cannot split the confirmation or editable time", async ({
+  page,
+}, info) => {
+  const food = "Beef · rice";
+  const errors = await fill(page, code(info), food);
+  await page.locator("#meal-repeat").click();
+  const stamp = page.locator(".toast-time");
+  await expect(stamp.locator("b")).toHaveText(food + " logged");
+  await expect(stamp.locator("span")).toHaveText("5:30 PM");
+  await stamp.click();
+  await expect(page.locator("#correct-at")).toHaveValue("2026-12-05T17:30");
+  expect(errors).toEqual([]);
+});
+
 test("one-tap repeat names the food, logs once and lets Undo restore the shortcut", async ({
   page,
 }, info) => {
@@ -234,8 +248,8 @@ test("the activity report distinguishes one visible offer from its tap without s
   const signal = page
     .locator(".report-signal")
     .filter({ hasText: "One-tap meal offers" });
-  await expect(signal).toContainText("1 used · 1 shown");
-  await expect(page.locator("#report-care")).toContainText("One tap 1");
+  await expect(signal.locator(".signal-counts > span")).toHaveText(["Shown 1", "Used 1"]);
+  await expect(page.locator("#report-care .report-line").filter({ hasText: "One tap" }).locator("strong")).toHaveText("1");
   const activity = await usage();
   expect(activity.counts).toMatchObject({
     seen_repeat: 1,

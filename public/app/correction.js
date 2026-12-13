@@ -17,7 +17,7 @@ import { autoPlace, facts, sync } from "./services.js?v=4.35";
 import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 
 const stamp = (time) =>
-  (dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " · ") +
+  (dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " at ") +
   clock(time);
 const current = (id) => facts().find((row) => row.id === id);
 
@@ -81,7 +81,7 @@ export function changeTime(id, back = null) {
         : "Choose a valid time up to now.";
     $("correct-label").firstElementChild.textContent =
       selected !== null
-        ? "Estimated time · Edit for exact time"
+        ? "Edit the estimate to set an exact time"
         : "Or choose an exact time";
   }
   form.querySelector(".time-shifts").onclick = (ev) => {
@@ -139,12 +139,10 @@ export function changeTime(id, back = null) {
       track("time_saved");
       if (back) back(time);
       else closeDialog();
-      toast(
-        type +
-          " time updated · " +
-          (selected !== null ? "About " : "") +
-          stamp(time),
-      );
+      toast({
+        title: type + " time updated",
+        detail: (selected !== null ? "About " : "") + stamp(time),
+      });
     } finally {
       save.disabled = cancel.disabled = false;
     }

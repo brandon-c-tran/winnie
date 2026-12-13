@@ -68,7 +68,7 @@ export function photoCaption(e) {
     hour: "numeric",
     minute: "2-digit",
   });
-  return `${labels[e.type] || e.type[0].toUpperCase() + e.type.slice(1)} · ${time}`;
+  return `${labels[e.type] || e.type[0].toUpperCase() + e.type.slice(1)} at ${time}`;
 }
 export function validateTrainerImport(value) {
   if (

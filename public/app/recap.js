@@ -4,10 +4,9 @@ import {
   partnerLog,
   partnerOf,
   createRecapPosition,
-  careStamp,
 } from "../care-context.js?v=4.35";
 import { icon, typeIcon, typeColor } from "../icons.js?v=4.35";
-import { $, esc, face, person } from "./format.js?v=4.35";
+import { $, esc, face, person, careClock } from "./format.js?v=4.35";
 import { detail, eventLabel } from "./entries.js?v=4.35";
 import { openDialog, html } from "./ui.js?v=4.35";
 import { state } from "./state.js?v=4.35";
@@ -22,10 +21,8 @@ let session,
   visibleIds = null,
   review;
 const newest = (rows) => rows.reduce((t, e) => Math.max(t, e.created), 0);
-function label(row) {
-  return row.type === "meal" && row.foods?.length
-    ? "Meal · " + row.foods.join(" + ")
-    : eventLabel(row);
+function dish(row) {
+  return row.type === "meal" && row.foods?.length ? row.foods.join(" + ") : "";
 }
 function glyph(row) {
   return `<span class="sq" style="--c:${typeColor(row.type)}">${icon(typeIcon(row.type, row.careTitle), "ic sm")}</span>`;
@@ -40,7 +37,7 @@ function paintRow() {
   if (recent.length)
     html(
       "partner-history",
-      `From ${esc(who)} · Last 24 hours ${icon("right", "ic sm")}`,
+      `From ${esc(who)} <small>Last 24 hours</small> ${icon("right", "ic sm")}`,
     );
   card.hidden = !unread.length;
   if (!unread.length) {
@@ -54,25 +51,27 @@ function paintRow() {
     "partner-catchup",
     `${face(row.loggedBy, "recap-face")}
     <span class="recap-copy"><strong>From ${esc(who)}<span class="recap-count">${unread.length} new</span></strong>
-      <span>${esc(label(row))} · ${careStamp(row, Date.now(), away)}</span></span>${icon("right", "ic sm")}`,
+      <span>${esc(dish(row) || eventLabel(row))}</span></span>
+    <span class="recap-clock">${careClock(row, Date.now(), away)}</span>${icon("right", "ic sm")}`,
   );
 }
 
 function rowHTML(row, since) {
   const meta = [];
-  if (row.who && !["us", "unknown"].includes(row.who)) meta.push(row.who);
+  if (dish(row)) meta.push(dish(row));
+  if (row.who && !["us", "unknown"].includes(row.who)) meta.push("Care by " + row.who);
   if (row.photos?.length)
     meta.push(
       row.photos.length === 1 ? "Photo" : row.photos.length + " photos",
     );
   if (row.pending) meta.push("Not sent");
   if (row.retroactive) meta.push("Logged later");
-  const stamp = careStamp(row, Date.now(), away);
+  const stamp = careClock(row, Date.now(), away);
   return `<button class="recap-entry" data-recap-entry="${esc(row.id)}">
     ${glyph(row)}
-    <span class="recap-copy"><strong>${esc(label(row))}${row.created > since ? '<span class="recap-count">New</span>' : ""}</strong>
-    ${row.note && row.note !== eventLabel(row) ? `<span class="recap-note">${esc(row.note)}</span>` : ""}
-    ${meta.length ? `<small>${esc(meta.join(" · "))}</small>` : ""}</span>
+    <span class="recap-copy"><strong>${esc(eventLabel(row))}${row.created > since ? '<span class="recap-count">New</span>' : ""}</strong>
+    ${meta.map((item) => `<small>${esc(item)}</small>`).join("")}
+    ${row.note && row.note !== eventLabel(row) ? `<span class="recap-note">${esc(row.note)}</span>` : ""}</span>
     <span class="recap-clock">${stamp}</span>${icon("right", "ic sm")}</button>`;
 }
 
@@ -86,8 +85,9 @@ function refreshSheet() {
   if (more)
     message.textContent = `Show ${more} new ${more === 1 ? "entry" : "entries"}`;
   const unreadCount = rows.filter((r) => r.created > review.since).length;
-  $("recap-summary").textContent =
-    "Last 24 hours" + (unreadCount ? " · " + unreadCount + " new" : "");
+  $("recap-summary").textContent = unreadCount
+    ? `${unreadCount} new ${unreadCount === 1 ? "entry" : "entries"} in the last 24 hours`
+    : "Last 24 hours";
   const content =
     rows
       .map((row) =>

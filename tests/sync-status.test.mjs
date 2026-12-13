@@ -34,10 +34,9 @@ test("waiting and blocked saves stay explicit even if the device thinks it's onl
   assert.equal(outage.summary, "1 not sent");
   assert.equal(outage.current, false);
   assert.match(outage.message, /saved on this phone/);
-  assert.equal(
-    sharedStatus(waiting, false, now).summary,
-    "Offline · 1 not sent",
-  );
+  const offline = sharedStatus(waiting, false, now);
+  assert.equal(offline.title, "Offline");
+  assert.equal(offline.summary, "1 not sent");
   const blocked = sharedStatus(
     { ...waiting, data: { queue: [{ error: "Conflict" }, {}] } },
     false,

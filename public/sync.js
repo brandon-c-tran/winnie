@@ -670,7 +670,7 @@ export class WinnieSync extends EventTarget {
   async flush() {
     if (!this.session || this.busy || !this.currentTab()) return;
     if (!navigator.onLine) {
-      this.lastError = "Offline · saved actions will sync when you reconnect";
+      this.lastError = "You’re offline. Saved actions will sync when you reconnect.";
       this.emit();
       return;
     }

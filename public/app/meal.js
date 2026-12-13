@@ -12,7 +12,7 @@ import { mealRhythm } from "../meal-rhythm.js?v=4.35";
 import { normalizeFood, foodChoices } from "../everyday.js?v=4.35";
 import { rotation, lastEaten } from "../pantry.js?v=4.35";
 import { icon } from "../icons.js?v=4.35";
-import { $, esc, face, person, dateTime } from "./format.js?v=4.35";
+import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.35";
 import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
 import { facts, sync } from "./services.js?v=4.35";
 import { pantryNow, savePantry } from "./pantry-view.js?v=4.35";
@@ -104,15 +104,16 @@ function lastMeal(row, matching, now) {
   if (!row) return "";
   const who = person(row.loggedBy);
   const title = row.foods?.join(" + ") || "Food not recorded";
-  const meta = [
-    who && "Logged by " + who,
-    hasClock(row) && elapsed(row.time, now),
-    row.pending && "Not sent",
-  ].filter(Boolean);
   return `<button class="meal-summary" data-last-meal="${esc(row.id)}">
     <span class="meal-face">${face(row.loggedBy, "meal-portrait") || icon("meal")}</span>
-    <span><small>${matching ? "Meal near this time" : "Last meal"} · ${careStamp(row, now, away)}</small>
-    <b>${esc(title)}</b>${meta.length ? `<small>${esc(meta.join(" · "))}</small>` : ""}</span>
+    <span><small>${matching ? "Meal near this time" : "Last meal"}</small>
+      <b>${esc(title)}</b>
+      ${who ? `<small>Logged by ${esc(who)}</small>` : ""}
+      ${row.pending ? "<small>Not sent</small>" : ""}
+    </span>
+    <span class="meal-clock">${careClock(row, now, away)}
+      ${hasClock(row) ? `<small>${esc(elapsed(row.time, now))}</small>` : ""}
+    </span>
     ${icon("right", "ic sm")}
   </button>`;
 }

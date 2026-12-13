@@ -18,13 +18,17 @@ The available 28 complete days of manual records ended October 12, 2026. They sh
 
 The location option stays in place. Links between two eligible pins describe their separation. They never infer a route, start background tracking or automatically record a walk. Counts remain local and optional. See [Activity](activity.md) for the difference between seeing a shortcut, using it and saving an entry, and [Product](../PRODUCT.md) for timing rules and thresholds.
 
+## Reading a log
+
+Today, partner recaps and the meal picker give the event, caregiver, food and time distinct positions. Overnight entries show Yesterday above the time in lists. On small meal tiles, the portrait identifies the caregiver and the accessible description includes the name. Activity pairs counts with their labels. A new check catches bullet separators in app copy. Punctuation in your own food names and notes stays intact.
+
 ## Review and verification
 
 The companion phone preview uses synthetic logs. If a file viewer disables scripts or clips the app, the same file offers a screenshot comparison. Open the downloaded file in a current browser for the interactive version. Pick **After → Log Chicken → Try it → See Kim’s side** to check the handoff. Switching sides preserves the shared sample and each side’s reading position. Switching versions or resetting starts fresh. The preview simulates sync and uses a bundled picture for the camera. It never connects to the household.
 
 For a local run from the repository use `npm run dev` with the default fixtures. Open `http://localhost:4173` and join `winnie-local-demo` in two separate browser profiles. Choose one caregiver per profile. This server keeps changes in memory.
 
-- On December 13, 2026, `npm run check` passed, including ESLint. All 220 tests in `npm test` and all 332 Playwright cases in `npm run test:e2e` passed. The browser run used four workers across iPhone-sized WebKit and Pixel-sized Chrome.
+- On December 13, 2026, `npm run check` passed, including ESLint. All 221 unit tests passed. The first browser run passed 330 of 332 cases. It caught a missing photo status and a misplaced SF time label. After fixing both, all 44 cases in the follow-up run passed on iPhone-sized WebKit and Pixel-sized Chrome. That run included a new test in both browsers for punctuation in food names.
 - `e2e/offline-camera.spec.mjs` takes an isolated test server out of service. The original photo and tag stayed readable after a reload and a full tab close and reopen. After reconnection, a second browser profile opened one photo on the same log.
 - In isolated upgrade tests, a queued log and unfinished draft survived the 4.34 update and two disconnected restarts. Both saved once on reconnect. An interrupted later installation left 4.35 usable offline. Older drafts without an owner are assigned to the signed-in caregiver on first recovery.
 - In a separate layout check, the save confirmation stayed clear of all six quick actions at 65 screen sizes in both engines. This included short phone windows, sideways cover screens, upright and open-book layouts.

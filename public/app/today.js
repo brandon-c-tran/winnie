@@ -30,7 +30,7 @@ import { setTab, showPhotos, daySelection } from "./nav.js?v=4.35";
 import { pantryHTML } from "./pantry-view.js?v=4.35";
 import { QUALITY } from "../pantry.js?v=4.35";
 import { finishTimer, log } from "./logging.js?v=4.35";
-import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.35";
+import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.35";
 import { html, renderedHTML, toast } from "./ui.js?v=4.35";
 import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 import { legacyDiff } from "./settings.js?v=4.35";
@@ -94,7 +94,7 @@ export function roomObject(what) {
       w = cachedWeather(),
       words = weatherWords(weatherKind(w), w);
     toast(
-      `${words ? words + " · " : ""}Sunrise ${sfClock.format(t.sunrise)} · Sunset ${sfClock.format(t.sunset)}${away ? " SF" : ""}`,
+      `${words ? words + "\n" : ""}Sunrise at ${sfClock.format(t.sunrise)}\nSunset at ${sfClock.format(t.sunset)}${away ? " SF" : ""}`,
     );
   }
   if (what === "toy") return room.react("toy");
@@ -144,11 +144,9 @@ function greetPartner(theirs, events, now) {
     return;
   }
   const who = row.loggedBy;
-  const food =
-    row.type === "meal" && row.foods?.length
-      ? " · " + row.foods.join(" + ")
-      : "";
-  const label = "Logged " + eventLabel(row).toLowerCase() + food;
+  const label = row.type === "meal" && row.foods?.length
+    ? "Logged " + row.foods.join(" + ") + " for Winnie"
+    : "Logged " + eventLabel(row).toLowerCase();
   const stamp = careStamp(row, now, away);
   html(
     "partner-box",
@@ -203,10 +201,17 @@ export function renderSyncStatus() {
   syncMealShortcut();
   const { flag, summary, expires } = sharedStatus(sync);
   $("sync-chip").dataset.s = flag;
-  $("sync-status").textContent = summary;
+  const status = $("sync-status");
+  status.textContent = summary;
+  const offline = flag === "offline" && summary !== "Offline";
+  if (offline) {
+    const label = document.createElement("small");
+    label.textContent = "Offline";
+    status.prepend(label);
+  }
   $("sync-chip").setAttribute(
     "aria-label",
-    "Sync status: " + summary + ". Open sync details",
+    (offline ? "Offline. " : "Sync status: ") + summary + ". Open sync details",
   );
   if (expires) {
     expiryTimer = setTimeout(
@@ -300,7 +305,7 @@ function timerRow(run, now) {
   return `<div class="timer-row">
     <span class="sq run-ic" style="--c:${typeColor(run.type)}">${icon(typeIcon(run.type), "ic sm")}</span>
     <span class="grow"><b>${stale ? "Unfinished " + name.toLowerCase() + " entry" : name + " timer running"}</b>
-      <span>${stale ? "Started " + when(run.time) : elapsedTime}${run.loggedBy ? " · " + esc(person(run.loggedBy)) : ""}</span></span>
+      <span class="timer-detail">${stale ? "Started " + when(run.time) : elapsedTime}${run.loggedBy ? `<span>Started by ${esc(person(run.loggedBy))}</span>` : ""}</span></span>
     <button class="px btn" ${action}>${stale ? "Correct time" : walk ? "Finish walk" : "End " + name.toLowerCase()}</button>
   </div>`;
 }
@@ -355,13 +360,12 @@ function consoleHistory(events, now, shown) {
     )
       continue;
     const actor = person(e.loggedBy);
-    const food =
-      e.type === "meal" && e.foods?.length ? " · " + e.foods.join(" + ") : "";
+    const food = e.type === "meal" && e.foods?.join(" + ");
     rows.push(`<button data-open="${esc(e.id)}" aria-haspopup="dialog" style="--c:${typeColor(e.type)}">
       <span class="status-icon">${icon(typeIcon(e.type), "ic sm")}</span>
-      <span class="console-label">${esc(eventLabel(e) + food)}</span>
+      <span class="console-label">${food ? `<span class="sr-only">Meal </span>${esc(food)}` : esc(eventLabel(e))}</span>
       <span class="console-person">${actor ? `<span class="sr-only">logged by </span>${esc(actor)}` : ""}</span>
-      <span class="console-clock">${esc(careStamp(e, now, away)).replace("Yesterday · ", "<small>Yesterday</small>")}</span>${icon("right", "ic sm")}
+      <span class="console-clock">${careClock(e, now, away)}</span>${icon("right", "ic sm")}
     </button>`);
     if (rows.length === 4) break;
   }
@@ -384,14 +388,7 @@ function overnight(e, now) {
   );
 }
 function tileAge(e, now) {
-  if (overnight(e, now)) {
-    const minutes = Math.floor((now - e.time) / 60000);
-    const age = minutes >= 60 ? Math.floor(minutes / 60) + "h" : minutes + "m";
-    return (
-      "Yesterday" +
-      (minutes > 0 ? `<span class="prior-age"> · ${age}</span>` : "")
-    );
-  }
+  if (overnight(e, now)) return "Yesterday";
   if (hasClock(e) && dayKey(e.time) === dayKey(now))
     return elapsed(e.time, now);
   return recordedAge(e, now, true);
@@ -410,10 +407,12 @@ function renderToday(events, timers, running, now) {
   renderNearby(events, timers.length ? null : last, now);
   const typical = !timers.length && timingComparison(events,last,now);
   const comparison = typical ?
-    `<small class="timing-comparison">First ${typical.period} ${last.type} · median ${wallClock(typical.minute)}${away?" SF":""} (${typical.count} days)</small>` : "";
+    `<small class="timing-comparison">Median first ${typical.period} ${last.type} at <b>${wallClock(typical.minute)}${away?" SF":""}</b> over ${typical.count} days</small>` : "";
   const shortcut = timers.length ? "" : mealShortcut(now);
   const compact = shortcut && last ? `<span class="status-compact" aria-hidden="true">
-    <strong>${esc(eventLabel(last))}${person(last.loggedBy)?" · "+person(last.loggedBy):""}</strong><span>${esc(recordedAge(last,now,true))}</span>
+    <strong>${esc(eventLabel(last))}</strong>
+    <span class="status-age">${esc(recordedAge(last, now, true))}</span>
+    ${person(last.loggedBy) ? `<span class="status-by"><span>Logged by </span>${esc(person(last.loggedBy))}</span>` : ""}
   </span>`:"";
   const status = last
     ? `<button class="status-entry" data-open="${esc(last.id)}">
@@ -452,7 +451,6 @@ function renderToday(events, timers, running, now) {
   const servedBy = person(meal?.loggedBy);
   const prior = overnight(meal, now);
   const mealAgo = meal && !prior ? tileAge(meal,now).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
-  const mealPerson = servedBy ? `<span class="meal-person">${esc(servedBy)} · </span>` : "";
   const mealContext = prior
     ? `Yesterday${meal.pending ? "<br>Not sent" : ""}`
     : esc(meal?.pending ? "Not sent" : mealAgo);
@@ -465,7 +463,7 @@ function renderToday(events, timers, running, now) {
         <span class="meal-time">${esc(mealTime)}</span>
         ${meal ? `<span class="meal-details${prior ? " previous-meal" : ""}">${face(meal.loggedBy,"tile-face")}<span>
           ${food ? `<strong>${esc(food)}</strong>` : ""}
-          <span>${mealPerson}${mealContext}</span>
+          <span class="meal-byline">${servedBy ? `<span class="meal-person">${esc(servedBy)}</span>` : ""}<span>${mealContext}</span></span>
         </span></span>` : ""}
       </button>`,
       `<button class="px chip" style="--c:var(--photo)" data-act="photo">${icon("photo")}Photo</button>`,

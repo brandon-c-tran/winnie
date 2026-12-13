@@ -1,7 +1,6 @@
 // Keep the evidence in the picker, one disclosure away from a new log.
 import { icon } from "../icons.js?v=4.35";
-import { careStamp } from "../care-context.js?v=4.35";
-import { esc, person } from "./format.js?v=4.35";
+import { careClock, esc, person } from "./format.js?v=4.35";
 
 function clock(minute) {
   const h = Math.floor(minute / 60);
@@ -19,7 +18,7 @@ function byHour(title, typical, start, end) {
   const peak = Math.max(...counts);
   const label = (h) => (h % 12 || 12) + (h < 12 || h === 24 ? " AM" : " PM");
   const intervals = counts
-    .map((count, i) => (count ? label(start + i) + " · " + count : ""))
+    .map((count, i) => (count ? count + (count === 1 ? " day" : " days") + " at " + label(start + i) : ""))
     .filter(Boolean);
   const span = counts
     .map(
@@ -40,14 +39,12 @@ export function medRows(meds, now, away, links = false) {
     .map((e) => {
       const text = e.careTitle || e.note || "Medication";
       const author = person(e.loggedBy);
-      const detail = [author && "Logged by " + author, e.pending && "Not sent"]
-        .filter(Boolean)
-        .join(" · ");
+      const detail = author ? `<small>Logged by ${esc(author)}</small>` : "";
       const short = text.length > 88 ? text.slice(0, 87) + "…" : text;
       return `<${tag} class="med-record" ${links ? `type="button" data-history-med="${esc(e.id)}"` : ""}>
      <span class="med-symbol">${icon("pill", "ic sm")}</span>
-     <span><b>${esc(links ? short : text)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span>
-     <span>${careStamp(e, now, away).replace(" · ", "<br>")}</span>${links ? icon("right", "ic sm") : ""}</${tag}>`;
+     <span><b>${esc(links ? short : text)}</b>${detail}${e.pending ? "<small>Not sent</small>" : ""}</span>
+     <span>${careClock(e, now, away)}</span>${links ? icon("right", "ic sm") : ""}</${tag}>`;
     })
     .join("");
 }
@@ -61,13 +58,13 @@ export function mealHistory(r, now, away, meds = []) {
   const rows = r.today
     .map(
       (e) => `<button type="button" data-history-meal="${esc(e.id)}">
-    <span>${careStamp(e, now, away)}</span><strong>${esc(e.foods?.join(" + ") || "Meal")}</strong>
-    <span>${esc(person(e.loggedBy))}${e.pending ? " · Not sent" : ""}</span>${icon("right", "ic sm")}</button>`,
+    <span>${careClock(e, now, away)}</span><strong>${esc(e.foods?.join(" + ") || "Meal")}</strong>
+    <span>${esc(person(e.loggedBy))}${e.pending ? "<small>Not sent</small>" : ""}</span>${icon("right", "ic sm")}</button>`,
     )
     .join("");
   return `<summary><strong>${count}${away ? " in SF" : ""}</strong><span>${meds.length ? (patterns ? "Times & meds" : "Meals & meds") : patterns ? "Usual times" : "View meals"}</span>${icon("right", "ic sm")}</summary>
     ${rows ? `<div class="meals-today">${rows}</div>` : ""}
-    ${meds.length ? `<section class="meal-meds"><h3>Medication log · Last 48 hours</h3>${medRows(meds, now, away, true)}</section>` : ""}
+    ${meds.length ? `<section class="meal-meds"><h3 class="context-heading">Medication log <small>Last 48 hours</small></h3>${medRows(meds, now, away, true)}</section>` : ""}
     ${
       patterns
         ? `<section class="usual-meals">

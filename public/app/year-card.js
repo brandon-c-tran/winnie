@@ -350,7 +350,7 @@ function landscape(c, card, sprite, night) {
   text("Winnie", 222, 258, ink);
   text("Winnie", 222, 246, white);
   text(
-    card.year + " WRAPPED" + (card.ongoing ? "  ·  SO FAR" : ""),
+    card.year + " WRAPPED" + (card.ongoing ? " SO FAR" : ""),
     53,
     333,
     gold,

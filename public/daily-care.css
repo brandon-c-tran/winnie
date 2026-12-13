@@ -65,7 +65,7 @@
   display: grid;
   align-items: center;
   width: 100%;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(36%) auto;
   text-align: left;
   gap: 12px;
   padding: 10px 12px;
@@ -103,6 +103,28 @@
   font: 500 13px/1.35 var(--ui);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.meal-clock {
+  text-align: right;
+  font: 600 14px/1.4 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.context-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.context-heading small, .med-history summary small {
+  color: var(--muted);
+  font: 500 13px/1.4 var(--ui);
+}
+.med-history summary small {
+  float: right;
+}
+.meals-today small {
+  display: block;
 }
 .meal-target {
   display: flex;
@@ -248,7 +270,7 @@
 #partner-history:not([hidden]) {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
   min-height: 44px;
 }
 #recap-sheet header {
@@ -281,7 +303,22 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+.recap-clock small,
+.change-summary span,
+.remove-summary span,
+.remove-summary small {
+  display: block;
+}
+.recap-clock small, .remove-summary small,
+.change-side header span, #partner-history small {
+  font: 500 12px/1.4 var(--ui);
+  color: var(--muted);
+}
+.change-side header span, #partner-history small {
+  margin-left: auto;
+}
 .recap-clock {
+  flex: none;
   font: 600 13px/1.45 var(--ui);
   max-width: 95px;
   text-align: right;
@@ -1191,7 +1228,10 @@
   }
   #room-status:has(.meal-shortcut:not([hidden])) .status-compact {
     display: grid;
-    gap: 2px;
+    flex: 1;
+    align-items: baseline;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 6px;
   }
   .status-compact strong,
   .status-compact > span {
@@ -1202,6 +1242,11 @@
   .status-compact > span {
     font-size: 13px;
     color: var(--muted);
+  }
+}
+@container (max-width:380px) {
+  .status-by > span {
+    display: none;
   }
 }
 @container (max-width:303px) {
@@ -1575,44 +1620,45 @@ button.med-record:active {
   }
 }
 
-/* Keep yesterday visible when the other phone did the last evening log. */
-@media (max-width: 589px), (orientation: landscape) {
-  .previous-meal .meal-person {
-    display: none;
-  }
-  .previous-meal {
-    gap: 5px;
-  }
-  .previous-meal .face.tile-face {
-    display: block;
-    width: 22px;
-    height: 27px;
-  }
+/* The same caregiver portrait signs the meal and bathroom tiles. */
+.meal-details {
+  gap: 5px;
 }
-@container (max-width: 367px) {
-  .prior-age {
-    display: none;
-  }
+.meal-details .face.tile-face {
+  display: block;
+  width: 22px;
+  height: 27px;
 }
-@media (min-width: 500px) and (max-width: 554px) and (orientation: portrait) {
-  .prior-age {
-    display: none;
-  }
-}
-/* On narrower tiles, keep the caregiver's portrait with the food and
-   elapsed time instead of wrapping the name to a third line. */
-@container (max-width: 389px) {
-  .meal-details .meal-person {
-    display: none;
-  }
-  .meal-details {
-    gap: 4px;
-  }
+@media (min-width: 590px) and (orientation: portrait) {
   .meal-details .face.tile-face {
-    display: block;
-    width: 22px;
-    height: 27px;
+    width: 28px;
+    height: 33px;
   }
+}
+.status-by {
+  grid-column: 1 / -1;
+}
+.meal-person {
+  display: none;
+}
+@media (min-width: 590px) and (orientation: portrait) {
+  .meal-details > span {
+    flex: 1;
+  }
+  .meal-byline {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .meal-person {
+    display: block;
+    font-weight: 600;
+  }
+}
+.timer-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }
 @container (max-width: 310px) {
   .meal-details {
@@ -1627,6 +1673,13 @@ button.med-record:active {
 /* Short browser windows and compact foldable cover screens. Preserve the
    room's aspect ratio, leaving buttons clear of the bottom navigation. */
 @media (max-height: 545px) and (max-width: 499px) and (orientation: portrait) {
+  #room-status:has(.meal-shortcut:not([hidden])) {
+    padding-block: 1px;
+  }
+  #room-status:has(.meal-shortcut:not([hidden])) .status-entry {
+    min-height: 44px;
+    padding-block: 0;
+  }
   .quick-actions .tile {
     min-height: 89px;
     padding-block: 4px;

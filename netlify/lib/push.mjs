@@ -49,7 +49,7 @@ export function notification(job) {
         : `${person} ${job.action} ${labels[job.type] || job.type}`,
     body:
       job.kind === "react"
-        ? `To Winnie's ${job.type === "moment" ? "moment" : labels[job.type]?.replace(/^an? /, "") || job.type} · ${date}`
+        ? `To Winnie's ${job.type === "moment" ? "moment" : labels[job.type]?.replace(/^an? /, "") || job.type} on ${date}`
         : date,
     tag: `winnie-${job.kind === "react" ? "reaction-" : ""}${job.eventId}`,
     eventId: job.eventId,

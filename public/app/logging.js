@@ -44,6 +44,11 @@ import { mealPicker } from "./meal.js?v=4.35";
 import { canUndoLog } from "../care-context.js?v=4.35";
 import { changeTime } from "./correction.js?v=4.35";
 
+function loggedAt(time, approximate) {
+  const today = dayKey(time) === dayKey(Date.now());
+  const prefix = today ? "" : dateLabel(time) + " at ";
+  return prefix + (approximate ? (today ? "About " : "about ") : "") + clock(time);
+}
 function timeAction(id,type){
   return ["pee","poop","meal"].includes(type) ? {
     label:"Change "+type+" time",
@@ -182,7 +187,10 @@ export async function log(type, extra = {}, capture = null) {
   const label = extra.repeatOf ? extra.foods[0] : TYPES[type][1];
   const original = {id:eventId,time,type,foods:extra.foods};
   toast(
-    `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${extra.time_precision === "approx" ? "About " : ""}${clock(time)}`,
+    {
+      title: label + (timer ? " started" : " logged"),
+      detail: loggedAt(time, extra.time_precision === "approx"),
+    },
     async () => {
       if(!await undoLog(original))return false;
       if (!timer) room.react("undo");
@@ -224,7 +232,7 @@ export function correctTimer(id) {
     try {
       await sync.enqueue("edit", id, { end_time: end }, entry.revision);
       closeDialog();
-      toast(`${label} corrected · ${clock(end)}`);
+      toast({ title: label + " corrected", detail: loggedAt(end) });
     } finally {
       button.disabled = false;
     }
@@ -241,7 +249,7 @@ export async function finishTimer(kind, id) {
   track("timer_end");
   const label = kind === "walk" ? "Walk finished" : TYPES[e.type][1] + " ended";
   toast(
-    `${label} · ${durationLabel(Math.max(1, Math.round((now - e.time) / 60000)))}`,
+    { title: label, detail: durationLabel(Math.max(1, Math.round((now - e.time) / 60000))) },
     () => sync.enqueue("edit", e.id, { end_time: null }, e.revision + 1),
   );
 }
@@ -262,7 +270,10 @@ export async function logCare(type, title, approx = false) {
     type !== "grooming" ? "heart" : /^bath$/i.test(title) ? "bath" : "groom",
   );
   toast(
-    `${type === "grooming" ? title : TYPES[type][1]} logged${approx ? " for today" : " · " + clock(Date.now())}`,
+    {
+      title: (type === "grooming" ? title : TYPES[type][1]) + (approx ? " logged for today" : " logged"),
+      detail: approx ? "" : clock(Date.now()),
+    },
     undoCreated(eventId),
     [["Add photo", () => pottyPhoto(eventId, type), "photo"]],
   );
@@ -420,7 +431,7 @@ export async function saveEarlier() {
   closeDialog();
   room.react("heart");
   toast(
-    `${TYPES[type][1]} logged for · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}About ${clock(time)}`,
+    { title: TYPES[type][1] + " logged for", detail: loggedAt(time, true) },
     () => undoLog({id:eventId,type,time}),
     ["pee","poop"].includes(type) ? [["Add photo", () => pottyPhoto(eventId,type,time), "photo"]] : [],
     timeAction(eventId,type),

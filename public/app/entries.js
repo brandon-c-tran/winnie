@@ -172,7 +172,7 @@ function recordedZone(e) {
   const local = entryClock(e),
     sf = entryClock(e, e.time, homeZone);
   if (day === entryDay(e) && sf === local) return "";
-  return `<p class="fine record-zone">${esc(e.timezone.replaceAll("_", " "))} time · ${esc(day)}, ${sf} SF</p>`;
+  return `<p class="fine record-zone">Recorded in ${esc(e.timezone.split("/").at(-1).replaceAll("_", " "))} time.<br>${esc(day)} at ${sf} SF</p>`;
 }
 function entryDate(e) {
   const start = entryDay(e);
@@ -216,13 +216,16 @@ export function entry(e, { photoRecord = false, fullPhoto = false, today = false
 // Keep the read-only sheet current without disturbing editors, picker sessions
 // or the return button supplied by the source (meal, photos, recap or Replay).
 const detailState = new WeakMap();
+function removalSummary(e) {
+  const who = person(e.loggedBy);
+  return `<p class="remove-summary"><strong>${esc(eventLabel(e))}</strong>
+    ${e.foods?.length ? `<span>${esc(e.foods.join(" + "))}</span>` : ""}
+    ${who ? `<small>Logged by ${esc(who)}</small>` : ""}</p>`;
+}
 function detailContent(e, revision = e.revision) {
   const id = e.id;
   if (e.deletedAt) {
-    const summary = [eventLabel(e), e.foods?.join(" + "), person(e.loggedBy)]
-      .filter(Boolean)
-      .join(" · ");
-    return `<h2 id="dialog-title" role="status">Entry removed</h2><p class="remove-summary">${esc(summary)}</p>${entryDate(e)}<p class="fine">Restoring puts it back for both of you.</p><div class="button-row"><button class="secondary" data-restore="${esc(id)}" data-revision="${e.revision}">Restore entry</button></div><p id="form-error" class="error" role="alert"></p>`;
+    return `<h2 id="dialog-title" role="status">Entry removed</h2>${removalSummary(e)}${entryDate(e)}<p class="fine">Restoring puts it back for both of you.</p><div class="button-row"><button class="secondary" data-restore="${esc(id)}" data-revision="${e.revision}">Restore entry</button></div><p id="form-error" class="error" role="alert"></p>`;
   }
   return `<div class="detail-intro">${face(e.loggedBy, "detail-portrait") || `<span class="sq" style="--c:${typeColor(e.type)}">${icon(typeIcon(e.type, e.careTitle), "ic sm")}</span>`}<div class="detail-intro-copy"><header class="detail-heading"><h2 id="dialog-title">${esc(eventLabel(e))}</h2><button class="text-button" data-edit="${esc(id)}">Edit entry</button></header><p class="detail-author">${person(e.loggedBy) ? `Logged by <strong>${esc(person(e.loggedBy))}</strong>` : "Person not recorded"}</p></div></div>
       <div class="detail-byline">${entryDate(e)}${reactions(e)}</div>
@@ -443,11 +446,8 @@ export function confirmRemoval(id, revision, photoId) {
     return changed();
   const count = e.photos?.length || 0;
   const subject = photo ? "photo" : "entry";
-  const subtitle = [eventLabel(e), e.foods?.join(" + "), person(e.loggedBy)]
-    .filter(Boolean)
-    .join(" · ");
   openDialog(`<h2 id="dialog-title">Remove this ${subject}?</h2>
-    <p class="remove-summary">${esc(subtitle)}</p>${entryDate(e)}
+    ${removalSummary(e)}${entryDate(e)}
     ${photo ? `<div class="change-photo"><img data-photo="${esc(photoId)}" alt="Photo to remove"><button class="text-button" data-download-photo="${esc(photoId)}">Save a copy</button></div>` : e.note ? `<p class="remove-summary">${esc(e.note)}</p>` : ""}
     <p class="fine">${photo ? "This removes the photo for both of you. The entry stays." : count ? "This removes the entry and " + (count === 1 ? "its photo" : count + " photos") + " for both of you." : "This removes the entry for both of you."}</p>
     <div class="button-row"><button class="secondary" data-open="${esc(id)}">Keep it</button><button class="secondary danger" id="confirm-removal" data-confirm-delete="${esc(id)}">Remove ${subject}</button></div>

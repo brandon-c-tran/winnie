@@ -19,8 +19,10 @@ export const hasClock = (e) =>
 export const partnerOf = (person) =>
   person === "kim" ? "brandon" : person === "brandon" ? "kim" : null;
 
-export function careStamp(e, now = Date.now(), away = false) {
-  if (!Number.isFinite(e?.time)) return "Time unknown";
+// Keep the calendar day independent of the clock so compact rows can
+// stack yesterday above the time without parsing translated display text.
+export function careTime(e, now = Date.now(), away = false) {
+  if (!Number.isFinite(e?.time)) return { day: "", time: "Time unknown" };
   const day = careDay(e.time),
     today = careDay(now);
   const date =
@@ -29,13 +31,17 @@ export function careStamp(e, now = Date.now(), away = false) {
       : day === advanceDay(today, -1, "day")
         ? "Yesterday"
         : sfDate.format(e.time);
-  if (!hasClock(e)) return date;
-  const clock = sfClock.format(e.time) + (away ? " SF" : "");
-  return (
-    (date === "Today" ? "" : date + " · ") +
-    (e.time_precision === "approx" ? "About " : "") +
-    clock
-  );
+  if (!hasClock(e)) return { day: date, time: "" };
+  return {
+    day: date === "Today" ? "" : date,
+    time: (e.time_precision === "approx" ? "About " : "") +
+      sfClock.format(e.time) + (away ? " SF" : ""),
+  };
+}
+
+export function careStamp(e, now, away) {
+  const { day, time } = careTime(e, now, away);
+  return day && time ? day + " at " + time.replace(/^About /, "about ") : day || time;
 }
 
 export function foodAge(time, now = Date.now()) {

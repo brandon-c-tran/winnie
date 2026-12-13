@@ -134,6 +134,12 @@
   line-height: 1.45;
   margin: 12px 0;
 }
+.signal-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-variant-numeric: tabular-nums;
+}
 .report-signal .nav-ratio {
   margin: 0 0 8px;
   background: var(--line);

@@ -106,7 +106,7 @@ export function placeLabel(event, resolve = lookup) {
     city = cityFor(event, resolve);
   if (city)
     return name && name.toLowerCase() !== city.name.toLowerCase()
-      ? `${name} · ${cityLabel(city)}`
+      ? city.distance > 30 ? `${name} near ${city.name}` : `${name}, ${city.name}`
       : cityLabel(city);
   return name || (eventPosition(event) ? "Location saved" : "");
 }

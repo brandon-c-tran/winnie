@@ -4,6 +4,7 @@ import {
   canAdjustTime,
   canUndoLog,
   careStamp,
+  careTime,
   foodAge,
   mealContext,
   mealMedLogs,
@@ -79,7 +80,11 @@ test("meal times and food rotation use SF calendar days across midnight and DST"
     ),
     "today",
   );
-  assert.equal(careStamp(meal(7), now), "Yesterday · 11:57 PM");
+  assert.deepEqual(careTime(meal(7), now), { day: "Yesterday", time: "11:57 PM" });
+  assert.equal(careStamp(meal(7), now), "Yesterday at 11:57 PM");
+  const estimate = meal(7, { time_precision: "approx" });
+  assert.deepEqual(careTime(estimate, now, true), { day: "Yesterday", time: "About 11:57 PM SF" });
+  assert.equal(careStamp(estimate, now, true), "Yesterday at about 11:57 PM SF");
   assert.equal(
     careStamp(meal(1, { time_precision: "approx" }), now, true),
     "About 12:03 AM SF",

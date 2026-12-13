@@ -94,7 +94,7 @@ function pump() {
       show(img, item, cached);
     } else if (loading.has(id)) continue;
     else if (failed.has(id) && Date.now() - failed.get(id) < 30000) {
-      img.alt = "Photo unavailable · reconnect to load";
+      img.alt = "Photo unavailable. Reconnect to load it.";
     } else todo.add(id);
   }
   trim();

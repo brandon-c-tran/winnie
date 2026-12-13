@@ -296,8 +296,14 @@ export function nextCareForm() {
 export function placeSummary(e) {
   const url = mapURL(e);
   return url
-    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Phone location · accuracy about ${Math.round(e.placePin.accuracy)} m</p>` : ""}</div>`
+    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Your phone placed this pin within about ${Math.round(e.placePin.accuracy)} m.</p>` : ""}</div>`
     : "";
+}
+function pinDetails(entry, pin) {
+  const accuracy = Number.isFinite(pin.accuracy)
+    ? `<br>Accurate to about ${Math.round(pin.accuracy)} m`
+    : "";
+  return esc(placeLabel(entry)) + accuracy;
 }
 export function placePicker(id) {
   autoPlace.cancel(id);
@@ -311,7 +317,7 @@ export function placePicker(id) {
     12,
   );
   openDialog(
-    `<h2 id="dialog-title">Place</h2><p class="fine">${esc(eventLabel(e))} · ${dateLabel(e.time)} · ${clock(e.time)}</p><form id="place-form"><label>Place name<input name="place" maxlength="500" list="recent-places" placeholder="Home, the park, the beach" value="${esc(placeName(e))}"></label><datalist id="recent-places">${recent.map((p) => `<option value="${esc(p)}"></option>`).join("")}</datalist>${canCaptureHere(e) ? '<button type="button" class="secondary small" id="capture-place">Use current location</button>' : ""}<p id="pin-status" class="fine" role="status">${pin ? `${placeLabel(e)}${Number.isFinite(pin.accuracy) ? ` · accuracy about ${Math.round(pin.accuracy)} m` : ""}` : "No map pin attached."}</p><button type="button" class="text-button" id="remove-pin" ${pin ? "" : "hidden"}>Remove map pin</button><div class="button-row"><button class="primary" id="save-place">Save place</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
+    `<h2 id="dialog-title">Place</h2><p class="fine"><b>${esc(eventLabel(e))}</b><br>${dateLabel(e.time)} at ${clock(e.time)}</p><form id="place-form"><label>Place name<input name="place" maxlength="500" list="recent-places" placeholder="Home, the park, the beach" value="${esc(placeName(e))}"></label><datalist id="recent-places">${recent.map((p) => `<option value="${esc(p)}"></option>`).join("")}</datalist>${canCaptureHere(e) ? '<button type="button" class="secondary small" id="capture-place">Use current location</button>' : ""}<p id="pin-status" class="fine" role="status">${pin ? pinDetails(e, pin) : "No map pin attached."}</p><button type="button" class="text-button" id="remove-pin" ${pin ? "" : "hidden"}>Remove map pin</button><div class="button-row"><button class="primary" id="save-place">Save place</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
   );
   const form = $("place-form"),
     status = $("pin-status"),
@@ -334,7 +340,7 @@ export function placePicker(id) {
           );
         pin = found;
         pinChanged = true;
-        status.textContent = `${placeLabel({ placePin: pin })} · accuracy about ${Math.round(pin.accuracy)} m`;
+        status.innerHTML = pinDetails({ placePin: pin }, pin);
         remove.hidden = false;
       } catch (err) {
         if (form.isConnected) status.textContent = err.message;
