@@ -1,7 +1,7 @@
 import {
   clockMinute as time,
   durationLabel as duration,
-} from "./insights.js?v=4.33";
+} from "./insights.js?v=4.34";
 const date = (day) =>
   new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "short",
@@ -26,6 +26,7 @@ function pottyView(d, topic) {
   const p = d.potty[topic],
     old = d.pastPotty[topic],
     a = d.afterMeals;
+  const dayCount = `${p.days} ${p.days === 1 ? "day" : "days"}`;
   const heading = p.concentrated
     ? `His busiest window is ${time(p.peak.start)}–${time(p.peak.start + 120)}.`
     : p.gapEnough
@@ -39,7 +40,7 @@ function pottyView(d, topic) {
       ? `That’s the median of ${p.gaps.length} recorded gaps. Breaks are spread through the day, so their spacing tells you more than a particular time.`
       : p.enough
         ? `There isn’t one clear two-hour window in the recent log. His usual spacing may be more useful than the clock.`
-        : `There are ${p.count} timed ${topic} entries across ${p.days} days here. A timing pattern needs at least 10 entries across 5 days.`;
+        : `${p.count} timed ${topic} ${p.count === 1 ? "entry" : "entries"} across ${dayCount}. A timing pattern needs at least 10 entries across 5 days.`;
   let below = "";
   if (topic === "poop") {
     const useful = a.enough && a.representative;
@@ -61,7 +62,7 @@ function pottyView(d, topic) {
     <p class="fine">An unlogged break can make a gap look longer. This isn’t a target for how long he should wait.</p>${evidence("gaps", "See the gaps")}</section>`;
   }
   return `<article class="rhythm-answer"><h3>${heading}</h3><p>${body}</p>
-    ${p.count ? distribution(p, topic) : ""}<div class="rhythm-source"><span>${p.count} entries across ${p.days} days</span>${p.count ? evidence("times", "Explore times") : ""}</div></article>${below}`;
+    ${p.count ? distribution(p, topic) : ""}<div class="rhythm-source"><span>${p.count} ${p.count === 1 ? "entry" : "entries"} across ${dayCount}</span>${p.count ? evidence("times", "Explore times") : ""}</div></article>${below}`;
 }
 
 function nightView(d) {

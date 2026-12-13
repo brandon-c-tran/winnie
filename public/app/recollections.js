@@ -1,13 +1,13 @@
-import { $, esc, person } from "./format.js?v=4.33";
+import { $, esc, person } from "./format.js?v=4.34";
 import {
   openDialog,
   closeDialog,
   safe,
   toast,
   markDialogDirty,
-} from "./ui.js?v=4.33";
-import { sync } from "./services.js?v=4.33";
-import { hydratePhotos } from "./entries.js?v=4.33";
+} from "./ui.js?v=4.34";
+import { sync } from "./services.js?v=4.34";
+import { hydratePhotos } from "./entries.js?v=4.34";
 
 export function recollectionsHTML(event, exceptPerson) {
   const words = Object.entries(event.recollections || {}).filter(

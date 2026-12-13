@@ -1,4 +1,4 @@
-import { canCaptureHere, capturePlace, validPin } from "./care-state.js?v=4.33";
+import { canCaptureHere, capturePlace, validPin } from "./care-state.js?v=4.34";
 
 // One request per new entry. Never wait for GPS before saving care.
 export function createAutoPlace({
@@ -7,6 +7,7 @@ export function createAutoPlace({
   enabled,
   capture = capturePlace,
   report = () => {},
+  measure = () => {},
 }) {
   const pending = new Map();
   const cancel = (id) => pending.delete(id);
@@ -25,6 +26,8 @@ export function createAutoPlace({
     const startedFor = original.time;
     const token = {};
     pending.set(id, token);
+    measure("fix_start");
+    let outcome = "fix_cancel";
     report(id, "Finding location…");
     try {
       const pin = await capture();
@@ -41,11 +44,15 @@ export function createAutoPlace({
       )
         return;
       await save(id, pin, current.revision);
+      outcome = "fix_saved";
       report(id, "Location saved with this entry.");
     } catch {
-      if (pending.get(id) === token)
+      if (pending.get(id) === token){
+        outcome = "fix_failed";
         report(id, "Entry saved. Location unavailable this time.");
+      }
     } finally {
+      measure(outcome);
       if (pending.get(id) === token) pending.delete(id);
     }
   }

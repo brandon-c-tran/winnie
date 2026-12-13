@@ -1,14 +1,16 @@
 // Entry, shared plan, and place forms.
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.33";
+import { track } from "./activity.js?v=4.34";
+import { walkOverlaps } from "../nearby.js?v=4.34";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.34";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.33";
-import { GROOMING } from "../icons.js?v=4.33";
-import { normalizeFood } from "../everyday.js?v=4.33";
-import { autoPlace, facts, fridge, sync } from "./services.js?v=4.33";
+} from "../care-state.js?v=4.34";
+import { GROOMING } from "../icons.js?v=4.34";
+import { normalizeFood } from "../everyday.js?v=4.34";
+import { autoPlace, facts, fridge, sync } from "./services.js?v=4.34";
 import {
   $,
   TYPES,
@@ -17,7 +19,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.33";
+} from "./format.js?v=4.34";
 import {
   closeDialog,
   openDialog,
@@ -28,10 +30,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.33";
-import { render } from "./today.js?v=4.33";
-import { detail, eventLabel } from "./entries.js?v=4.33";
-import { state } from "./state.js?v=4.33";
+} from "./ui.js?v=4.34";
+import { render } from "./today.js?v=4.34";
+import { detail, eventLabel } from "./entries.js?v=4.34";
+import { state } from "./state.js?v=4.34";
 
 export function editForm(
   type = "note",
@@ -74,6 +76,11 @@ export function editForm(
       )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const f = $("event-form");
+  track("entry_form");
+  if (e.suggestedFrom) {
+    $("dialog-title").textContent = "Review walk";
+    f.insertAdjacentHTML("afterbegin", '<p class="fine">Times are estimates from two potty logs. Edit them to match the walk.</p>');
+  }
   retainDialogDraft(draftKey, undefined, undefined, () => ({
     kind: "entry",
     type,
@@ -162,6 +169,12 @@ export function editForm(
               retroactive: true,
             }),
       };
+      if (e.suggestedFrom && !entrySaved && payload.type === "walk") {
+        if (!payload.end_time || payload.end_time <= payload.time || payload.end_time > Date.now())
+          throw new Error("Choose a completed walk with a start and end time.");
+        if (facts().some((row) => walkOverlaps(row, payload.time, payload.end_time)))
+          throw new Error("A walk is already logged at this time.");
+      }
       if (payload.end_time != null && payload.end_time < payload.time)
         throw new Error("The end time must be after the start.");
       if (
@@ -177,9 +190,14 @@ export function editForm(
         payload,
         savedRevision,
       );
+      if(!entrySaved){
+        track("entry_saved");
+        if (e.suggestedFrom && payload.type === "walk") track("walk_saved");
+      }
       if (
         !id &&
         !entrySaved &&
+        !e.suggestedFrom &&
         payload.time === new Date(dateTime(e.time)).getTime() &&
         payload.time_precision === "exact"
       )

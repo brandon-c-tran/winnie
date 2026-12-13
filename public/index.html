@@ -23,7 +23,7 @@
       content="Winnie's shared care log for Brandon and Kim."
     />
     <title>Winnie</title>
-    <link rel="manifest" href="/manifest.json?v=4.33" />
+    <link rel="manifest" href="/manifest.json?v=4.34" />
     <link
       rel="icon"
       type="image/png"
@@ -50,46 +50,48 @@
       crossorigin
     />
     <link rel="stylesheet" href="/vendor/leaflet.css" />
-    <link rel="stylesheet" href="/styles.css?v=4.33" />
-    <link rel="stylesheet" href="/duo.css?v=4.33" />
-    <link rel="stylesheet" href="/navigation.css?v=4.33" />
-    <link rel="modulepreload" href="/navigation.js?v=4.33" />
-    <link rel="modulepreload" href="/app/menu.js?v=4.33" />
+    <link rel="stylesheet" href="/styles.css?v=4.34" />
+    <link rel="stylesheet" href="/duo.css?v=4.34" />
+    <link rel="stylesheet" href="/navigation.css?v=4.34" />
+    <link rel="stylesheet" href="/nearby.css?v=4.34" />
+    <link rel="stylesheet" href="/activity.css?v=4.34" />
+    <link rel="modulepreload" href="/navigation.js?v=4.34" />
+    <link rel="modulepreload" href="/app/menu.js?v=4.34" />
     <!-- Fetch every module in parallel instead of discovering them one import at a time. -->
-    <link rel="modulepreload" href="/app.js?v=4.33" />
-    <link rel="modulepreload" href="/app/wrapped.js?v=4.33" />
-    <link rel="modulepreload" href="/wrapped.js?v=4.33" />
-    <link rel="modulepreload" href="/app/replay.js?v=4.33" />
-    <link rel="modulepreload" href="/replay.js?v=4.33" />
-    <link rel="modulepreload" href="/app/format.js?v=4.33" />
-    <link rel="modulepreload" href="/app/state.js?v=4.33" />
-    <link rel="modulepreload" href="/app/services.js?v=4.33" />
-    <link rel="modulepreload" href="/app/ui.js?v=4.33" />
-    <link rel="modulepreload" href="/app/nav.js?v=4.33" />
-    <link rel="modulepreload" href="/app/today.js?v=4.33" />
-    <link rel="modulepreload" href="/app/library.js?v=4.33" />
-    <link rel="modulepreload" href="/app/entries.js?v=4.33" />
-    <link rel="modulepreload" href="/app/logging.js?v=4.33" />
-    <link rel="modulepreload" href="/app/forms.js?v=4.33" />
-    <link rel="modulepreload" href="/app/settings.js?v=4.33" />
-    <link rel="modulepreload" href="/app/photos.js?v=4.33" />
-    <link rel="modulepreload" href="/app/clicks.js?v=4.33" />
-    <link rel="modulepreload" href="/app/trainer.js?v=4.33" />
-    <link rel="modulepreload" href="/sync.js?v=4.33" />
-    <link rel="modulepreload" href="/room.js?v=4.33" />
-    <link rel="modulepreload" href="/icons.js?v=4.33" />
-    <link rel="modulepreload" href="/care-view.js?v=4.33" />
-    <link rel="modulepreload" href="/care-plans.js?v=4.33" />
-    <link rel="modulepreload" href="/fridge.js?v=4.33" />
-    <link rel="modulepreload" href="/fridge-model.js?v=4.33" />
-    <link rel="modulepreload" href="/places.js?v=4.33" />
-    <link rel="modulepreload" href="/places-view.js?v=4.33" />
-    <link rel="modulepreload" href="/insights.js?v=4.33" />
-    <link rel="modulepreload" href="/insight-view.js?v=4.33" />
-    <link rel="modulepreload" href="/everyday.js?v=4.33" />
-    <link rel="modulepreload" href="/care-state.js?v=4.33" />
-    <link rel="modulepreload" href="/auto-place.js?v=4.33" />
-    <link rel="modulepreload" href="/selection.js?v=4.33" />
+    <link rel="modulepreload" href="/app.js?v=4.34" />
+    <link rel="modulepreload" href="/app/wrapped.js?v=4.34" />
+    <link rel="modulepreload" href="/wrapped.js?v=4.34" />
+    <link rel="modulepreload" href="/app/replay.js?v=4.34" />
+    <link rel="modulepreload" href="/replay.js?v=4.34" />
+    <link rel="modulepreload" href="/app/format.js?v=4.34" />
+    <link rel="modulepreload" href="/app/state.js?v=4.34" />
+    <link rel="modulepreload" href="/app/services.js?v=4.34" />
+    <link rel="modulepreload" href="/app/ui.js?v=4.34" />
+    <link rel="modulepreload" href="/app/nav.js?v=4.34" />
+    <link rel="modulepreload" href="/app/today.js?v=4.34" />
+    <link rel="modulepreload" href="/app/library.js?v=4.34" />
+    <link rel="modulepreload" href="/app/entries.js?v=4.34" />
+    <link rel="modulepreload" href="/app/logging.js?v=4.34" />
+    <link rel="modulepreload" href="/app/forms.js?v=4.34" />
+    <link rel="modulepreload" href="/app/settings.js?v=4.34" />
+    <link rel="modulepreload" href="/app/photos.js?v=4.34" />
+    <link rel="modulepreload" href="/app/clicks.js?v=4.34" />
+    <link rel="modulepreload" href="/app/trainer.js?v=4.34" />
+    <link rel="modulepreload" href="/sync.js?v=4.34" />
+    <link rel="modulepreload" href="/room.js?v=4.34" />
+    <link rel="modulepreload" href="/icons.js?v=4.34" />
+    <link rel="modulepreload" href="/care-view.js?v=4.34" />
+    <link rel="modulepreload" href="/care-plans.js?v=4.34" />
+    <link rel="modulepreload" href="/fridge.js?v=4.34" />
+    <link rel="modulepreload" href="/fridge-model.js?v=4.34" />
+    <link rel="modulepreload" href="/places.js?v=4.34" />
+    <link rel="modulepreload" href="/places-view.js?v=4.34" />
+    <link rel="modulepreload" href="/insights.js?v=4.34" />
+    <link rel="modulepreload" href="/insight-view.js?v=4.34" />
+    <link rel="modulepreload" href="/everyday.js?v=4.34" />
+    <link rel="modulepreload" href="/care-state.js?v=4.34" />
+    <link rel="modulepreload" href="/auto-place.js?v=4.34" />
+    <link rel="modulepreload" href="/selection.js?v=4.34" />
     <link rel="modulepreload" href="/vendor/suncalc.js" />
   </head>
   <body>
@@ -189,6 +191,7 @@
               <button id="day-jump" class="day-jump" aria-controls="timeline"></button>
               <button id="play-day" aria-haspopup="dialog"><span data-icon="play"></span><span>Replay</span></button>
             </div>
+            <div id="recent-place" hidden></div>
             <section id="week-rhythm" aria-label="Winnie’s week" hidden>
               <header><h2>This week</h2><button id="year-link"></button></header>
               <div id="weekly-chart" aria-live="polite"></div>
@@ -397,6 +400,6 @@
       accept="application/json,.json"
       hidden
     />
-    <script type="module" src="/app.js?v=4.33"></script>
+    <script type="module" src="/app.js?v=4.34"></script>
   </body>
 </html>

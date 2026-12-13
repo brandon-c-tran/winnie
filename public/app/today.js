@@ -1,48 +1,50 @@
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { careStates, careDay } from "../care-plans.js?v=4.33";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.33";
+import { careStates, careDay } from "../care-plans.js?v=4.34";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.34";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.33";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.33";
+} from "../care-state.js?v=4.34";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.34";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.33";
+import { weatherKind } from "../room.js?v=4.34";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.33";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.33";
+} from "./weather.js?v=4.34";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.34";
 import {
   rhythmInsights,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.33";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.33";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.33";
-import { pantryHTML } from "./pantry-view.js?v=4.33";
-import { QUALITY } from "../pantry.js?v=4.33";
-import { finishTimer, log } from "./logging.js?v=4.33";
-import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.33";
-import { html, toast } from "./ui.js?v=4.33";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.33";
-import { legacyDiff } from "./settings.js?v=4.33";
-import { renderLastTimes, renderStory } from "./library.js?v=4.33";
-import { state } from "./state.js?v=4.33";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.33";
-import { suppliesHTML } from "./supplies-view.js?v=4.33";
-import { trainingHTML } from "./trainer.js?v=4.33";
-import { openGraduation } from "./room-memory-view.js?v=4.33";
-import { openCloset } from "./room-closet.js?v=4.33";
-import { weekOf } from "../replay.js?v=4.33";
-import { refreshReplay } from "./replay.js?v=4.33";
-import { renderWrapped } from "./wrapped.js?v=4.33";
-import { timingComparison } from "../wrapped.js?v=4.33";
-import { syncNavigation } from "./menu.js?v=4.33";
+} from "../insights.js?v=4.34";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.34";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.34";
+import { pantryHTML } from "./pantry-view.js?v=4.34";
+import { QUALITY } from "../pantry.js?v=4.34";
+import { finishTimer, log } from "./logging.js?v=4.34";
+import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.34";
+import { html, toast } from "./ui.js?v=4.34";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.34";
+import { legacyDiff } from "./settings.js?v=4.34";
+import { renderLastTimes, renderStory } from "./library.js?v=4.34";
+import { state } from "./state.js?v=4.34";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.34";
+import { suppliesHTML } from "./supplies-view.js?v=4.34";
+import { trainingHTML } from "./trainer.js?v=4.34";
+import { openGraduation } from "./room-memory-view.js?v=4.34";
+import { openCloset } from "./room-closet.js?v=4.34";
+import { weekOf } from "../replay.js?v=4.34";
+import { refreshReplay } from "./replay.js?v=4.34";
+import { renderWrapped } from "./wrapped.js?v=4.34";
+import { timingComparison } from "../wrapped.js?v=4.34";
+import { refreshCards } from "./activity.js?v=4.34";
+import { renderNearby } from "./nearby.js?v=4.34";
+import { syncNavigation } from "./menu.js?v=4.34";
 
 const sfDate = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -304,6 +306,7 @@ export function render() {
     renderStory();
   }
   if (state.tab === "photos") renderStory();
+  refreshCards();
 }
 function timerRow(run, now) {
   const walk = run.type === "walk";
@@ -327,6 +330,7 @@ function renderToday(events, timers, running, now) {
   const last = events.find(
     (e) => e.time <= now && !["nap", "slumber", "walk"].includes(e.type),
   );
+  renderNearby(events, timers.length ? null : last, now);
   const typical = !timers.length && timingComparison(events,last,now);
   const comparison = typical ?
     `<small class="timing-comparison">First ${typical.period} ${last.type} · median ${wallClock(typical.minute)}${away?" SF":""} (${typical.count} days)</small>` : "";

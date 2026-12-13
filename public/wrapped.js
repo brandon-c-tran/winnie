@@ -1,9 +1,10 @@
 // Wrapped uses the same dates as Today and Replay. A blank day only means
 // there's no record. Care order is only known when all three times are clear.
-import { localParts, quantile } from "./insights.js?v=4.33";
-import { advanceDay } from "./care-plans.js?v=4.33";
-import { replayDays } from "./replay.js?v=4.33";
-import { winniePhotos } from "./keepsakes.js?v=4.33";
+import { localParts, quantile } from "./insights.js?v=4.34";
+import { advanceDay } from "./care-plans.js?v=4.34";
+import { morningSpot } from "./nearby.js?v=4.34";
+import { replayDays } from "./replay.js?v=4.34";
+import { winniePhotos } from "./keepsakes.js?v=4.34";
 
 const median = (values) => Math.round(quantile(values, 0.5));
 const activities = ["pee", "poop", "meal"];
@@ -170,8 +171,10 @@ export function wrapped(events, now, requestedYear) {
     (_, i) => days.get(advanceDay(start, i, "day"))?.length || 0,
   );
   const order = ritual(mornings);
+  const spot = morningSpot(days, now);
   return {
     order,
+    spot,
     trends,
     photos,
     years,
@@ -186,6 +189,7 @@ export function wrapped(events, now, requestedYear) {
       order && "ritual",
       trends.length && "shift",
       keys.length >= 7 && "year",
+      spot && "spot",
       photos.length >= 2 && "album",
       "log",
     ].filter(Boolean),
