@@ -36,16 +36,19 @@ export function dayWindow(day) {
 }
 
 export function latestCare(events, now = Date.now()) {
-  const actual = events
-    .filter((e) => !e.deletedAt && Number.isFinite(e.time) && e.time <= now)
-    .sort((a, b) => b.time - a.time);
-  const sleep = actual.filter((e) => ["nap", "slumber"].includes(e.type));
-  return {
-    pee: actual.find((e) => e.type === "pee"),
-    poop: actual.find((e) => e.type === "poop"),
-    meal: actual.find((e) => e.type === "meal"),
-    sleep: sleep.find((e) => !e.historical && e.end_time == null) || sleep[0],
-  };
+  const result = { pee: undefined, poop: undefined, meal: undefined, sleep: undefined };
+  let running;
+  for (const e of events) {
+    if (e.deletedAt || !Number.isFinite(e.time) || e.time > now) continue;
+    if (e.type === "pee" || e.type === "poop" || e.type === "meal") {
+      if (!result[e.type] || result[e.type].time < e.time) result[e.type] = e;
+    } else if (e.type === "nap" || e.type === "slumber") {
+      if (!result.sleep || result.sleep.time < e.time) result.sleep = e;
+      if (!e.historical && e.end_time == null && (!running || running.time < e.time)) running = e;
+    }
+  }
+  if (running) result.sleep = running;
+  return result;
 }
 export function elapsed(time, now = Date.now()) {
   if (!Number.isFinite(time) || time > now) return "Time unknown";

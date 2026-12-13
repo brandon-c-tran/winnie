@@ -10,6 +10,11 @@ const empty = () => ({
   legacy: null,
   reviewed: [],
 });
+// Never send a later edit for a log with a conflict waiting for review.
+function nextChange(queue) {
+  const blocked = new Set(queue.filter(q => q.error).map(q => q.command.eventId));
+  return queue.find(q => !q.error && !blocked.has(q.command.eventId));
+}
 const uid = () => crypto.randomUUID();
 const ordered = (v) =>
   Array.isArray(v)
@@ -40,6 +45,7 @@ export function project(data) {
     events: base.events.slice(),
     profile: structuredClone(base.profile),
   };
+  if (!data.queue.length) return snap;
   const index = new Map(snap.events.map((e, i) => [e.id, i]));
   const owned = new Set();
   const writable = (id) => {
@@ -149,7 +155,12 @@ export class WinnieSync extends EventTarget {
     if (this.session) this.flush();
   }
   emit() {
-    this.dispatchEvent(new Event("change"));
+    // A save, a partner update or a session change needs the full care view.
+    // Progress and successful polls alone only affect the sync indicator.
+    const changed = this.lastView !== this.data || this.lastSession !== this.session;
+    this.lastView = this.data;
+    this.lastSession = this.session;
+    this.dispatchEvent(new Event(changed ? "change" : "status"));
   }
   read() {
     return new Promise((resolve, reject) => {
@@ -361,11 +372,6 @@ export class WinnieSync extends EventTarget {
   async queueCommand(kind, eventId, payload, baseRevision) {
     let id;
     await this.change((d) => {
-      const snap = project(d),
-        current =
-          kind === "profile"
-            ? snap.profile
-            : snap.events.find((e) => e.id === eventId);
       if (d.queue.some((q) => q.error && q.command.eventId === eventId))
         throw new Error("Review the pending change for this entry first.");
       const command = {
@@ -376,6 +382,8 @@ export class WinnieSync extends EventTarget {
         payload,
       };
       if (!["create", "recover"].includes(kind)) {
+        const snap = project(d);
+        const current = kind === "profile" ? snap.profile : snap.events.find(e => e.id === eventId);
         if (!current) throw new Error("Entry not found.");
         if (kind === "delete" && baseRevision != null && current.revision !== baseRevision)
           throw Error("This log changed. Check the latest entry before removing it.");
@@ -445,9 +453,13 @@ export class WinnieSync extends EventTarget {
     );
   }
   async refresh() {
+    const session = this.session;
+    if (!session) return;
     const data = await this.request("snapshot", {
       extra: `&revision=${this.data.snapshot.revision}`,
     });
+    // A late poll must not copy one home's response into a newer session.
+    if (this.session !== session) return;
     if (!data.unchanged)
       await this.change((d) => {
         if (data.revision >= d.snapshot.revision) d.snapshot = data;
@@ -463,29 +475,38 @@ export class WinnieSync extends EventTarget {
       this.emit();
       return;
     }
+    const session = this.session;
     this.busy = true;
     this.emit();
     const run = async () => {
+      if (session !== this.session) return;
       await this.refresh();
-      this.data = await this.read();
+      if (session !== this.session) return;
+      // An unchanged poll with an empty outbox should leave the view intact.
+      // BroadcastChannel already delivers writes by the other tabs. Keep the
+      // disk check for browsers without it and re-read under the cross-tab
+      // lock whenever there is actual work to claim.
+      if (this.channel && !this.data.queue.length &&
+          (!this.data.legacy || this.data.legacy.archived)) return;
+      const stored = await this.read();
+      if (session !== this.session) return;
+      this.data = stored;
       if (this.data.legacy && !this.data.legacy.archived) {
         const legacy = this.data.legacy;
         await this.request("archive", {
           method: "POST",
           value: { events: legacy.events, capturedAt: legacy.capturedAt },
         });
+        if (session !== this.session) return;
         await this.change((d) => {
           d.legacy.archived = true;
         });
       }
       for (let count = 0; count < 40; count++) {
-        this.data = await this.read();
-        const blocked = new Set(
-          this.data.queue.filter((q) => q.error).map((q) => q.command.eventId),
-        );
-        const item = this.data.queue.find(
-          (q) => !q.error && !blocked.has(q.command.eventId),
-        );
+        if (session !== this.session) return;
+        // Both the initial read and every local transaction return the
+        // entire latest queue. Avoid cloning the snapshot again between items.
+        const item = nextChange(this.data.queue);
         if (!item) break;
         try {
           if (item.upload)
@@ -494,10 +515,12 @@ export class WinnieSync extends EventTarget {
               raw: await this.photo(item.upload),
               extra: `&id=${item.upload}`,
             });
+          if (session !== this.session) return;
           const data = await this.request("command", {
             method: "POST",
             value: item.command,
           });
+          if (session !== this.session) return;
           if (
             !data.receipt ||
             data.receipt.operationId !== item.command.operationId
@@ -527,6 +550,7 @@ export class WinnieSync extends EventTarget {
           this.lastError = "";
           this.lastChecked = Date.now();
         } catch (err) {
+          if (session !== this.session) return;
           if ([400, 404, 409, 413, 415].includes(err.status)) {
             if (item.person === this.session.person)
               this.measure?.("sync_blocked");
@@ -544,18 +568,25 @@ export class WinnieSync extends EventTarget {
       }
     };
     try {
-      if (navigator.locks)
-        await navigator.locks.request(`winnie-sync-${this.session.home}`, run);
-      else await run();
+      // Release the lock between batches. A long offline queue, or a tap
+      // during the last request, should not wait for the next 15-second poll.
+      do {
+        if (navigator.locks)
+          await navigator.locks.request(`winnie-sync-${session.home}`, run);
+        else await run();
+        if (this.session !== session) return;
+      } while (navigator.onLine && nextChange(this.data.queue));
       if (this.syncInterrupted) this.measure?.("sync_recovery");
       this.syncInterrupted = false;
     } catch (err) {
+      if (this.session !== session) return;
       if (!this.syncInterrupted) this.measure?.("sync_failure");
       this.syncInterrupted = true;
       this.lastError = err.message;
     } finally {
       this.busy = false;
       this.emit();
+      if (this.session && this.session !== session) void this.flush();
     }
   }
   async resolve(id, keepMine) {

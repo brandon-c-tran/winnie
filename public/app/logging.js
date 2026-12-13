@@ -26,6 +26,7 @@ import {
   closeDialog,
   retainDialogDraft,
   resumeDialogDraft,
+  renderedHTML,
   markDialogDirty,
   draftFields,
   applyDraftFields,
@@ -35,7 +36,6 @@ import {
 } from "./ui.js?v=4.35";
 import { detail } from "./entries.js?v=4.35";
 import { editForm } from "./forms.js?v=4.35";
-import { render } from "./today.js?v=4.35";
 import { state } from "./state.js?v=4.35";
 import { QUALITY } from "../pantry.js?v=4.35";
 import { mealPicker } from "./meal.js?v=4.35";
@@ -126,6 +126,9 @@ export async function log(type, extra = {}) {
   const eventId = uid(),
     time = extra.time ?? Date.now();
   state.freshEntry = eventId;
+  const flash = type === "pee" || type === "poop";
+  // The local commit already triggers a render. Include the feedback in it.
+  if (flash) state.flashEntry = eventId;
   await sync.enqueue("create", eventId, {
     type,
     time,
@@ -140,13 +143,15 @@ export async function log(type, extra = {}) {
   const timer = ["nap", "slumber", "walk"].includes(type);
   if (!timer)
     room.react(["pee", "poop", "meal"].includes(type) ? type : "heart");
-  if (["pee", "poop"].includes(type)) {
-    state.flashEntry = eventId;
-    render();
+  if (flash) {
     setTimeout(() => {
       if (state.flashEntry !== eventId) return;
       state.flashEntry = null;
-      render();
+      const tile = $("care-actions").querySelector(".tile.logged");
+      if (!tile) return;
+      renderedHTML.delete("care-actions");
+      tile.classList.remove("logged");
+      tile.querySelector(".act").textContent = "+ Log";
     }, 1100);
   }
   const label = TYPES[type][1];

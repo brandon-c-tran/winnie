@@ -1,7 +1,7 @@
 // Winnie: startup. Everything else lives in ./app/.
 import { protectAppSelection } from "./selection.js?v=4.35";
 import { sync } from "./app/services.js?v=4.35";
-import { render } from "./app/today.js?v=4.35";
+import { render, renderSyncStatus } from "./app/today.js?v=4.35";
 import { detail, refreshReactions } from "./app/entries.js?v=4.35";
 import { $ } from "./app/format.js?v=4.35";
 import { setTab } from "./app/nav.js?v=4.35";
@@ -25,6 +25,7 @@ if (["localhost", "127.0.0.1"].includes(location.hostname))
     img.src = new URL(img.src).searchParams.get("url");
   });
 protectAppSelection();
+sync.addEventListener("status", renderSyncStatus);
 sync.addEventListener("change", () => {
   render();
   refreshReactions();

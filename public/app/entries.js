@@ -77,11 +77,18 @@ document.addEventListener("click", (ev) => {
   if (trigger && !pendingReactions.has(trigger.dataset.reactionPicker))
     picker.open(trigger);
 });
+let reactionView, reactionEntries;
 export function refreshReactions() {
   picker.refresh();
-  const events = sync.view().events;
-  document.querySelectorAll("[data-reactions-for]").forEach((node) => {
-    const e = events.find((e) => e.id === node.dataset.reactionsFor);
+  const nodes = document.querySelectorAll("[data-reactions-for]");
+  if (!nodes.length) return;
+  const view = sync.view();
+  if (reactionView !== view) {
+    reactionView = view;
+    reactionEntries = new Map(view.events.map(e => [e.id, e]));
+  }
+  nodes.forEach((node) => {
+    const e = reactionEntries.get(node.dataset.reactionsFor);
     if (!e || e.deletedAt) {
       node.remove();
       return;
@@ -121,12 +128,15 @@ function entryFacts(e, duration) {
     .join("");
 }
 
+const clocks = new Map();
 const entryClock = (e, time = e.time) => {
   if (time === e.time && ["date","day","unknown","interval"].includes(e.time_precision)) return "Time not exact";
   try {
-    return new Intl.DateTimeFormat([], {
-      timeZone: e.timezone || "America/Los_Angeles", hour: "numeric", minute: "2-digit",
-    }).format(time);
+    const timeZone = e.timezone || "America/Los_Angeles";
+    if (!clocks.has(timeZone)) clocks.set(timeZone, new Intl.DateTimeFormat([], {
+      timeZone, hour: "numeric", minute: "2-digit",
+    }));
+    return clocks.get(timeZone).format(time);
   } catch { return clock(time); }
 };
 const entryDay = e => dateLabel(new Date(recordDay(e)+"T12:00").getTime());

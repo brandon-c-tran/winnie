@@ -127,6 +127,19 @@ function afterMeals(rows, now) {
   };
 }
 
+// Today only needs the meal-to-poop window. Reuse the exact criteria of
+// the full analysis without sorting years of unrelated entries on every tap.
+export function recentMealGaps(events, now = Date.now()) {
+  const start = shiftDay(localParts(now).day, -27);
+  const rows = events.filter(e =>
+    (e.type === "poop" || e.type === "meal") &&
+    !e.deletedAt && !e.analysisExcluded && !e.tags?.includes("_diagnostic") &&
+    Number.isFinite(e.time) && e.time <= now && e.time >= now - 29 * DAY &&
+    localParts(e.time).day >= start
+  ).sort((a,b) => a.time - b.time || String(a.id).localeCompare(String(b.id)));
+  return afterMeals(rows, now);
+}
+
 function nightSummary(rows, now) {
   const started = rows.filter((e) => e.type === "slumber"),
     valid = started.filter(

@@ -255,7 +255,7 @@ export function setRecapYear(y) {
 
 // ---------- Today: on this day, only when it is a whole year ago ----------
 export function onThisDayToday(events) {
-  const years = onThisDay(memoryEvents(events));
+  const years = onThisDay(memoryEvents(events.filter(e => e.photos?.length)));
   const box = $("on-this-day");
   box.hidden = !years.length;
   if (!years.length) return;

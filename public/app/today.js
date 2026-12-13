@@ -18,7 +18,7 @@ import {
 } from "./weather.js?v=4.35";
 import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.35";
 import {
-  rhythmInsights,
+  recentMealGaps,
   durationLabel,
   localParts,
 } from "../insights.js?v=4.35";
@@ -146,8 +146,7 @@ function dialogue(who, text, eventId) {
   dialogueTimer = setTimeout(() => (box.hidden = true), 7000);
 }
 // After a poop, one tap records how it was. Shown for 30 minutes, until tagged.
-function renderQuality(events) {
-  const poop = latestCare(events).poop;
+function renderQuality(poop) {
   const show =
     poop &&
     Date.now() - poop.time < 30 * 60000 &&
@@ -160,40 +159,19 @@ function renderQuality(events) {
   );
 }
 let insightCache = { key: "", data: null };
-function poopHint(events) {
-  const key = dayKey(Date.now());
-  if (insightCache.key !== key || insightCache.source !== events)
-    insightCache = { key, source: events, data: rhythmInsights(events, 28) };
-  const a = insightCache.data?.afterMeals,
-    now = Date.now(),
-    meal = events.find((e) => e.type === "meal" && e.time <= now),
-    poop = events.find((e) => e.type === "poop" && e.time <= now);
-  if (
-    !a?.enough ||
-    !a.representative ||
-    !meal ||
-    (poop && poop.time > meal.time) ||
-    now - meal.time > 6 * 3600000
-  )
+function poopHint(events, {meal,poop}, now) {
+  if (!meal || (poop && poop.time > meal.time) || now - meal.time > 6 * 3600000)
     return "";
+  const key = Math.floor(now / 60000);
+  if (insightCache.key !== key || insightCache.source !== events)
+    insightCache = { key, source: events, data: recentMealGaps(events, now) };
+  const a = insightCache.data;
+  if (!a.enough || !a.representative) return "";
   return `<span class="hint">After meals, often ${durationLabel(a.low)} to ${durationLabel(a.high)} later</span>`;
 }
-export function render() {
-  const paired = !!sync.session;
-  $("connect").hidden = paired;
-  $("experience").hidden = !paired;
-  $("tabbar").hidden = !paired;
-  syncNavigation();
-  if (!paired) { updateRecap(null, [], Date.now()); return; }
-  const view = sync.view(),
-    events = facts(),
-    pending = sync.data.queue.length,
-    errors = sync.data.queue.filter((q) => q.error),
-    oldCount = legacyDiff().length;
-  const me = person(sync.session.person);
-  $("person-name").innerHTML =
-    face(sync.session.person, "hud-portrait") || esc(me[0]);
-  $("settings").setAttribute("aria-label", `Settings. This phone is ${me}'s`);
+export function renderSyncStatus() {
+  if (!sync.session) return;
+  const pending = sync.data.queue.length, errors = sync.data.queue.filter(q=>q.error);
   const s =
     !navigator.onLine && !errors.length
       ? "offline"
@@ -223,6 +201,25 @@ export function render() {
     "aria-label",
     "Sync status: " + $("sync-status").textContent + ". Open sync details",
   );
+}
+
+export function render() {
+  const paired = !!sync.session;
+  $("connect").hidden = paired;
+  $("experience").hidden = !paired;
+  $("tabbar").hidden = !paired;
+  syncNavigation();
+  if (!paired) { updateRecap(null, [], Date.now()); return; }
+  const view = sync.view(),
+    events = facts(),
+    pending = sync.data.queue.length,
+    errors = sync.data.queue.filter((q) => q.error),
+    oldCount = legacyDiff().length;
+  const me = person(sync.session.person);
+  $("person-name").innerHTML =
+    face(sync.session.person, "hud-portrait") || esc(me[0]);
+  $("settings").setAttribute("aria-label", `Settings. This phone is ${me}'s`);
+  renderSyncStatus();
   $("pending-banner").hidden = !oldCount;
   if (oldCount)
     $("pending-banner").innerHTML =
@@ -322,7 +319,7 @@ function renderToday(events, timers, running, now) {
       ? `${running.type === "walk" ? "Walk" : "Sleep"} timer started ${clock(running.time)}`
       : "Winnie’s room",
   );
-  const latest = latestCare(events);
+  const latest = latestCare(events, now);
   const tile = (type) => {
     const l = latest[type],
       t = l?.time,
@@ -330,10 +327,10 @@ function renderToday(events, timers, running, now) {
       tm = !l ? "None yet" : today ? sfClock.format(t) : sfDate.format(t),
       meta = l ? elapsed(t) : "",
       logged = l && state.flashEntry === l.id;
-    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}. Last ${esc(tm)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : "+ Log"}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events) : ""}</button>`;
+    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}. Last ${esc(tm)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : "+ Log"}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
   html("care-actions", tile("pee") + tile("poop"));
-  renderQuality(events);
+  renderQuality(latest.poop);
   const meal = latest.meal;
   const mealToday = meal && dayKey(meal.time) === dayKey(now);
   const mealInfo = meal

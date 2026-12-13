@@ -312,3 +312,69 @@ test("choosing keep mine resolves a same-person recollection conflict", async ()
   assert.equal(s.data.snapshot.events.find(e => e.id === "old").recollections.brandon.text, "My offline words");
   s.db.close();
 });
+
+test("one reconnection drains more than 40 changes and skips blocked dependents",async()=>{
+  navigator.onLine=false;
+  const s=await client();
+  await s.enqueue("edit","old",{note:"stale"},99);
+  await s.enqueue("edit","old",{note:"after the conflict"});
+  for(let i=0;i<43;i++)await s.enqueue("create","queue-"+i,{type:"pee",time:time+i});
+  navigator.onLine=true;
+  await s.flush();
+  assert.equal(s.data.queue.length,2);
+  assert.ok(s.data.queue[0].error);
+  assert.equal(s.data.queue[1].command.eventId,"old");
+  assert.equal(s.data.snapshot.events.filter(e=>e.id.startsWith("queue-")).length,43);
+  assert.equal(s.data.snapshot.events.find(e=>e.id==="old").note,"original");
+  s.db.close();
+});
+
+test("unchanged background polls keep the same view and report progress separately",async()=>{
+  navigator.onLine=true;
+  const s=await client();
+  s.channel={postMessage(){}};
+  const view=s.view();
+  let changes=0,progress=0;
+  s.addEventListener("change",()=>changes++);
+  s.addEventListener("status",()=>progress++);
+  await s.flush();
+  await s.flush();
+  assert.equal(s.view(),view);
+  assert.equal(changes,0);
+  assert.ok(progress>=2);
+  navigator.onLine=false;
+  await s.enqueue("create","quick",{type:"meal",time});
+  assert.equal(changes,1);
+  assert.equal(s.view().events.at(-1).pending,true);
+  s.db.close();
+});
+
+test("a poll sent before switching household cannot replace the new log",async()=>{
+  navigator.onLine=false;
+  const a=await client(),b=await client("kim");
+  const after=b.data;
+  let release;
+  a.request=()=>new Promise(resolve=>{release=resolve});
+  const pending=a.refresh();
+  a.session=b.session;
+  a.data=after;
+  release({revision:9999,events:[],profile:{}});
+  await pending;
+  assert.equal(a.data,after);
+  assert.equal(await a.read(),undefined);
+  a.db.close();
+  b.db.close();
+});
+
+test("stale quick deletion fails before it can hide a locally corrected record",async()=>{
+  navigator.onLine=false;
+  const a=await client();
+  const b=await client("brandon",a);
+  await b.enqueue("edit","old",{note:"corrected in another tab"});
+  await assert.rejects(a.enqueue("delete","old",{},1),/changed/);
+  const reopened=await client("brandon",a);
+  assert.equal(reopened.view().events[0].note,"corrected in another tab");
+  assert.equal(reopened.view().events[0].deletedAt,undefined);
+  assert.equal(reopened.data.queue.length,1);
+  a.db.close();
+});
