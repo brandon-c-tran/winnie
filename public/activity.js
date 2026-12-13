@@ -52,6 +52,9 @@ export const groups = {
   "Care log": {
     quick: "Quick log choices",
     meal_picker: "Meal picker opens",
+    meal_repeat: "One-tap repeat saves",
+    meal_repeat_check: "Repeat shortcuts sent to the picker",
+    meal_times: "Meal history opened",
     meal_previous: "Previous meals opened",
     meal_check: "Possible repeat meals reviewed",
     meal_another: "Second meals confirmed",

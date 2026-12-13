@@ -23,6 +23,11 @@ function nextChange(queue) {
 // polling while a review is open can bring a newer shared copy.
 export function reviewEntry(data, item) {
   const { eventId, kind } = item.command;
+  if (kind === "create" && item.command.payload?.repeatOf && item.current) {
+    // The competing meal has a different ID from the unsent creation.
+    const latest = data.snapshot.events.find(e => e.id === item.current.id);
+    return latest?.revision >= item.current.revision ? latest : item.current;
+  }
   const shared = kind === "profile"
     ? data.snapshot.profile
     : data.snapshot.events.find(e => e.id === eventId);
@@ -648,16 +653,18 @@ export class WinnieSync extends EventTarget {
       if (seenRevision != null && (current?.revision || 0) !== seenRevision)
         throw Error("The shared version changed again. Check the latest entry.");
       if (keepMine) {
+        const separate = c.kind === "create" && c.payload?.repeatOf && item.current && item.current.id !== c.eventId;
         if (
           !current ||
           (current.deletedAt && c.kind !== "restore") ||
-          ["create", "recover"].includes(c.kind)
+          (["create", "recover"].includes(c.kind) && !separate)
         )
           throw new Error(
             "Open the shared entry to decide how to keep this information.",
           );
         c.operationId = uid();
-        c.expectedRevision = current.revision;
+        if (separate) delete c.payload.repeatOf;
+        else c.expectedRevision = current.revision;
         if (c.kind === "recollect")
           c.payload.previous = current.recollections?.[item.person]?.text || "";
         delete item.error;
@@ -669,7 +676,7 @@ export class WinnieSync extends EventTarget {
       if (next && !next.error) {
         next.error = "Check this follow-up against the latest shared version.";
         next.followUp = true;
-        next.current = current || null;
+        next.current = (c.kind === "profile" || current?.id === c.eventId) ? current || null : null;
       }
     });
     this.flush();

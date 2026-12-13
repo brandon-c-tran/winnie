@@ -163,7 +163,7 @@ export async function log(type, extra = {}, capture = null) {
       tile.querySelector(".act").innerHTML = tileMark(type);
     }, 1100);
   }
-  const label = TYPES[type][1];
+  const label = extra.repeatOf ? extra.foods[0] : TYPES[type][1];
   const original = {id:eventId,time,type,foods:extra.foods};
   toast(
     `${timer ? label + " started" : label + " logged"} · ${dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " "}${clock(time)}`,

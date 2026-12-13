@@ -42,7 +42,11 @@ function changeText(q, current, mine) {
   const e = mine ? { ...current, ...p } : current;
   switch (kind) {
     case "delete":
-      return mine ? "Remove this entry" : (e.note ? line("Note", e.note) : "Keep this entry");
+      return mine
+        ? "Remove this entry"
+        : e.note
+          ? line("Note", e.note)
+          : "Keep this entry";
     case "restore":
       return mine ? "Restore this entry" : "Keep as is";
     case "attach":
@@ -68,6 +72,9 @@ function changeText(q, current, mine) {
         line("Place", m?.location || (m?.pin ? "Pin saved" : ""))
       );
     }
+    case "create":
+      if (p.repeatOf) return differences(e, { time: true, foods: true });
+      return differences(e, p) || "New entry";
     default:
       return (
         differences(e, p) ||
@@ -105,14 +112,20 @@ function changeCard(q) {
   ]
     .filter(Boolean)
     .join(" · ");
+  const separate =
+    kind === "create" &&
+    !!payload.repeatOf &&
+    q.current &&
+    q.current.id !== eventId;
   const canApply =
     (q.current || q.followUp) &&
     current &&
     (!current.deletedAt || kind === "restore") &&
-    !["create", "recover"].includes(kind);
+    (!["create", "recover"].includes(kind) || separate);
   const destructive = ["delete", "removePhoto"].includes(kind);
-  const localLabel =
-    kind === "delete"
+  const localLabel = separate
+    ? "Log separately"
+    : kind === "delete"
       ? "Remove entry"
       : kind === "removePhoto"
         ? "Remove photo"

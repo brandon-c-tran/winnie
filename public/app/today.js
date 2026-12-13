@@ -1,4 +1,5 @@
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
+import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.35";
 import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.35";
 import { careStates, careDay } from "../care-plans.js?v=4.35";
 import { fridgeState, onFridge } from "../fridge-model.js?v=4.35";
@@ -171,8 +172,10 @@ function poopHint(events, {meal,poop}, now) {
   if (!a.enough || !a.representative) return "";
   return `<span class="hint">After meals, often ${durationLabel(a.low)} to ${durationLabel(a.high)} later</span>`;
 }
+document.addEventListener("winnie:meal-option", () => render());
 export function renderSyncStatus() {
   if (!sync.session) return;
+  syncMealShortcut();
   const pending = sync.data.queue.length, errors = sync.data.queue.filter(q=>q.error);
   const s =
     !navigator.onLine && !errors.length
@@ -337,18 +340,23 @@ function renderToday(events, timers, running, now) {
   const typical = !timers.length && timingComparison(events,last,now);
   const comparison = typical ?
     `<small class="timing-comparison">First ${typical.period} ${last.type} · median ${wallClock(typical.minute)}${away?" SF":""} (${typical.count} days)</small>` : "";
+  const shortcut = timers.length ? "" : mealShortcut(now);
+  const compact = shortcut && last ? `<span class="status-compact" aria-hidden="true">
+    <strong>${esc(eventLabel(last))}${person(last.loggedBy)?" · "+person(last.loggedBy):""}</strong><span>${esc(elapsed(last.time,now))}</span>
+  </span>`:"";
   const status = last
     ? `<button class="status-entry" data-open="${esc(last.id)}">
         <span class="status-icon" style="--c:${typeColor(last.type)}">${icon(typeIcon(last.type, last.careTitle), "ic sm")}</span>
-        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${elapsed(last.time, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.${comparison}</span>
+        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${elapsed(last.time, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.${comparison}</span>${compact}
         ${icon("right", "ic sm")}
       </button>`
     : "<span>No care logged yet</span>";
   $("room-status").classList.toggle("running", !!timers.length);
   html(
     "room-status",
-    timers.length ? timers.map((e) => timerRow(e, now)).join("") : status,
+    timers.length ? timers.map((e) => timerRow(e, now)).join("") : status + shortcut,
   );
+  syncMealShortcut();
   $("room").setAttribute(
     "aria-label",
     running
@@ -373,6 +381,7 @@ function renderToday(events, timers, running, now) {
   const mealTime = !meal ? "None yet" : mealToday ? sfClock.format(meal.time) : sfDate.format(meal.time);
   const food = meal?.foods?.join(" + ");
   const servedBy = person(meal?.loggedBy);
+  const mealAgo = meal ? elapsed(meal.time).replace(/(\d+h) \d+m ago$/, "$1 ago") : "";
   const mealInfo = meal ? [mealTime, food, elapsed(meal.time), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   html(
     "log-row",
@@ -382,7 +391,7 @@ function renderToday(events, timers, running, now) {
         <span class="meal-time">${esc(mealTime)}</span>
         ${meal ? `<span class="meal-details">${face(meal.loggedBy,"tile-face")}<span>
           ${food ? `<strong>${esc(food)}</strong>` : ""}
-          <span>${esc([servedBy, meal.pending ? "Not sent" : elapsed(meal.time)].filter(Boolean).join(" · "))}</span>
+          <span>${esc([servedBy, meal.pending ? "Not sent" : mealAgo].filter(Boolean).join(" · "))}</span>
         </span></span>` : ""}
       </button>`,
       `<button class="px chip" style="--c:var(--photo)" data-act="photo">${icon("photo")}Photo</button>`,

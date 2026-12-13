@@ -23,7 +23,7 @@ export function setCameraOnPoop(enable) {
 }
 export function cameraOption() {
   const on = cameraOnPoop();
-  return `<button type="button" class="camera-option" id="poop-camera" data-act="poop-camera" role="switch" aria-checked="${on}" aria-label="Open camera on Poop" aria-describedby="camera-description">
+  return `<button type="button" class="logging-option" id="poop-camera" data-act="poop-camera" role="switch" aria-checked="${on}" aria-label="Open camera on Poop" aria-describedby="camera-description">
     ${icon("photo", "ic sm")}
     <span>Open camera on Poop</span><span class="choice">${on ? "On" : "Off"}</span>
   </button>

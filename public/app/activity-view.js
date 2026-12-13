@@ -98,6 +98,7 @@ function overview(report) {
     `
  <section class="report-group"><h3>Logging</h3>
  ${row("Pee · Poop · Meal", [t.pee, t.poop, t.meal].map(num).join(" · "))}
+ ${t.meal_repeat ? row("One-tap meals",num(t.meal_repeat)) : ""}
  ${row("Photos attached", num(t.photo))}
  ${t.camera_direct ? row("Quick camera",num(t.camera_saved)+" saved",num(t.camera_direct)+" opened · "+num(t.camera_cancel)+" cancelled") : ""}
  ${row("Undos completed", num(t.undo))}

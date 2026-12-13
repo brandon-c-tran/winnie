@@ -5,6 +5,8 @@ import {
   mealContext,
 } from "../care-context.js?v=4.35";
 import { elapsed } from "../care-state.js?v=4.35";
+import { mealHistory } from "./meal-history.js?v=4.35";
+import { mealRhythm } from "../meal-rhythm.js?v=4.35";
 import { normalizeFood, foodChoices } from "../everyday.js?v=4.35";
 import { rotation, lastEaten } from "../pantry.js?v=4.35";
 import { icon } from "../icons.js?v=4.35";
@@ -16,10 +18,90 @@ import { state } from "./state.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { log } from "./logging.js?v=4.35";
 import { detail } from "./entries.js?v=4.35";
+import { review as reviewChanges } from "./settings.js?v=4.35";
 
 const away =
   Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
 
+function repeatKey() {
+  const { home, person } = sync.session;
+  return "winnie:meal-repeat:" + JSON.stringify([home, person]);
+}
+function repeatEnabled() {
+  try {
+    return localStorage.getItem(repeatKey()) !== "off";
+  } catch {
+    return false;
+  }
+}
+function repeatReady() {
+  const age = Date.now() - sync.lastChecked;
+  return (
+    navigator.onLine &&
+    !sync.lastError &&
+    sync.lastChecked &&
+    age >= 0 &&
+    age < 30000 &&
+    !sync.data.queue.some((q) => q.error)
+  );
+}
+function rhythm(now) {
+  return mealRhythm(facts(), now, sync.view().profile.pantry?.hiddenFoods);
+}
+let lastProblem;
+export function mealShortcut(now) {
+  const problem = sync.data.queue.find(
+    (q) =>
+      q.error && q.command.kind === "create" && q.command.payload?.repeatOf,
+  );
+  if (problem) {
+    if (
+      lastProblem !== problem.command.operationId &&
+      state.freshEntry === problem.command.eventId &&
+      !$("dialog").open
+    ) {
+      lastProblem = problem.command.operationId;
+      toast("Meal waiting for review", null, [["Review", reviewChanges]]);
+    }
+    return '<button class="meal-shortcut review-shortcut" data-act="review">Check meal</button>';
+  }
+  if (!repeatEnabled()) return "";
+  const offer = rhythm(now).repeat;
+  if (!offer) return "";
+  return `<button class="meal-shortcut" id="meal-repeat" data-source="${esc(offer.id)}" data-dish="${esc(offer.food)}" aria-label="Log ${esc(offer.food)} now, same as last meal" hidden>
+   ${icon("meal", "ic sm")}<span>Log ${esc(offer.food)}</span></button>`;
+}
+export function syncMealShortcut() {
+  const button = $("meal-repeat");
+  if (button) button.hidden = !repeatReady();
+}
+document.addEventListener(
+  "click",
+  safe(async (event) => {
+    const button = event.target.closest("#meal-repeat");
+    if (!button || button.disabled) return;
+    const offered = rhythm(Date.now()).repeat;
+    if (
+      !repeatEnabled() ||
+      !repeatReady() ||
+      offered?.id !== button.dataset.source ||
+      offered.food !== button.dataset.dish
+    ) {
+      track("meal_repeat_check");
+      return mealPicker();
+    }
+    button.disabled = true;
+    try {
+      const id = await log("meal", {
+        foods: [offered.food],
+        repeatOf: offered.id,
+      });
+      if (id) track("meal_repeat");
+    } finally {
+      button.disabled = false;
+    }
+  }),
+);
 function lastMeal(row, matching, now) {
   if (!row) return "";
   const who = person(row.loggedBy);
@@ -52,13 +134,16 @@ export function mealPicker({
   time = null,
   precision = "approx",
   custom = "",
+  expanded = false,
 } = {}) {
   track("meal_picker");
   const options = mealOptions();
   openDialog(`<div id="meal-sheet">
     <div class="card-head"><h2 id="dialog-title">Meal</h2><button class="text-button" id="manage-foods">Manage foods</button></div>
     <div id="meal-context" aria-live="polite" hidden></div>
+    <p id="meal-connectivity" class="fine" hidden role="status"></p>
     <section id="meal-choices">
+      <details id="meal-history" hidden></details>
       <div class="meal-target"><h3 id="meal-at"></h3>
         <button id="meal-change" class="text-button" aria-controls="meal-times" aria-expanded="false">Earlier</button>
       </div>
@@ -86,11 +171,13 @@ export function mealPicker({
     check = $("meal-check"),
     choices = $("meal-choices"),
     context = $("meal-context"),
+    history = $("meal-history"),
     change = $("meal-change"),
     manage = $("manage-foods"),
     error = $("form-error");
   let busy = false,
     review = null,
+    lastHistory = null,
     lastHtml = null;
   const current = (now) =>
     mealContext(facts(), sync.session?.person, time ?? now, now);
@@ -114,6 +201,12 @@ export function mealPicker({
     if (lastHtml !== html) {
       context.innerHTML = lastHtml = html;
       context.hidden = !html;
+    }
+    const timeline =
+      time === null && !review ? mealHistory(rhythm(now), now, away) : "";
+    if (lastHistory !== timeline) {
+      history.innerHTML = lastHistory = timeline;
+      history.hidden = !timeline;
     }
     $("meal-at").textContent =
       time === null
@@ -182,13 +275,18 @@ export function mealPicker({
     time,
     precision,
     custom: form.elements.food.value,
+    expanded: history.open,
   });
-  context.onclick = (ev) => {
-    const button = ev.target.closest("[data-last-meal]");
+  history.open = expanded;
+  history.ontoggle = () => {
+    if (history.open && !history.hidden) track("meal_times");
+  };
+  context.onclick = history.onclick = (ev) => {
+    const button = ev.target.closest("[data-last-meal],[data-history-meal]");
     if (!button || busy || !validTime()) return;
     const saved = selection();
     track("meal_previous");
-    detail(button.dataset.lastMeal, {
+    detail(button.dataset.lastMeal || button.dataset.historyMeal, {
       label: "Back to meal",
       open: () => mealPicker(saved),
     });
@@ -273,11 +371,27 @@ export function mealPicker({
     if (!food) throw Error("Enter a food name.");
     return submit(food);
   });
+  const connectivity = () => {
+    const line = $("meal-connectivity");
+    if (!line) return;
+    const stale = !navigator.onLine || !!sync.lastError;
+    line.hidden = !stale;
+    if (stale)
+      line.textContent =
+        "Meals from the other phone may be missing. This phone will save your log.";
+  };
+  connectivity();
+  sync.addEventListener("status", connectivity);
+  window.addEventListener("offline", connectivity);
   refresh();
   sync.addEventListener("change", refresh);
   document.addEventListener(
     "winnie:surface-change",
-    () => sync.removeEventListener("change", refresh),
+    () => {
+      sync.removeEventListener("change", refresh);
+      sync.removeEventListener("status", connectivity);
+      window.removeEventListener("offline", connectivity);
+    },
     { once: true },
   );
 }
@@ -326,8 +440,17 @@ function foodOptionsSheet(selection) {
         Number(hidden.has(a)) - Number(hidden.has(b)) || a.localeCompare(b),
     );
   openDialog(
-    `<h2 id="dialog-title">Manage foods</h2><p class="fine">Remove foods from the meal picker. Past meals and food stock stay saved.</p><div id="food-options-list">${names.map((name) => `<div class="food-row"><div class="food-main"><b>${esc(name)}</b>${hidden.has(name) ? "<small>Removed from picker</small>" : ""}</div><button class="text-button" data-food-option="${esc(name)}" aria-label="${hidden.has(name) ? "Restore" : "Remove"} ${esc(name)}">${hidden.has(name) ? "Restore" : "Remove"}</button></div>`).join("") || "<p>No saved food options yet.</p>"}</div><div class="button-row"><button class="secondary" id="food-options-done">Back to meal</button></div><p id="form-error" class="error" role="alert"></p>`,
+    `<h2 id="dialog-title">Manage foods</h2><p class="fine">Remove foods from the meal picker. Past meals and food stock stay saved.</p><button type="button" class="logging-option" id="repeat-option" role="switch" aria-checked="${repeatEnabled()}" aria-label="One-tap meals" aria-describedby="meal-shortcut-description">${icon("meal", "ic sm")}<span>One-tap meals</span><span class="choice">${repeatEnabled() ? "On" : "Off"}</span></button><p class="fine" id="meal-shortcut-description">When you often log the same food, show a shortcut on this phone around usual meal times. Tap it to log that food now.</p><div id="food-options-list">${names.map((name) => `<div class="food-row"><div class="food-main"><b>${esc(name)}</b>${hidden.has(name) ? "<small>Removed from picker</small>" : ""}</div><button class="text-button" data-food-option="${esc(name)}" aria-label="${hidden.has(name) ? "Restore" : "Remove"} ${esc(name)}">${hidden.has(name) ? "Restore" : "Remove"}</button></div>`).join("") || "<p>No saved food options yet.</p>"}</div><div class="button-row"><button class="secondary" id="food-options-done">Back to meal</button></div><p id="form-error" class="error" role="alert"></p>`,
   );
+  $("repeat-option").onclick = safe((event) => {
+    const on = !repeatEnabled();
+    localStorage.setItem(repeatKey(), on ? "on" : "off");
+    event.currentTarget.setAttribute("aria-checked", String(on));
+    event.currentTarget.querySelector(".choice").textContent = on
+      ? "On"
+      : "Off";
+    document.dispatchEvent(new Event("winnie:meal-option"));
+  });
   $("food-options-done").onclick = () => mealPicker(selection);
   $("food-options-list").onclick = safe(async (event) => {
     const button = event.target.closest("[data-food-option]");

@@ -9,7 +9,6 @@ import {
   closeDialog,
   openDialog,
   safe,
-  toast,
   requestCloseDialog,
 } from "./ui.js?v=4.35";
 import { $, clock, dayKey, esc } from "./format.js?v=4.35";

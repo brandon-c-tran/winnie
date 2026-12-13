@@ -484,6 +484,25 @@ export function applyCommand(doc, command, device, now = Date.now()) {
         delete event.deviceId;
         delete event.photos;
       } else {
+        // Optional precondition for the one-tap shortcut only. A second
+        // phone can have served a meal since the last poll. Check under
+        // the same write transaction, before creating or notifying anyone.
+        if (payload.type === "meal" && Object.hasOwn(payload, "repeatOf")) {
+          let last = null;
+          for (const row of doc.events) {
+            if (row.type === "meal" && !row.deletedAt && Number.isFinite(row.time) &&
+                row.time <= payload.time + 60000 && (!last || row.time > last.time)) last = row;
+          }
+          assert(
+            last && last.id === payload.repeatOf && payload.time - last.time >= 4 * 3600000 &&
+            last.foods?.length === 1 && payload.foods?.length === 1 &&
+            normalizeFood(last.foods[0]) === normalizeFood(payload.foods[0]) &&
+            !doc.profile.pantry?.hiddenFoods?.some(name => normalizeFood(name) === normalizeFood(payload.foods[0])),
+            "The last meal or food changed. Check before recording a separate meal.",
+            409,
+            { current: last },
+          );
+        }
         if (payload.carePlanId) {
           const plan = doc.profile.carePlans?.find(
             (p) => p.id === payload.carePlanId,
