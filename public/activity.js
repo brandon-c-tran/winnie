@@ -128,6 +128,8 @@ export const groups = {
     console_entry: "Earlier logs opened beside the room",
     recap_open: "Caregiver recaps opened",
     recap_detail: "Entries opened from a recap",
+    week_evening: "Evening charts selected",
+    week_morning: "Morning charts selected",
     pair_week: "Weekly pee and poop comparisons",
     pair_jump: "Jumps between paired logs",
     pair_replay: "Paired logs replayed",

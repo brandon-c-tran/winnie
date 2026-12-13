@@ -1716,3 +1716,71 @@ button.med-record:active {
     padding-top: 8px;
   }
 }
+
+/* The same weekly card follows the morning and evening routines. */
+#week-rhythm[data-period="evening"] {
+  --night: #382751;
+  --hills: #e89b76;
+  --land: #935572;
+  --star: #ffdb81;
+}
+#week-rhythm[data-period="evening"] .wrap-dog {
+  background-position: 0 0;
+}
+#week-rhythm:has(#week-period:not([hidden])) header {
+  padding-left: 4px;
+  justify-content: space-between;
+}
+#week-period {
+  display: flex;
+}
+#week-period button {
+  color: #e1e4f3;
+  padding: 0 9px;
+  font-size: 14px;
+}
+#week-period [aria-pressed="true"] {
+  color: var(--star);
+  box-shadow: inset 0 -3px var(--star);
+}
+#week-period [data-icon] {
+  display: flex;
+}
+#week-period .ic {
+  width: 15px;
+  height: 15px;
+}
+#week-rhythm .week-dots .week-live {
+  background: var(--sunk);
+  font-weight: 700;
+}
+@container (max-width: 340px) {
+  #week-period button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #week-period [data-icon] {
+    display: none;
+  }
+  #week-rhythm #year-link {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 265px) {
+  #week-period [data-icon] {
+    display: flex;
+  }
+  #week-period button {
+    width: 44px;
+  }
+  #week-period button span:last-child {
+    display: none;
+  }
+  #week-rhythm .week-dots {
+    margin-inline: 1px;
+  }
+  #week-rhythm .week-dots button {
+    font-size: 10px;
+  }
+}

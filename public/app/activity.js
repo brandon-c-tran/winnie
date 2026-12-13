@@ -200,6 +200,8 @@ window.addEventListener("resize", () => {
 const clicks = [
   ["#shortcut-tab", "shortcut"],
   ["[data-pin-page]", "pin"],
+  ['#week-period [data-period="evening"][aria-pressed="false"]', "week_evening"],
+  ['#week-period [data-period="morning"][aria-pressed="false"]', "week_morning"],
   ['[data-week-type="pairs"]', "pair_week"],
   ["[data-replay-pair]", "pair_replay"],
   ["[data-quality]", "quality"],
@@ -231,7 +233,9 @@ document.addEventListener(
     for (const [selector, name] of clicks)
       if (el.matches(selector)) events.push(name);
     track(...events);
-    const card = el.closest("#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
+    const card = el.closest("#week-period")
+      ? document.getElementById("weekly-chart")
+      : el.closest("#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
     if (card) noteCard(card, true);
   },
   true,

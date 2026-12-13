@@ -222,7 +222,14 @@
             <div id="recent-place" hidden></div>
             <button id="partner-catchup" hidden aria-haspopup="dialog"></button>
             <section id="week-rhythm" aria-label="Winnie’s week" hidden>
-              <header><h2>This week</h2><button id="year-link"></button></header>
+              <header>
+                <h2>This week</h2>
+                <div id="week-period" role="group" aria-label="Time of day this week" hidden>
+                  <button data-period="morning" aria-pressed="true" aria-label="Mornings"><span data-icon="sun"></span><span>Mornings</span></button>
+                  <button data-period="evening" aria-pressed="false" aria-label="Evenings"><span data-icon="moon"></span><span>Evenings</span></button>
+                </div>
+                <button id="year-link"></button>
+              </header>
               <div id="weekly-chart" aria-live="polite"></div>
             </section>
             <section id="routine-care" class="card routine-care" aria-labelledby="routine-title"></section>

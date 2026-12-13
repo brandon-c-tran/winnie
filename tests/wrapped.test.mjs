@@ -240,3 +240,59 @@ test("shared days require a named manual log from each caregiver in the same SF 
   assert.equal(wrapped(rows, end, "2025").together, null);
   assert.equal(wrapped(rows.slice(2), end, "2026").together, null);
 });
+
+test("evening shows first food, first poop and last pee, keeping tonight out of the median", () => {
+  const rows = series(7, (d) => [
+    ...morning(d),
+    entry(d, "pee", 959),
+    entry(d, "pee", 966),
+    entry(d, "pee", d === 0 ? 1100 : 1260 + d),
+    entry(d, "poop", 1075),
+    entry(d, "poop", 1111),
+    entry(d, "meal", 960 + d),
+    entry(d, "meal", 1190),
+    entry(d, "pee", 1354, { time_precision: "approx" }),
+    entry(d, "pee", 1365, { time_precision: "day" }),
+    entry(d, "pee", 1370, { analysisExcluded: true }),
+    entry(d, "pee", 1374, { deletedAt: now }),
+  ]);
+  rows.push(entry(0, "pee", 1399), entry(7, "pee", 1333));
+  const before = structuredClone(rows);
+  const [pee, poop, meal] = weekRhythm(rows.slice().reverse(), now, "evening");
+  assert.equal(pee.points.length, 7);
+  assert.equal(pee.points.at(-1).id, "0-pee-1100");
+  assert.ok(pee.points.at(-1).live);
+  assert.equal(pee.minute, 1264);
+  assert.equal(pee.n, 6);
+  assert.equal(poop.minute, 1075);
+  assert.equal(meal.minute, 964);
+  assert.equal(meal.points.at(-1).minute, 960);
+  assert.equal(weekRhythm(rows, now)[0].minute, 400);
+  assert.deepEqual(rows, before);
+  const prior = weekRhythm(rows, entry(0, "meal", 959).time, "evening")[0];
+  assert.equal(prior.n, 7);
+  assert.ok(prior.points.every((p) => !p.live));
+  assert.equal(prior.points.at(-1).id, "1-pee-1261");
+  assert.equal(prior.points[0].id, "7-pee-1333");
+});
+test("today alone never becomes an evening median and evening dates follow SF even across DST", () => {
+  const rows = series(3, (d) => entry(d, "pee", 1300));
+  const pee = weekRhythm(rows, now, "evening")[0];
+  assert.equal(pee.n, 2);
+  assert.equal(pee.minute, null);
+  const end = Date.parse("2026-11-03T00:15:00-08:00");
+  const change = [
+    "10-31T21:00:00-07:00",
+    "11-01T21:15:00-08:00",
+    "11-02T21:30:00-08:00",
+  ].map((day, i) => ({
+    type: "pee",
+    id: "night" + i,
+    time: Date.parse("2026-" + day),
+  }));
+  const nights = weekRhythm(change, end, "evening")[0];
+  assert.equal(nights.minute, 1275);
+  assert.equal(nights.points.at(-1).day, "2026-11-02");
+  assert.equal(nights.points.at(-1).live, false);
+  assert.equal(weekRhythm(change, end)[0].n, 0);
+});

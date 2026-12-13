@@ -11,7 +11,8 @@ const activities = ["pee", "poop", "meal"];
 const precise = (e) =>
   [undefined, null, "minute", "exact"].includes(e.time_precision);
 
-// Compare only like-for-like first logs after 4 AM, noon or 5 PM.
+export const eveningStart = 16 * 60;
+// Compare only like-for-like first logs after 4 AM, noon or 4 PM.
 // Later entries in a period never get compared with its first entry.
 export function timingComparison(events, last, now) {
   if (!last || !activities.includes(last.type) || !precise(last)) return null;
@@ -20,9 +21,9 @@ export function timingComparison(events, last, now) {
   const [period, from, to] =
     minute < 720
       ? ["morning", 240, 720]
-      : minute < 1020
-        ? ["afternoon", 720, 1020]
-        : ["evening", 1020, 1440];
+      : minute < eveningStart
+        ? ["afternoon", 720, eveningStart]
+        : ["evening", eveningStart, 1440];
   const start = advanceDay(day, -28, "day");
   const first = new Map();
   for (const [key, rows] of replayDays(
@@ -43,16 +44,26 @@ export function timingComparison(events, last, now) {
   return { period, count: first.size, minute: median([...first.values()]) };
 }
 
-function morningOf(rows) {
-  const first = new Map();
+function periodLogs(rows, evening = false) {
+  const selected = new Map();
   for (const row of rows) {
     if (!activities.includes(row.type) || !precise(row)) continue;
     const { minute } = localParts(row.time);
-    if (minute < 240 || minute >= 720) continue;
-    if (!first.has(row.type) || first.get(row.type).minute > minute)
-      first.set(row.type, { minute, type: row.type, id: row.id });
+    if (evening ? minute < eveningStart : minute < 240 || minute >= 720)
+      continue;
+    const prior = selected.get(row.type);
+    const latest = evening && row.type === "pee";
+    if (!prior || (latest ? row.time > prior.time : row.time < prior.time))
+      selected.set(row.type, {
+        minute,
+        type: row.type,
+        id: row.id,
+        time: row.time,
+      });
   }
-  return [...first.values()].sort((a, b) => a.minute - b.minute);
+  return [...selected.values()]
+    .sort((a, b) => a.minute - b.minute)
+    .map(({ time, ...step }) => step);
 }
 
 function ritual(mornings) {
@@ -100,24 +111,33 @@ function monthlyTimes(mornings, type) {
   return points;
 }
 
-export function weekRhythm(events, now) {
-  const today = localParts(now).day;
+export function weekRhythm(events, now, period = "morning") {
+  const { day: today, minute } = localParts(now);
+  const evening = period === "evening";
+  // Show the last seven nights until this evening actually starts. Tonight
+  // can be replayed immediately, but its last pee can still change.
+  const end =
+    evening && minute < eveningStart ? advanceDay(today, -1, "day") : today;
   const days = replayDays(
     events.filter((e) => e.time >= now - 8 * 86400000),
     now,
   );
   const week = Array.from({ length: 7 }, (_, i) => {
-    const day = advanceDay(today, i - 6, "day");
+    const day = advanceDay(end, i - 6, "day");
     const rows = days.get(day) || [];
-    return { day, steps: morningOf(rows), count: rows.length };
+    return { day, steps: periodLogs(rows, evening), count: rows.length };
   });
   return activities.map((type) => {
     const points = week.map(({ day, steps, count }) => ({
       day,
       count,
+      live: evening && day === today,
       ...steps.find((s) => s.type === type),
     }));
-    const minutes = points.map((p) => p.minute).filter(Number.isFinite);
+    const minutes = points
+      .filter((p) => !p.live)
+      .map((p) => p.minute)
+      .filter(Number.isFinite);
     return {
       type,
       points,
@@ -178,7 +198,7 @@ export function wrapped(events, now, requestedYear) {
   const keys = [...days.keys()].sort();
   const mornings = keys.map((day) => ({
     day,
-    steps: morningOf(days.get(day)),
+    steps: periodLogs(days.get(day)),
   }));
   const trends = activities
     .map((type) => ({ type, points: monthlyTimes(mornings, type) }))

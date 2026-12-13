@@ -7,7 +7,7 @@ import { icon, typeColor } from "../icons.js?v=4.35";
 import { spotChart } from "./nearby.js?v=4.35";
 import { loadCities } from "../places.js?v=4.35";
 import { cityYear, hasCityPin } from "../nearby.js?v=4.35";
-import { wrapped, weekRhythm } from "../wrapped.js?v=4.35";
+import { eveningStart, wrapped, weekRhythm } from "../wrapped.js?v=4.35";
 import { openYear, paintYear } from "./year-view.js?v=4.35";
 import { hydratePhotos } from "./entries.js?v=4.35";
 import { openReplay } from "./replay.js?v=4.35";
@@ -363,7 +363,82 @@ const dayName = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   weekday: "short",
 });
-let selectedType, currentType, week, pairs, edition;
+
+let currentType, week, pairs, edition;
+let period = "morning",
+  selectedPeriod,
+  windowKey,
+  nowMinute,
+  periods,
+  morningPairs;
+const selectedType = {};
+function hasTime(series) {
+  return series.points.some((p) => Number.isFinite(p.minute));
+}
+function setPeriod(choice) {
+  period = choice;
+  week = periods[choice];
+  pairs = choice === "morning" ? morningPairs : null;
+  const night = choice === "evening";
+  const usePee = night && (nowMinute >= 1200 || nowMinute < 240);
+  const preferred =
+    selectedType[choice] || (pairs?.n >= 4 ? "pairs" : usePee ? "pee" : "meal");
+  const available =
+    preferred === "pairs"
+      ? !!pairs
+      : week.some(
+          (w) => w.type === preferred && (selectedType[choice] || hasTime(w)),
+        );
+  currentType = available
+    ? preferred
+    : week.find((w) => w.minute !== null)?.type ||
+      week.find(hasTime)?.type ||
+      "meal";
+  $("week-rhythm").dataset.period = choice;
+  for (const b of $("week-period").querySelectorAll("button"))
+    b.setAttribute("aria-pressed", String(b.dataset.period === choice));
+  drawWeek();
+}
+function prepareWeek(events, now) {
+  const { day, minute } = localParts(now);
+  nowMinute = minute;
+  const night = minute >= eveningStart || minute < 240;
+  const key = day + (night ? "pm" : "am");
+  if (windowKey !== key) {
+    selectedPeriod = null;
+    selectedType.morning = selectedType.evening = null;
+    windowKey = key;
+  }
+  periods = {
+    morning: weekRhythm(events, now),
+    evening: weekRhythm(events, now, "evening"),
+  };
+  morningPairs = weeklyPairs(events, now);
+  const morning = periods.morning.some(hasTime);
+  const evening = periods.evening.some(hasTime);
+  const switchable = morning && evening;
+  const choice = switchable
+    ? selectedPeriod ||
+      (night && periods.evening.some((w) => w.n >= 3) ? "evening" : "morning")
+    : evening
+      ? "evening"
+      : "morning";
+  $("week-period").hidden = !switchable;
+  $("weekly-chart").hidden = !morning && !evening;
+  $("week-rhythm").hidden = $("weekly-chart").hidden && data.keys.length < 7;
+  const heading = $("week-rhythm").querySelector("h2");
+  heading.textContent = $("weekly-chart").hidden
+    ? "Year in review"
+    : "This week";
+  heading.classList.toggle("sr-only", switchable);
+  setPeriod(choice);
+}
+$("week-period").onclick = (event) => {
+  const choice = event.target.closest("button")?.dataset.period;
+  if (!periods?.[choice]) return;
+  selectedPeriod = choice;
+  setPeriod(choice);
+};
 function weekTabs() {
   const choices = week
     .map(
@@ -414,31 +489,54 @@ function drawWeek() {
   const { points, n, minute, type } = week.find(
     (item) => item.type === currentType,
   );
-  const title =
-    minute === null
-      ? n === 1
-        ? "1 morning"
-        : n + " mornings"
-      : clock(minute) + " AM";
+  const night = period === "evening";
+  const suffix = night ? " PM" : " AM";
+  const stampOf = (m) => clock(night ? m - 720 : m);
   const label = names[type].toLowerCase();
-  const subtitle =
+  const occurrence = (night && type === "pee" ? "last " : "first ") + label;
+  let title =
+    minute !== null
+      ? stampOf(minute) + suffix
+      : n + (night ? " evening" : " morning") + (n === 1 ? "" : "s");
+  let subtitle =
     minute === null
       ? `First ${label} logs in the last seven mornings. Three days give a median.`
       : `Median first ${label} across ${n} of the last seven mornings.`;
+  if (night) {
+    if (minute !== null)
+      subtitle = `Median ${occurrence} across ${n} past evenings.`;
+    else {
+      const live = points.find((p) => p.live);
+      if (live?.id) {
+        title = stampOf(live.minute) + suffix;
+        subtitle = `Tonight’s ${type === "pee" ? "latest" : "first"} ${label}. Three past evenings give a median.`;
+      } else
+        subtitle = `Evening ${label} logs. Three past evenings give a median.`;
+    }
+  }
   const tabs = weekTabs();
   const minutes = points.map((p) => p.minute).filter(Number.isFinite);
   const low = Math.min(...minutes),
     high = Math.max(...minutes);
   const span = Math.max(60, high - low);
   const dots = points
-    .map(({ day, id, minute: m, count }) => {
+    .map(({ day, id, minute: m, live }) => {
       const known = Number.isFinite(m);
       const y = known
         ? Math.round(50 + (70 * ((low + high) / 2 - m)) / span)
         : 50;
-      const stamp = known ? clock(m) : "–";
-      const dayLabel = dayName.format(Date.parse(day + "T12:00Z"));
-      return `<button ${count ? `data-replay-day="${day}" data-event="${esc(id)}"` : "disabled"} aria-label="${date(day)}, ${known ? names[type] + " at " + stamp + " AM" : "no timed morning " + label + " log"}${count ? ", replay day" : ""}">
+      const stamp = known ? stampOf(m) : "–";
+      const dayLabel = live
+        ? "Today"
+        : dayName.format(Date.parse(day + "T12:00Z"));
+      const desc = known
+        ? (live && type === "pee" ? "latest pee" : occurrence) +
+          " at " +
+          stamp +
+          suffix +
+          ", replay day"
+        : "no exact " + period + " " + label + " time";
+      return `<button ${live ? 'class="week-live"' : ""} ${known ? `data-replay-day="${day}" data-event="${esc(id)}"` : "disabled"} aria-label="${date(day)}, ${desc}">
       <b>${stamp}</b><span>${known ? `<i style="top:${y}%"></i>` : ""}</span>${dayLabel}</button>`;
     })
     .join("");
@@ -447,13 +545,13 @@ function drawWeek() {
     hero(title, subtitle) +
       `${tabs}
     <div class="week-dots" style="--c:${typeColor(type)}">${dots}</div>
-    <p class="wrap-caption">4 AM to noon in SF · Tap a day to replay</p>`,
+    <p class="wrap-caption">Exact times · ${night ? "4 PM–midnight" : "4 AM–noon"} SF · Tap to replay</p>`,
   );
 }
 $("weekly-chart").onclick = (ev) => {
   const b = ev.target.closest("button");
   if (b?.dataset.weekType) {
-    selectedType = currentType = b.dataset.weekType;
+    selectedType[period] = currentType = b.dataset.weekType;
     drawWeek();
     $("weekly-chart")
       .querySelector('[aria-pressed="true"]')
@@ -499,20 +597,7 @@ export function renderWrapped(events, now, tab, filter) {
     $("wrap-year").value = data.edition;
     prepareCities();
     if (!data.chapters.includes(chapter)) chapter = data.chapters[0];
-    week = weekRhythm(events, now);
-    pairs = weeklyPairs(events, now);
-    const preferred = selectedType || (pairs?.n >= 4 ? "pairs" : "meal");
-    $("weekly-chart").hidden = !week.some((w) => w.n);
-    $("week-rhythm").hidden = $("weekly-chart").hidden && data.keys.length < 7;
-    $("week-rhythm").querySelector("h2").textContent = $("weekly-chart").hidden
-      ? "Year in review"
-      : "This week";
-    currentType =
-      (preferred === "pairs" && pairs) ||
-      week.some((w) => w.type === preferred && w.n)
-        ? preferred
-        : week.find((w) => w.n)?.type || "meal";
-    drawWeek();
+    prepareWeek(events, now);
     draw();
   }
   if (prepareCities()) draw();
