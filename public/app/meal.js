@@ -1,3 +1,4 @@
+import { sharedStatus } from "../sync-status.js?v=4.35";
 import {
   careStamp,
   foodAge,
@@ -36,15 +37,7 @@ function repeatEnabled() {
   }
 }
 function repeatReady() {
-  const age = Date.now() - sync.lastChecked;
-  return (
-    navigator.onLine &&
-    !sync.lastError &&
-    sync.lastChecked &&
-    age >= 0 &&
-    age < 30000 &&
-    !sync.data.queue.some((q) => q.error)
-  );
+  return sharedStatus(sync).current;
 }
 function rhythm(now) {
   return mealRhythm(facts(), now, sync.view().profile.pantry?.hiddenFoods);
@@ -192,6 +185,7 @@ export function mealPicker({
   }
   function refresh() {
     if (!root.isConnected || busy) return;
+    connectivity();
     const now = Date.now(),
       { last, overlap } = current(now);
     if (review && key(overlap) !== review.key) {
@@ -386,11 +380,7 @@ export function mealPicker({
   const connectivity = () => {
     const line = $("meal-connectivity");
     if (!line) return;
-    const stale =
-      !navigator.onLine ||
-      !!sync.lastError ||
-      !sync.lastChecked ||
-      sync.data.queue.some((q) => q.error);
+    const stale = !sharedStatus(sync).current;
     line.hidden = !stale;
     if (stale)
       line.textContent =
@@ -401,7 +391,6 @@ export function mealPicker({
     exact.value = dateTime(time ?? Date.now());
     exact.focus({ preventScroll: true });
   }
-  connectivity();
   sync.addEventListener("status", connectivity);
   window.addEventListener("offline", connectivity);
   refresh();

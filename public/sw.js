@@ -105,6 +105,7 @@ const SHELL = [
   "/photos/winnie-wall.jpg",
   "/keepsakes.js?v=4.35",
   "/sync.js?v=4.35",
+  "/sync-status.js?v=4.35",
   "/insights.js?v=4.35",
   "/insight-view.js?v=4.35",
   "/selection.js?v=4.35",

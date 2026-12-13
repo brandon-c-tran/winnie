@@ -161,6 +161,10 @@ export class WinnieSync extends EventTarget {
       this.session = JSON.parse(localStorage.getItem("winnie:v4:session"));
     } catch {}
     if (this.session) this.data = (await this.read()) || empty();
+    window.addEventListener("offline", () => {
+      this.needsCheck = true;
+      this.emit();
+    });
     window.addEventListener("online", () => this.flush());
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) this.flush();
@@ -524,6 +528,7 @@ export class WinnieSync extends EventTarget {
         if (data.revision >= d.snapshot.revision) d.snapshot = data;
       });
     this.lastChecked = Date.now();
+    this.needsCheck = false;
     this.lastError = "";
     this.emit();
   }
@@ -610,6 +615,7 @@ export class WinnieSync extends EventTarget {
           }
           this.lastError = "";
           this.lastChecked = Date.now();
+          this.needsCheck = false;
         } catch (err) {
           if (session !== this.session) return;
           if ([400, 404, 409, 413, 415].includes(err.status)) {

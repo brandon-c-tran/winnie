@@ -1,3 +1,4 @@
+import { sharedStatus } from "../sync-status.js?v=4.35";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
 import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.35";
 import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.35";
@@ -195,41 +196,25 @@ function poopHint(events, {meal,poop}, now) {
   return `<span class="hint">After meals, often ${durationLabel(a.low)} to ${durationLabel(a.high)} later</span>`;
 }
 document.addEventListener("winnie:meal-option", () => render());
+let expiryTimer;
 export function renderSyncStatus() {
+  clearTimeout(expiryTimer);
   if (!sync.session) return;
   syncMealShortcut();
-  const pending = sync.data.queue.length, errors = sync.data.queue.filter(q=>q.error);
-  const s =
-    !navigator.onLine && !errors.length
-      ? "offline"
-      : sync.lastError || errors.length
-        ? "review"
-        : pending
-          ? "pending"
-          : "ok";
-  $("sync-chip").dataset.s = s;
-  $("sync-status").textContent =
-    s === "offline"
-      ? pending
-        ? `Offline · ${pending} not sent`
-        : "Offline"
-      : s === "review"
-        ? errors.length
-          ? `${errors.length} to review`
-          : "Sync needs attention"
-        : s === "pending"
-          ? sync.busy
-            ? "Sending"
-            : `${pending} not sent`
-          : sync.lastChecked
-            ? "Up to date"
-            : "Opening";
+  const { flag, summary, expires } = sharedStatus(sync);
+  $("sync-chip").dataset.s = flag;
+  $("sync-status").textContent = summary;
   $("sync-chip").setAttribute(
     "aria-label",
-    "Sync status: " + $("sync-status").textContent + ". Open sync details",
+    "Sync status: " + summary + ". Open sync details",
   );
+  if (expires) {
+    expiryTimer = setTimeout(
+      () => sync.dispatchEvent(new Event("status")),
+      Math.max(1, expires - Date.now() + 1),
+    );
+  }
 }
-
 export function render() {
   const paired = !!sync.session;
   $("connect").hidden = paired;

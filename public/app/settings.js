@@ -1,3 +1,4 @@
+import { sharedStatus } from "../sync-status.js?v=4.35";
 // Settings, sync status, review of conflicting or older changes, and joining.
 import { changeReview, watchReview } from "./change-review.js?v=4.35";
 import { cameraOption } from "./camera-option.js?v=4.35";
@@ -9,29 +10,35 @@ import { eventLabel } from "./entries.js?v=4.35";
 import { render } from "./today.js?v=4.35";
 
 function syncSheet() {
-  const pending = sync.data.queue.length,
-    errors = sync.data.queue.filter((q) => q.error).length;
-  const [title, msg] = sync.lastError
-    ? [
-        navigator.onLine ? "Sync needs attention" : "Offline",
-        `This phone can't reach the shared log: ${sync.lastError} New logs keep saving here and send when it's back.`,
-      ]
-    : errors
-      ? [
-          "Needs review",
-          `${errors} ${errors === 1 ? "change conflicts" : "changes conflict"} with an edit from the other phone. Pick which version to keep. Nothing is lost until you choose.`,
-        ]
-      : pending
-        ? [
-            "Not sent yet",
-            `${pending} ${pending === 1 ? "change is" : "changes are"} saved on this phone and not in the shared log yet.`,
-          ]
-        : [
-            "Up to date",
-            `Everything on this phone is in the shared log. Checked ${sync.lastChecked ? when(sync.lastChecked) : "just now"}.`,
-          ];
   openDialog(
-    `<h2 id="dialog-title">${title}</h2><p>${esc(msg)}</p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button>${errors ? '<button class="px btn" data-act="review">Review changes</button>' : ""}</div>`,
+    '<h2 id="dialog-title"></h2><p id="sync-explanation" role="status"></p><p id="sync-checked" class="fine"></p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button><button class="px btn" data-act="review" hidden>Review changes</button></div>',
+  );
+  const message = $("sync-explanation");
+  const review = $("dialog-content").querySelector('[data-act="review"]');
+  const update = () => {
+    if (!message.isConnected) return;
+    const status = sharedStatus(sync);
+    $("dialog-title").textContent = status.title;
+    message.textContent = status.message;
+    const at = sync.lastChecked;
+    $("sync-checked").textContent =
+      at > 0 && at <= Date.now()
+        ? "Last checked " + when(at)
+        : "No successful check since opening.";
+    review.hidden = !status.errors;
+  };
+  update();
+  sync.addEventListener("status", update);
+  sync.addEventListener("change", update);
+  window.addEventListener("offline", update);
+  document.addEventListener(
+    "winnie:surface-change",
+    () => {
+      sync.removeEventListener("status", update);
+      sync.removeEventListener("change", update);
+      window.removeEventListener("offline", update);
+    },
+    { once: true },
   );
 }
 export function settings() {

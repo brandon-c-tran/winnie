@@ -1,4 +1,5 @@
 // The medication form reviews entries, never schedules or recommends care.
+import { sharedStatus } from "../sync-status.js?v=4.35";
 import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.35";
 import { sync, facts } from "./services.js?v=4.35";
 import { medRows } from "./meal-history.js?v=4.35";
@@ -38,11 +39,7 @@ export function watchMedLog(form) {
     reviewed = null;
   }
   function statusLine() {
-    const stale =
-      !navigator.onLine ||
-      !!sync.lastError ||
-      !sync.lastChecked ||
-      sync.data.queue.some((q) => q.error);
+    const stale = !sharedStatus(sync).current;
     status.hidden = !stale;
     history.hidden =
       form.elements.type.value !== "medication" || (!stale && details.hidden);
