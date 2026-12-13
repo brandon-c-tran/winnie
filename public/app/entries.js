@@ -213,35 +213,66 @@ export function entry(e, { photoRecord = false, fullPhoto = false, today = false
   </div>`;
 }
 
-export function detail(id, back = null) {
-  const e = sync.view().events.find((e) => e.id === id);
-  if (!e) {
-    toast("This entry isn’t available yet. Refresh to try again.");
-    return;
-  }
+// Keep the read-only sheet current without disturbing editors, picker sessions
+// or the return button supplied by the source (meal, photos, recap or Replay).
+const detailState = new WeakMap();
+function detailContent(e, revision = e.revision) {
+  const id = e.id;
   if (e.deletedAt) {
-    openDialog(
-      `<h2 id="dialog-title">Entry removed</h2><p>${esc(eventLabel(e))}</p>${entryDate(e)}<div class="button-row"><button class="secondary" data-restore="${esc(id)}" data-revision="${e.revision}">Restore entry</button></div><p id="form-error" class="error"></p>`,
-    );
-    return;
+    const summary = [eventLabel(e), e.foods?.join(" + "), person(e.loggedBy)]
+      .filter(Boolean)
+      .join(" · ");
+    return `<h2 id="dialog-title" role="status">Entry removed</h2><p class="remove-summary">${esc(summary)}</p>${entryDate(e)}<p class="fine">Restoring puts it back for both of you.</p><div class="button-row"><button class="secondary" data-restore="${esc(id)}" data-revision="${e.revision}">Restore entry</button></div><p id="form-error" class="error" role="alert"></p>`;
   }
-  openDialog(
-    `<article class="entry-detail">
-      <div class="detail-intro">${face(e.loggedBy, "detail-portrait") || `<span class="sq" style="--c:${typeColor(e.type)}">${icon(typeIcon(e.type, e.careTitle), "ic sm")}</span>`}<div class="detail-intro-copy"><header class="detail-heading"><h2 id="dialog-title">${esc(eventLabel(e))}</h2><button class="text-button" data-edit="${esc(id)}">Edit entry</button></header><p class="detail-author">${person(e.loggedBy) ? `Logged by <strong>${esc(person(e.loggedBy))}</strong>` : "Person not recorded"}</p></div></div>
+  return `<div class="detail-intro">${face(e.loggedBy, "detail-portrait") || `<span class="sq" style="--c:${typeColor(e.type)}">${icon(typeIcon(e.type, e.careTitle), "ic sm")}</span>`}<div class="detail-intro-copy"><header class="detail-heading"><h2 id="dialog-title">${esc(eventLabel(e))}</h2><button class="text-button" data-edit="${esc(id)}">Edit entry</button></header><p class="detail-author">${person(e.loggedBy) ? `Logged by <strong>${esc(person(e.loggedBy))}</strong>` : "Person not recorded"}</p></div></div>
       <div class="detail-byline">${entryDate(e)}${reactions(e)}</div>
       ${recordedZone(e)}
-      ${e.provenance ? `<details class="detail-section"><summary>Original note</summary><p>${esc(e.provenance.header || '')}</p><pre class="source-note">${esc(e.provenance.raw || e.provenance.text || '')}</pre><p class="fine">${esc((e.provenance.flags || []).join('; '))}</p>${!e.provenance.reviewed && e.provenance.flags?.length ? `<button class="text-button" data-review-note="${esc(e.id)}">Mark source question reviewed</button>` : ''}<p class="fine">${esc(e.provenance.file || '')} ${e.provenance.line ? 'line '+e.provenance.line : ''}</p></details>` : ''}
+      ${e.provenance ? `<details class="detail-section"><summary>Original note</summary><p>${esc(e.provenance.header || "")}</p><pre class="source-note">${esc(e.provenance.raw || e.provenance.text || "")}</pre><p class="fine">${esc((e.provenance.flags || []).join("; "))}</p>${!e.provenance.reviewed && e.provenance.flags?.length ? `<button class="text-button" data-review-note="${esc(e.id)}">Mark source question reviewed</button>` : ""}<p class="fine">${esc(e.provenance.file || "")} ${e.provenance.line ? "line " + e.provenance.line : ""}</p></details>` : ""}
       ${e.pending ? '<p class="pending-dot">Not sent yet</p>' : ""}
       ${e.end_time != null && e.end_time < e.time ? '<p class="error">This historical end time is before its start. Edit the entry to correct it; its original value has been preserved.</p>' : ""}
       ${e.note ? `<p class="detail-notes">${esc(e.note)}</p>` : ""}
       ${e.foods?.length || (e.who && e.who !== "us") || e.tags?.some((t) => !QUALITY.includes(t)) ? `<div class="detail-facts">${entryFacts({ foods: e.foods, tags: (e.tags || []).filter((t) => !QUALITY.includes(t)) }, "")}${e.who && e.who !== "us" ? `<span class="entry-fact"><span class="fact-label">Care by</span><span>${esc(e.who)}</span></span>` : ""}</div>` : ""}
       ${e.type === "poop" ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map((q) => `<button aria-pressed="${e.tags?.includes(q) || false}" data-quality="${q}" data-id="${esc(id)}" class="${e.tags?.includes(q) ? "selected" : ""}">${q[0].toUpperCase() + q.slice(1)}</button>`).join("")}</div></section>` : ""}
       <section class="detail-section detail-place"><div class="detail-section-heading"><h3>Place</h3><button class="text-button" data-place="${esc(id)}">${placeLabel(e) ? "Edit place" : "Add place"}</button></div>${placeLabel(e) ? placeSummary(e) : '<p class="fine">No place recorded</p>'}${nearbyButton(e)}</section>
-      <section class="detail-section"><div class="detail-section-heading"><h3>Photos${e.photos?.length ? ` <span class="fine">${e.photos.length}</span>` : ""}</h3><div class="detail-photo-add"><button class="text-button" data-photo-camera="${esc(id)}">Take photo</button><button class="text-button" data-photo-library="${esc(id)}">Choose photo</button></div></div>${(e.photos || []).map((p) => `<figure class="detail-image"><img class="detail-photo" data-photo="${esc(p.id)}" alt="${esc(photoCaption(e))}"><figcaption class="photo-actions">${isCarePhoto(e) ? `<button class="text-button" data-keep-photo="${esc(p.id)}" data-id="${esc(id)}" aria-pressed="${p.keepsake === true}">${p.keepsake ? "Kept in Winnie" : "Keep in Winnie"}</button>` : ""}<button class="text-button" data-edit-photo-meta="${esc(p.id)}" data-id="${esc(id)}">Date & place</button><button class="text-button" data-download-photo="${esc(p.id)}">Save photo</button><button class="text-button danger" data-remove-photo="${esc(p.id)}" data-id="${esc(id)}" data-revision="${e.revision}">Remove photo</button></figcaption></figure>`).join("")}${!e.photos?.length ? '<p class="fine">No photos attached</p>' : ""}</section>
+      <section class="detail-section"><div class="detail-section-heading"><h3>Photos${e.photos?.length ? ` <span class="fine">${e.photos.length}</span>` : ""}</h3><div class="detail-photo-add"><button class="text-button" data-photo-camera="${esc(id)}">Take photo</button><button class="text-button" data-photo-library="${esc(id)}">Choose photo</button></div></div>${(e.photos || []).map((p) => `<figure class="detail-image"><img class="detail-photo" data-photo="${esc(p.id)}" alt="${esc(photoCaption(e))}"><figcaption class="photo-actions">${isCarePhoto(e) ? `<button class="text-button" data-keep-photo="${esc(p.id)}" data-id="${esc(id)}" aria-pressed="${p.keepsake === true}">${p.keepsake ? "Kept in Winnie" : "Keep in Winnie"}</button>` : ""}<button class="text-button" data-edit-photo-meta="${esc(p.id)}" data-id="${esc(id)}">Date & place</button><button class="text-button" data-download-photo="${esc(p.id)}">Save photo</button><button class="text-button danger" data-remove-photo="${esc(p.id)}" data-id="${esc(id)}" data-revision="${revision}">Remove photo</button></figcaption></figure>`).join("")}${!e.photos?.length ? '<p class="fine">No photos attached</p>' : ""}</section>
       ${["pee", "poop"].includes(e.type) ? `<section class="detail-section"><h3>Who started it?</h3><div class="signal-buttons">${["He asked", "We took him out"].map((s) => `<button aria-pressed="${e.signal === s}" data-signal="${s}" data-id="${esc(id)}" class="${e.signal === s ? "selected" : ""}">${s}</button>`).join("")}</div></section>` : e.signal ? `<p>${esc(e.signal)}</p>` : ""}
-      ${e.photos?.length || e.milestone ? `<section class="detail-section"><h3>Remembering this day</h3>${recollectionsHTML(e)}<button class="text-button" data-recollect="${esc(id)}">${e.recollections?.[sync.session?.person]?.text?'Edit my recollection':'Add a recollection'}</button></section>`:''}
-      <footer class="detail-section"><button class="text-button danger" data-delete="${esc(id)}" data-revision="${e.revision}">Remove entry</button></footer><p id="form-error" class="error" role="alert"></p>
-    </article>`,
+      ${e.photos?.length || e.milestone ? `<section class="detail-section"><h3>Remembering this day</h3>${recollectionsHTML(e)}<button class="text-button" data-recollect="${esc(id)}">${e.recollections?.[sync.session?.person]?.text ? "Edit my recollection" : "Add a recollection"}</button></section>` : ""}
+      <footer class="detail-section"><button class="text-button danger" data-delete="${esc(id)}" data-revision="${revision}">Remove entry</button></footer><p id="form-error" class="error" role="alert"></p>`;
+}
+function bindDetail(root, e, back) {
+  const id = e.id;
+  detailState.set(root, { entry: e, back });
+  if (canAdjustTime(e, sync.session?.person)) {
+    const time = $("dialog-content").querySelector(
+      ".entry-dates div:nth-child(2) dd",
+    );
+    const button = document.createElement("button");
+    button.className = "time-link";
+    button.id = "detail-time";
+    button.setAttribute(
+      "aria-label",
+      "Change " + e.type + " time, " + time.textContent,
+    );
+    button.textContent = time.textContent;
+    button.onclick = () => changeTime(id, () => detail(id, back));
+    time.replaceChildren(button);
+  }
+
+  hydratePhotos();
+}
+function activeDetail() {
+  return $("dialog-content").querySelector(".entry-detail");
+}
+export function detail(id, back = null) {
+  const e = sync.view().events.find((e) => e.id === id);
+  if (!e) {
+    toast("This entry isn’t available yet. Refresh to try again.");
+    return;
+  }
+  const returning = state.detailId === id && detailState.get(activeDetail());
+  if (returning) back ??= returning.back;
+  openDialog(
+    '<article class="entry-detail">' + detailContent(e) + "</article>",
   );
   if (back?.open && back.label) {
     const button = document.createElement("button");
@@ -252,19 +283,91 @@ export function detail(id, back = null) {
     $("dialog-content").prepend(button);
     button.focus({ preventScroll: true });
   }
-  if (canAdjustTime(e,sync.session?.person)) {
-    const time=$("dialog-content").querySelector(".entry-dates div:nth-child(2) dd");
-    const button=document.createElement("button");
-    button.className="time-link";
-    button.id="detail-time";
-    button.setAttribute("aria-label","Change "+e.type+" time, "+time.textContent);
-    button.textContent=time.textContent;
-    button.onclick=()=>changeTime(id,()=>detail(id,back));
-    time.replaceChildren(button);
-  }
   state.detailId = id;
-  track("detail");
-  hydratePhotos();
+  bindDetail(activeDetail(), e, back);
+  if (!returning) track("detail");
+}
+
+// Compare the facts shown here. Server receipts, background reactions and
+// timestamp metadata alone must not scroll a photo away or dismiss its picker.
+function detailFacts(e) {
+  return {
+    entry: [e.type, e.kind, e.careTitle, !!e.deletedAt],
+    time: [e.time, e.end_time, e.time_precision, e.timezone || homeZone],
+    caregiver: [e.loggedBy, e.who || "us"],
+    food: e.foods || [],
+    note: e.note || "",
+    tags: e.tags || [],
+    signal: e.signal || "",
+    place: [e.location || "", e.placePin || null],
+    photos: (e.photos || []).map((p) => [p.id, !!p.keepsake, p.metadata]),
+    memories: [e.milestone, e.recollections],
+    source: e.provenance,
+  };
+}
+function updatedFacts(previous, entry) {
+  const a = detailFacts(previous),
+    b = detailFacts(entry);
+  const changed = Object.keys(b).filter(
+    (k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]),
+  );
+  if (!changed.length) return "";
+  if (previous.deletedAt && !entry.deletedAt) return "Entry restored.";
+  if (changed.length > 2) return changed.length + " details updated.";
+  const what = changed.join(" and ");
+  return what[0].toUpperCase() + what.slice(1) + " updated.";
+}
+function controlKey(button) {
+  if (button.id) return button.id;
+  const { revision, ...keys } = button.dataset;
+  return JSON.stringify(keys);
+}
+export function refreshOpenEntry() {
+  const id = state.detailId;
+  if (!id || !$("dialog").open) return;
+  const root = activeDetail(),
+    prior = detailState.get(root);
+  if (!prior || prior.entry.id !== id) return;
+  const e = sync.view().events.find((row) => row.id === id);
+  if (
+    !e ||
+    e === prior.entry ||
+    e.pending ||
+    root.querySelector("[data-photo-camera]:disabled")
+  )
+    return;
+  root.querySelector(".pending-dot")?.remove();
+  const message = updatedFacts(prior.entry, e);
+  if (!message) {
+    prior.entry = e;
+    return;
+  }
+  const dialog = $("dialog"),
+    scroll = dialog.scrollTop;
+  const wasOpen = root.querySelector("details[open]");
+  const focused = root.contains(document.activeElement)
+    ? controlKey(document.activeElement)
+    : null;
+  // Keep the removal guard anchored to the version the reader actually
+  // opened. The first tap after a change still asks them to check it.
+  const revision =
+    Number(root.querySelector("[data-delete]")?.dataset.revision) ||
+    prior.entry.revision;
+  root.innerHTML =
+    (e.deletedAt
+      ? ""
+      : '<p role="status" class="changed-log">' + esc(message) + "</p>") +
+    detailContent(e, revision);
+  bindDetail(root, e, prior.back);
+  if (wasOpen && root.querySelector("details"))
+    root.querySelector("details").open = true;
+  if (focused) {
+    const target = [...root.querySelectorAll("button,summary,a")].find(
+      (b) => controlKey(b) === focused,
+    );
+    (target || $("dialog-close")).focus({ preventScroll: true });
+  }
+  dialog.scrollTop = e.deletedAt ? 0 : scroll;
 }
 export function eventLabel(e) {
   if (e.careTitle) return e.careTitle;

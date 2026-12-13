@@ -20,7 +20,7 @@ import { cachePhoto } from "./photo-display.js?v=4.35";
 import { cameraOption } from "./camera-option.js?v=4.35";
 import { track } from "./activity.js?v=4.35";
 import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.35";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
+import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.35";
 import { icon } from "../icons.js?v=4.35";
 import { render } from "./today.js?v=4.35";
 import { state } from "./state.js?v=4.35";
@@ -593,6 +593,7 @@ for (const id of ["camera-input", "library-input"])
     } finally {
       if (progress) progress.hidden = true;
       locked.forEach((button) => (button.disabled = false));
+      if (target === state.detailId) refreshOpenEntry();
       if (target === "form" && pick.form === $("event-form")) {
         const count = state.formPhotos.length;
         $("form-photo-status").textContent = count

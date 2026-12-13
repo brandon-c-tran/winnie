@@ -194,3 +194,57 @@ test("a partner greeting leaves room for Winnie and follows an immediate correct
     await other.close();
   }
 });
+
+test("the open handoff follows Kim’s corrections and removal without leaving her recap", async ({
+  page,
+  browser,
+}, info) => {
+  const shared = code(info);
+  const errors = await join(page, shared);
+  const other = await browser.newContext({ ...info.project.use });
+  try {
+    const kim = await other.newPage();
+    const peer = await join(kim, shared, "kim");
+    const id = await record(kim, "meal", 6);
+    await pull(page);
+    await page.locator("#partner-catchup").click();
+    await page.locator("#recap-list button").first().click();
+    const body = page.locator(".entry-detail");
+    await expect(body).toContainText("Beef");
+    const update = async (kind, payload = {}) => {
+      await kim.evaluate(
+        async ([id, kind, payload]) => {
+          const { sync } = await import("/app/services.js?v=4.35");
+          await sync.enqueue(kind, id, payload);
+        },
+        [id, kind, payload],
+      );
+      await expect(kim.locator("#sync-status")).toHaveText("Up to date");
+      await pull(page);
+    };
+    await body.locator("[data-edit]").focus();
+    await update("edit", { foods: ["Chicken"], note: "Finished it all" });
+    await expect(body).toContainText("Finished it all", { timeout: 2200 });
+    await expect(body).toContainText("Chicken");
+    await expect(body).not.toContainText("Beef");
+    await expect(body.locator("[data-edit]")).toBeFocused();
+    await expect(body.getByRole("status")).toContainText(
+      "Food and note updated",
+    );
+    await update("delete");
+    await expect(page.locator("#dialog-title")).toHaveText("Entry removed");
+    await expect(
+      body.locator("[data-delete], [data-edit], [data-reaction-picker]"),
+    ).toHaveCount(0);
+    await update("restore");
+    await expect(body).toContainText("Finished it all");
+    await expect(body.locator("[data-restore]")).toHaveCount(0);
+    await update("delete");
+    await page.locator(".entry-return").click();
+    await expect(page.locator("#recap-list")).toContainText("No entries left");
+    expect(peer).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await other.close();
+  }
+});
