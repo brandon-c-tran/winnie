@@ -34,10 +34,27 @@ function byHour(title, typical, start, end) {
     <div class="meal-axis" aria-hidden="true"><span>${label(start)}</span><span>${label((start + end) / 2)}</span><span>${label(end)}</span></div>
   </section>`;
 }
-export function mealHistory(r, now, away) {
+export function medRows(meds, now, away, links = false) {
+  const tag = links ? "button" : "div";
+  return meds
+    .map((e) => {
+      const text = e.careTitle || e.note || "Medication";
+      const author = person(e.loggedBy);
+      const detail = [author && "Logged by " + author, e.pending && "Not sent"]
+        .filter(Boolean)
+        .join(" · ");
+      const short = text.length > 88 ? text.slice(0, 87) + "…" : text;
+      return `<${tag} class="med-record" ${links ? `type="button" data-history-med="${esc(e.id)}"` : ""}>
+     <span class="med-symbol">${icon("pill", "ic sm")}</span>
+     <span><b>${esc(links ? short : text)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span>
+     <span>${careStamp(e, now, away).replace(" · ", "<br>")}</span>${links ? icon("right", "ic sm") : ""}</${tag}>`;
+    })
+    .join("");
+}
+export function mealHistory(r, now, away, meds = []) {
   const n = r.today.length;
   const patterns = !!(r.morning || r.later);
-  if (!patterns && n < 2) return "";
+  if (!patterns && n < 2 && !meds.length) return "";
   const count = n
     ? n + (n === 1 ? " meal" : " meals") + " today"
     : "No meals logged today";
@@ -48,8 +65,9 @@ export function mealHistory(r, now, away) {
     <span>${esc(person(e.loggedBy))}${e.pending ? " · Not sent" : ""}</span>${icon("right", "ic sm")}</button>`,
     )
     .join("");
-  return `<summary><strong>${count}${away ? " in SF" : ""}</strong><span>${patterns ? "Usual times" : "View meals"}</span>${icon("right", "ic sm")}</summary>
+  return `<summary><strong>${count}${away ? " in SF" : ""}</strong><span>${meds.length ? (patterns ? "Times & meds" : "Meals & meds") : patterns ? "Usual times" : "View meals"}</span>${icon("right", "ic sm")}</summary>
     ${rows ? `<div class="meals-today">${rows}</div>` : ""}
+    ${meds.length ? `<section class="meal-meds"><h3>Medication log · Last 48 hours</h3>${medRows(meds, now, away, true)}</section>` : ""}
     ${
       patterns
         ? `<section class="usual-meals">

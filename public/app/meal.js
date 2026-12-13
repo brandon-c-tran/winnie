@@ -3,6 +3,7 @@ import {
   foodAge,
   hasClock,
   mealContext,
+  mealMedLogs,
 } from "../care-context.js?v=4.35";
 import { elapsed } from "../care-state.js?v=4.35";
 import { mealHistory } from "./meal-history.js?v=4.35";
@@ -203,7 +204,9 @@ export function mealPicker({
       context.hidden = !html;
     }
     const timeline =
-      time === null && !review ? mealHistory(rhythm(now), now, away) : "";
+      time === null && !review
+        ? mealHistory(rhythm(now), now, away, mealMedLogs(facts(), now))
+        : "";
     if (lastHistory !== timeline) {
       history.innerHTML = lastHistory = timeline;
       history.hidden = !timeline;
@@ -282,14 +285,21 @@ export function mealPicker({
     if (history.open && !history.hidden) track("meal_times");
   };
   context.onclick = history.onclick = (ev) => {
-    const button = ev.target.closest("[data-last-meal],[data-history-meal]");
+    const button = ev.target.closest(
+      "[data-last-meal],[data-history-meal],[data-history-med]",
+    );
     if (!button || busy || !validTime()) return;
     const saved = selection();
-    track("meal_previous");
-    detail(button.dataset.lastMeal || button.dataset.historyMeal, {
-      label: "Back to meal",
-      open: () => mealPicker(saved),
-    });
+    if (!button.dataset.historyMed) track("meal_previous");
+    detail(
+      button.dataset.lastMeal ||
+        button.dataset.historyMeal ||
+        button.dataset.historyMed,
+      {
+        label: "Back to meal",
+        open: () => mealPicker(saved),
+      },
+    );
   };
   manage.onclick = () => {
     if (!busy && validTime()) foodOptionsSheet(selection());
@@ -374,11 +384,15 @@ export function mealPicker({
   const connectivity = () => {
     const line = $("meal-connectivity");
     if (!line) return;
-    const stale = !navigator.onLine || !!sync.lastError;
+    const stale =
+      !navigator.onLine ||
+      !!sync.lastError ||
+      !sync.lastChecked ||
+      sync.data.queue.some((q) => q.error);
     line.hidden = !stale;
     if (stale)
       line.textContent =
-        "Meals from the other phone may be missing. This phone will save your log.";
+        "Entries from the other phone may be missing. This phone will save your log.";
   };
   connectivity();
   sync.addEventListener("status", connectivity);

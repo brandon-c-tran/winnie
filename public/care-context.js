@@ -169,3 +169,64 @@ export function canUndoLog(e, original, person) {
     return false;
   return JSON.stringify(e.foods || []) === JSON.stringify(original.foods || []);
 }
+
+// Mealtime history is earned by repeated, separately recorded entries.
+// Never turn a pair into a claim about what was given or what is due.
+const isMed = (e) =>
+  e.type === "medication" &&
+  !e.deletedAt &&
+  !e.historical &&
+  Number.isFinite(e.time);
+export function recentMedLogs(events, now) {
+  return events
+    .filter(
+      (e) => isMed(e) && e.time <= now && e.time >= now - 48 * 60 * minute,
+    )
+    .sort((a, b) => b.time - a.time);
+}
+
+export function mealMedLogs(events, now) {
+  const recent = recentMedLogs(events, now);
+  if (!recent.length) return [];
+  const start = advanceDay(careDay(now), -13, "day");
+  const eligible = (e) =>
+    !e.deletedAt &&
+    !e.pending &&
+    !e.historical &&
+    e.source === "manual" &&
+    partnerOf(e.loggedBy) &&
+    hasClock(e) &&
+    e.time_precision !== "approx" &&
+    e.time <= now &&
+    e.time >= now - 15 * 86400000 &&
+    careDay(e.time) >= start;
+  const meals = events.filter((e) => e.type === "meal" && eligible(e));
+  const days = new Set();
+  for (const e of events) {
+    if (!isMed(e) || !eligible(e)) continue;
+    const day = careDay(e.time);
+    if (
+      meals.some(
+        (m) =>
+          m.loggedBy === e.loggedBy &&
+          Math.abs(m.time - e.time) <= 5 * minute &&
+          careDay(m.time) === day,
+      )
+    )
+      days.add(day);
+    if (days.size >= 3) return recent;
+  }
+  return [];
+}
+
+export function nearbyMedLogs(events, at, now) {
+  return events
+    .filter(
+      (e) =>
+        isMed(e) &&
+        e.time <= now &&
+        hasClock(e) &&
+        Math.abs(at - e.time) <= 15 * minute,
+    )
+    .sort((a, b) => b.time - a.time);
+}

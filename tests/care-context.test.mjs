@@ -6,6 +6,9 @@ import {
   careStamp,
   foodAge,
   mealContext,
+  mealMedLogs,
+  nearbyMedLogs,
+  recentMedLogs,
   partnerLog,
   createRecapPosition,
 } from "../public/care-context.js";
@@ -187,4 +190,62 @@ test("quick Undo will not discard edits, new attachments or someone else's work"
   }
   const poop = { ...original, type: "poop", foods: [] };
   assert.equal(canUndoLog({ ...poop, tags: ["firm"] }, poop, "kim"), true);
+});
+
+test("medication history earns a place inside Meal only for repeated recent pairs", () => {
+  const pair = (i) => [
+    meal(120 + i * 1440, { source: "manual" }),
+    meal(118 + i * 1440, { source: "manual", type: "medication" }),
+  ];
+  const events = [...pair(0), ...pair(1), ...pair(2)];
+  const show = (rows) => mealMedLogs(rows, now);
+  assert.deepEqual(show(events), [events[1], events[3]]);
+  assert.deepEqual(show([...events.slice(0, 4), ...pair(0)]), []);
+  assert.deepEqual(mealMedLogs(events, now + 48 * 3600000), []);
+  for (const override of [
+    { loggedBy: "brandon" },
+    { time_precision: "approx" },
+    { time_precision: "unknown" },
+    { pending: true },
+    { deletedAt: now },
+    { source: "import" },
+    { historical: true },
+    { time: events[4].time + 301000 },
+  ]) {
+    assert.deepEqual(
+      show(events.map((e, i) => (i === 5 ? { ...e, ...override } : e))),
+      [],
+    );
+  }
+  assert.deepEqual(show([...events.slice(0, 4), ...pair(14)]), []);
+  const acrossMidnight = [
+    meal(6, { source: "manual" }),
+    meal(2, { source: "manual", type: "medication" }),
+  ];
+  assert.deepEqual(show([...events.slice(2), ...acrossMidnight]), []);
+});
+test("medication review includes pending records and checks the selected time in either direction", () => {
+  const med = (ago, overrides = {}) =>
+    meal(ago, { type: "medication", ...overrides });
+  const first = med(135),
+    pending = med(105, { pending: true }),
+    dateOnly = med(125, { time_precision: "day" });
+  const list = [
+    first,
+    pending,
+    med(136),
+    med(-1),
+    med(120, { deletedAt: now }),
+    med(120, { historical: true }),
+    dateOnly,
+    med(3000),
+    meal(120),
+  ];
+  assert.deepEqual(nearbyMedLogs(list, meal(120).time, now), [pending, first]);
+  assert.deepEqual(recentMedLogs(list, now), [
+    pending,
+    dateOnly,
+    first,
+    list[2],
+  ]);
 });

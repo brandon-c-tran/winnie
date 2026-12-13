@@ -1362,3 +1362,77 @@
   min-height: 38px;
   background: var(--surface);
 }
+
+/* A read-only record in Meal, plus a separate check in the full entry form. */
+.meal-meds,
+.med-history,
+.med-review {
+  color: var(--text);
+  margin: 8px 0;
+}
+.meal-meds h3 {
+  padding: 6px 0;
+}
+.med-history summary {
+  cursor: pointer;
+  font: 500 14px/1.4 var(--ui);
+  padding: 12px 0;
+  min-height: 44px;
+}
+.med-history {
+  margin: 0;
+}
+.med-review {
+  padding: 12px;
+  background: var(--ground);
+  border-left: 4px solid var(--care);
+}
+.med-review p,
+.med-history p {
+  font: 400 14px/1.4 var(--ui);
+  margin-top: 6px;
+  color: var(--muted);
+}
+.med-review .button-row {
+  margin: 12px 0 0;
+}
+.med-record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(60px, 34%) auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  min-height: 50px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  color: var(--text);
+  background: transparent;
+  font: 500 13px/1.4 var(--ui);
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.med-record b {
+  display: block;
+  font-weight: 600;
+}
+.med-record small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.med-record span:last-of-type {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.med-record .med-symbol {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--care);
+  color: var(--ink);
+}
+button.med-record:active {
+  background: var(--sunk);
+}

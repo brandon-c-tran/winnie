@@ -5,6 +5,7 @@ const SHELL = [
   "/care-context.js?v=4.35",
   "/app/meal.js?v=4.35",
   "/app/meal-history.js?v=4.35",
+  "/app/med-log.js?v=4.35",
   "/meal-rhythm.js?v=4.35",
   "/app/correction.js?v=4.35",
   "/app/camera-option.js?v=4.35",
