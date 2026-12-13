@@ -427,7 +427,9 @@ export function createRoom(canvas, opts = {}) {
     canvas.width = W * k;
     canvas.height = ROOM_H * k;
     canvas.style.width = "100%";
-    canvas.style.height = (ROOM_H * cssW) / W + "px";
+    // Scale both axes together, even between a viewport change and the
+    // deferred resize. A fixed height here would distort the touch map.
+    canvas.style.height = "auto";
     layout();
     const unit = cssW / W;
     for (const [name, box] of [["switch", L.lightSwitch], ["ribbon", L.ribbon], ["closet", L.closet]]) {
@@ -1717,6 +1719,9 @@ export function createRoom(canvas, opts = {}) {
   function set(next, { instant = false } = {}) {
     const prev = { ...st };
     Object.assign(st, next);
+    // Today was hidden at startup. Measure it on first reveal so a tap
+    // cannot land on the fallback layout before ResizeObserver runs.
+    if (instant || !L) size();
     if (!L) return;
     if (instant || reduced || still) settle();
     else {
@@ -2095,8 +2100,8 @@ export function createRoom(canvas, opts = {}) {
   }
   harnessSprite?.addEventListener("load", draw, { once: true });
   shirtSprite?.addEventListener("load", draw, { once: true });
-  if (sprite.complete) size();
-  else sprite.addEventListener("load", size, { once: true });
+  if (!sprite.complete) sprite.addEventListener("load", draw, { once: true });
+  size();
   return {
     set,
     react,
