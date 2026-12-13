@@ -1,4 +1,5 @@
 // Winnie: startup. Everything else lives in ./app/.
+import { activityProfile } from "./app/activity.js?v=4.35";
 import { protectAppSelection } from "./selection.js?v=4.35";
 import { autoPlace, room, sync } from "./app/services.js?v=4.35";
 import { render, renderSyncStatus } from "./app/today.js?v=4.35";
@@ -26,6 +27,7 @@ if (["localhost", "127.0.0.1"].includes(location.hostname))
   });
 protectAppSelection();
 sync.addEventListener("profile-changed", () => {
+  activityProfile(null, false);
   autoPlace.cancelAll();
   room.pause(true);
   const warning = $("profile-changed");

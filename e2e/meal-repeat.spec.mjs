@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { code, join, toast } from "./helpers.mjs";
+import { code, goMenu, join, toast } from "./helpers.mjs";
 
 const time = new Date("2026-12-05T17:30:00-08:00");
 const ready = (page) =>
@@ -193,5 +193,67 @@ test("today’s meals and the two timing charts stay inside the picker and keep 
   await page.locator("#meal-change").click();
   await page.locator("[data-meal-ago='30']").click();
   await expect(page.locator("#meal-history")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the activity report distinguishes one visible offer from its tap without storing the food or source", async ({
+  page,
+}, info) => {
+  const errors = await fill(page, code(info));
+  const usage = () =>
+    page.evaluate(async () => {
+      const { readActivity } = await import("/app/activity.js?v=4.35");
+      const { rows } = await readActivity();
+      const counts = {};
+      for (const row of rows)
+        for (const [k, v] of Object.entries(row.counts))
+          counts[k] = (counts[k] || 0) + v;
+      return { counts, rows };
+    });
+  await expect.poll(async () => (await usage()).counts.seen_repeat).toBe(1);
+  expect((await usage()).counts.used_repeat).toBeUndefined();
+  await page.setViewportSize({ width: 951, height: 669 });
+  await repeat(page).click();
+  await ready(page);
+  await page.locator("#undo").click();
+  await ready(page);
+  await expect(repeat(page)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().setOffline(true);
+  await expect(repeat(page)).toBeHidden();
+  await page.context().setOffline(false);
+  await ready(page);
+  await expect(repeat(page)).toBeVisible();
+  await regular(page).click();
+  await page.locator("#dialog-close").click();
+  await page.locator('#week-period [data-period="morning"]').click();
+  await page.locator('#week-period [data-period="evening"]').click();
+  await goMenu(page, "navigation");
+  await page.locator("#activity-open").click();
+  await page.locator('[data-report-tab="Features"]').click();
+  const signal = page
+    .locator(".report-signal")
+    .filter({ hasText: "One-tap meal offers" });
+  await expect(signal).toContainText("1 used · 1 shown");
+  await expect(page.locator("#report-care")).toContainText("One tap 1");
+  const activity = await usage();
+  expect(activity.counts).toMatchObject({
+    seen_repeat: 1,
+    used_repeat: 1,
+    meal_repeat: 1,
+    week_evening: 1,
+    week_morning: 1,
+  });
+  expect(JSON.stringify(activity.rows)).not.toMatch(
+    /Chicken|breakfast|evening1|winnie-e2e-|brandon|kim/i,
+  );
+  await page.locator("#menu-back").click();
+  await page.locator("#count-opens").click();
+  await expect(page.locator("#activity-open")).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await repeat(page).click();
+  await ready(page);
+  expect((await usage()).rows).toEqual([]);
   expect(errors).toEqual([]);
 });

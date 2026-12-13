@@ -25,6 +25,7 @@ export const tools = {
   settings: "Settings",
 };
 export const cards = {
+  repeat: "One-tap meal offers",
   recap: "Caregiver updates",
   morning: "Morning comparison",
   nearby: "Nearby history",

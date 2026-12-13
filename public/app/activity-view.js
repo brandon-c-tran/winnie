@@ -49,6 +49,10 @@ function findings({ current, previous }) {
     hints.push(
       "Review Reliability for failed saves, blocked changes or unexpected errors.",
     );
+  if (t.seen_repeat >= 5 && current.days.seen_repeat >= 3 && !t.used_repeat)
+    hints.push(
+      `The one-tap meal button appeared ${num(t.seen_repeat)} times across ${nDays(current.days.seen_repeat)} without a tap. You can hide it in Meal under Manage foods.`,
+    );
   if (t.search >= 5 && t.no_results / t.search >= 0.3)
     hints.push(
       `${t.no_results} of ${t.search} searches returned nothing. Check how filters and search work together.`,
@@ -70,7 +74,7 @@ function findings({ current, previous }) {
     );
     if (rare.length)
       hints.push(
-        `No opens for ${rare.map((k) => tools[k]).join(", ")} across ${current.active} active days. Check whether they need a shortcut.`,
+        `No opens for ${rare.map((k) => tools[k]).join(", ")} across ${current.active} active days. These pages can stay in Menu.`,
       );
   }
   return hints.length
@@ -114,6 +118,51 @@ function overview(report) {
  <p class="report-foot">Saves count new care entries on this phone before any undo. Photo moments are separate. Sessions start with an interaction after 30 minutes away or a reload.</p>`
   );
 }
+function dailyTools(t) {
+  const lines = [
+    t.meal || t.meal_picker
+      ? row(
+          "Meals saved",
+          num(t.meal),
+          "One tap " +
+            num(t.meal_repeat) +
+            " · Logged earlier " +
+            num(t.meal_earlier),
+        )
+      : "",
+    t.meal_check
+      ? row(
+          "Second meal checks",
+          num(t.meal_check),
+          num(t.meal_another) + " logged separately in the picker",
+        )
+      : "",
+    t.time_open
+      ? row(
+          "Quick time changes",
+          num(t.time_saved) + " saved",
+          num(t.time_open) + " opened",
+        )
+      : "",
+    t.recap_open
+      ? row(
+          "Partner recap opens",
+          num(t.recap_open),
+          "Entries opened from recap · " + num(t.recap_detail),
+        )
+      : "",
+    t.week_morning || t.week_evening
+      ? row(
+          "Chart switches",
+          num(t.week_morning) + " · " + num(t.week_evening),
+          "To mornings · To evenings",
+        )
+      : "",
+  ].join("");
+  return lines
+    ? `<section class="report-group" id="report-care"><h3>Daily care</h3>${lines}</section>`
+    : "";
+}
 function features({ current, previous }) {
   const { totals: t, days } = current;
   const entries = Object.entries(tools).sort(
@@ -145,8 +194,9 @@ function features({ current, previous }) {
   return `<section class="report-group"><h3>Shown and used</h3>
   <small>Shown means at least half visible, or tapped. Used means you interacted with the card.</small>
   ${signals}
-  <p class="report-foot">Each suggestion, This week and Wrapped count once per load per day.</p>
+  <p class="report-foot">Each offer or update counts once per app load per day. A tap still counts if you undo the log.</p>
  </section>
+ ${dailyTools(t)}
  <section class="report-group"><h3>Walk suggestions</h3>
  ${row("Reviewed times", num(t.walk_review))}
  ${row("Saved after review", num(t.walk_saved))}

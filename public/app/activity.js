@@ -106,6 +106,7 @@ export async function readActivity() {
   return { available: !unavailable, enabled: false, rows: [] };
 }
 function currentCard(el) {
+  if (el.id === "meal-repeat") return "repeat";
   if (el.id === "partner-catchup") return "recap";
   if (el.id === "wrapped") return "wrapped";
   if (el.id === "weekly-chart") return "weekly";
@@ -120,7 +121,7 @@ function noteCard(el, action = false) {
   const name = currentCard(el);
   if (!name || el.hidden) return;
   const id =
-    el.dataset.recap || el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
+    el.dataset.source || el.dataset.recap || el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
   const day = careDay();
   if (day !== lastDay) {
     lastDay = day;
@@ -162,7 +163,7 @@ export function refreshCards() {
     );
     const targets = new Set(
       document.querySelectorAll(
-        "#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup",
+        "#meal-repeat,#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup",
       ),
     );
     for (const el of watched.keys())
@@ -235,7 +236,7 @@ document.addEventListener(
     track(...events);
     const card = el.closest("#week-period")
       ? document.getElementById("weekly-chart")
-      : el.closest("#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
+      : el.closest("#meal-repeat,#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
     if (card) noteCard(card, true);
   },
   true,
