@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { code, join } from "./helpers.mjs";
+import { code, join, goMemories, goMenu } from "./helpers.mjs";
 
 // iPhone Duo. Folded it is a phone, which every other spec covers. Open like a book
 // Safari reports about 951x669; open and turned upright, about 669x951.
@@ -117,16 +117,18 @@ test.describe("iPhone Duo open as a book", () => {
     await expect(page.locator("#toast")).toBeVisible();
     expect(await acrossFold(page), "toast after a log").toEqual(clear);
     for (const [open, label] of [
-      ["#plans-tab", "Plans"],
-      ["#story-tab", "Timeline"],
+      ["plans", "Plans"],
+      ["#logbook-tab", "Logbook"],
+      ['[data-filter="memories"]', "Timeline"],
       ["#places-home", "Photos"],
       ['[data-filter="places"]', "Places"],
       ['[data-story="care"]', "Care log"],
-      ["#insights-tab", "Insights"],
+      ["insights", "Insights"],
       ['[data-insights-view="lifetime"]', "Insights over time"],
       ['[data-insights-view="compare"]', "Insights compare"],
     ]) {
-      await page.locator(open).click();
+      if (["plans", "insights"].includes(open)) await goMenu(page, open);
+      else await page.locator(open).click();
       // Check Places with its map drawn, not in the moment before the atlas loads.
       if (label === "Places")
         await expect(page.locator("#travel-map")).toHaveAttribute(
@@ -142,7 +144,7 @@ test.describe("iPhone Duo open as a book", () => {
   }, info) => {
     await join(page, code(info));
     const fold = BOOK.width / 2;
-    await page.locator("#story-tab").click();
+    await goMemories(page);
     await expect(page.locator("#life-jump")).toBeHidden();
     await page
       .locator("#timeline-index")
@@ -184,8 +186,9 @@ test.describe("iPhone Duo open and upright", () => {
       })
       .toBeGreaterThan(UPRIGHT.width - 8);
     await expect(page.locator("#timeline-index")).toBeHidden();
-    for (const tab of ["#plans-tab", "#story-tab", "#insights-tab", "#today-tab"]) {
-      await page.locator(tab).click();
+    for (const tab of ["plans", "#logbook-tab", "insights", "#today-tab"]) {
+      if (["plans", "insights"].includes(tab)) await goMenu(page, tab);
+    else await page.locator(tab).click();
       expect(
         await page.evaluate(
           () =>
@@ -211,7 +214,7 @@ test("folded, the phone layout keeps the bottom tab bar and the age menu", async
   const bar = await box(page, "#tabbar");
   expect(bar.right - bar.left).toBeCloseTo(width, 0);
   expect(bar.top).toBeGreaterThan(400);
-  await page.locator("#story-tab").click();
+  await goMemories(page);
   await expect(page.locator("#life-jump")).toBeVisible();
   await expect(page.locator("#timeline-index")).toBeHidden();
 });

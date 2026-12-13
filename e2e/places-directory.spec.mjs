@@ -7,7 +7,7 @@ test("Places groups care evidence by destination, spot and recorded day", async 
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.32");
+    const { sync } = await import("/app/services.js?v=4.33");
     for (const row of [
       {
         type: "pee",
@@ -52,7 +52,7 @@ test("Places groups care evidence by destination, spot and recorded day", async 
   });
   await goPhotos(page);
   await page.locator('[data-filter="places"]').click();
-  await expect(page.locator("#story-title")).toHaveText("Story");
+  await expect(page.locator("#story-title")).toHaveText("Logbook");
   await expect(page.locator('[data-filter="places"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator("#travel-map")).toBeVisible();
   await expect(

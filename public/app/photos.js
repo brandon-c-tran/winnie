@@ -1,7 +1,7 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.32';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.32';
+import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.33';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.33';
 // Photo picking, resizing, and saving.
-import { $, clock, dateLabel, esc, uid } from "./format.js?v=4.32";
+import { $, clock, dateLabel, esc, uid } from "./format.js?v=4.33";
 import {
   closeDialog,
   openDialog,
@@ -13,13 +13,13 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.32";
-import { isCarePhoto } from "../keepsakes.js?v=4.32";
-import { facts, sync, photoURLs } from "./services.js?v=4.32";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.32";
-import { icon } from "../icons.js?v=4.32";
-import { render } from "./today.js?v=4.32";
-import { state } from "./state.js?v=4.32";
+} from "./ui.js?v=4.33";
+import { isCarePhoto } from "../keepsakes.js?v=4.33";
+import { facts, sync, photoURLs } from "./services.js?v=4.33";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.33";
+import { icon } from "../icons.js?v=4.33";
+import { render } from "./today.js?v=4.33";
+import { state } from "./state.js?v=4.33";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;

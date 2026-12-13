@@ -1,10 +1,10 @@
 import {test,expect} from '@playwright/test';
-import {join,code} from './helpers.mjs';
+import { join,code, goMemories } from './helpers.mjs';
 
 test('Life scrolls through photo days, jumps by age, and preserves source memories and album tools', async ({page},info)=>{
   const errors=await join(page,code(info));
   await page.evaluate(async()=>{
-    const {sync}=await import('/app/services.js?v=4.32');
+    const {sync}=await import('/app/services.js?v=4.33');
     const blob=await(await fetch('/photos/winnie-wall.jpg')).blob();
     for(let i=0;i<12;i++) {
       const day=`2025-${i<6?'10':'11'}-${String(i%6+4).padStart(2,'0')}`,time=Date.parse(day+'T12:00:00-08:00');
@@ -12,7 +12,7 @@ test('Life scrolls through photo days, jumps by age, and preserves source memori
       await sync.addPhoto('life-'+i,blob,{capturedAt:time,wall:day+'T12:00',timezone:'America/Los_Angeles',origin:'manual'});
     }
   });
-  await page.locator('#story-tab').click();
+  await goMemories(page);
   await expect(page.locator('.life-day')).toHaveCount(8);
   await expect(page.locator('#album-title')).toHaveCount(0);
   await expect(page.locator('.life-age').first()).toHaveText('His first weeks');

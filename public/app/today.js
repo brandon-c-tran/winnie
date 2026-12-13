@@ -1,43 +1,48 @@
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { careStates, careDay } from "../care-plans.js?v=4.32";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.32";
+import { careStates, careDay } from "../care-plans.js?v=4.33";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.33";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.32";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.32";
+} from "../care-state.js?v=4.33";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.33";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.32";
+import { weatherKind } from "../room.js?v=4.33";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.32";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.32";
+} from "./weather.js?v=4.33";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.33";
 import {
   rhythmInsights,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.32";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.32";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.32";
-import { pantryHTML } from "./pantry-view.js?v=4.32";
-import { QUALITY } from "../pantry.js?v=4.32";
-import { finishTimer, log } from "./logging.js?v=4.32";
-import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.32";
-import { html, toast } from "./ui.js?v=4.32";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.32";
-import { legacyDiff } from "./settings.js?v=4.32";
-import { renderLastTimes, renderStory } from "./library.js?v=4.32";
-import { state } from "./state.js?v=4.32";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.32";
-import { suppliesHTML } from "./supplies-view.js?v=4.32";
-import { trainingHTML } from "./trainer.js?v=4.32";
-import { openGraduation } from "./room-memory-view.js?v=4.32";
-import { openCloset } from "./room-closet.js?v=4.32";
+} from "../insights.js?v=4.33";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.33";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.33";
+import { pantryHTML } from "./pantry-view.js?v=4.33";
+import { QUALITY } from "../pantry.js?v=4.33";
+import { finishTimer, log } from "./logging.js?v=4.33";
+import { $, TYPES, face, clock, esc, person, when } from "./format.js?v=4.33";
+import { html, toast } from "./ui.js?v=4.33";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.33";
+import { legacyDiff } from "./settings.js?v=4.33";
+import { renderLastTimes, renderStory } from "./library.js?v=4.33";
+import { state } from "./state.js?v=4.33";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.33";
+import { suppliesHTML } from "./supplies-view.js?v=4.33";
+import { trainingHTML } from "./trainer.js?v=4.33";
+import { openGraduation } from "./room-memory-view.js?v=4.33";
+import { openCloset } from "./room-closet.js?v=4.33";
+import { weekOf } from "../replay.js?v=4.33";
+import { refreshReplay } from "./replay.js?v=4.33";
+import { renderWrapped } from "./wrapped.js?v=4.33";
+import { timingComparison } from "../wrapped.js?v=4.33";
+import { syncNavigation } from "./menu.js?v=4.33";
 
 const sfDate = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -51,6 +56,8 @@ const sfClock = new Intl.DateTimeFormat([], {
 });
 const away = Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
 const dayKey = (time) => localParts(time).day;
+const weekDay = new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"});
+const wallClock = minute => `${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,"0")} ${minute>=720?"PM":"AM"}`;
 let shownWeather = 0;
 let roomReady = false,
   wallKey = null;
@@ -204,6 +211,7 @@ export function render() {
   $("connect").hidden = paired;
   $("experience").hidden = !paired;
   $("tabbar").hidden = !paired;
+  syncNavigation();
   if (!paired) return;
   const view = sync.view(),
     events = facts(),
@@ -257,6 +265,8 @@ export function render() {
     .sort((a, b) => b.time - a.time);
   const running = timers.find((e) => !overdue(e, now));
   if (state.tab === "today") renderToday(events, timers, running, now);
+  refreshReplay(events);
+  renderWrapped(events, now, state.tab, state.filter);
   updateWall(view.profile);
   room.set(
     {
@@ -317,10 +327,13 @@ function renderToday(events, timers, running, now) {
   const last = events.find(
     (e) => e.time <= now && !["nap", "slumber", "walk"].includes(e.type),
   );
+  const typical = !timers.length && timingComparison(events,last,now);
+  const comparison = typical ?
+    `<small class="timing-comparison">First ${typical.period} ${last.type} · median ${wallClock(typical.minute)}${away?" SF":""} (${typical.count} days)</small>` : "";
   const status = last
     ? `<button class="status-entry" data-open="${esc(last.id)}">
         <span class="status-icon" style="--c:${typeColor(last.type)}">${icon(typeIcon(last.type, last.careTitle), "ic sm")}</span>
-        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${elapsed(last.time, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.</span>
+        <span class="status-last"><strong>${esc(eventLabel(last))}</strong> ${elapsed(last.time, now).toLowerCase()}${last.loggedBy ? `, logged by ${esc(person(last.loggedBy))}` : ""}.${comparison}</span>
         ${icon("right", "ic sm")}
       </button>`
     : "<span>No care logged yet</span>";
@@ -467,6 +480,15 @@ function renderDay(events) {
     "day-jump",
     `<strong>Today’s log</strong>${counts.join("")}${icon("right", "ic sm")}`,
   );
+  const week = weekOf(key, today, events, now);
+  $("play-day").dataset.day = today;
+  $("play-day").setAttribute("aria-label", allToday.length ? "Replay today" : "Replay latest recorded day");
+  $("replay-selected").hidden = !week.some(d => d.day === key && d.count);
+  html("day-week", week.map(({day, count}) => {
+    const date = new Date(day + "T12:00Z");
+    const label = weekDay.format(date);
+    return `<button data-week-date="${day}" aria-pressed="${key===day}" aria-label="${day}, ${count} ${count===1?"entry":"entries"}"><span>${label}</span><b>${date.getUTCDate()}</b>${count?'<i></i>':''}</button>`;
+  }).join(""));
   let strip = '<div class="lane">';
   for (const e of spans) {
     const stop = e.end_time ?? Math.min(now, end);

@@ -23,7 +23,7 @@
       content="Winnie's shared care log for Brandon and Kim."
     />
     <title>Winnie</title>
-    <link rel="manifest" href="/manifest.json?v=4.32" />
+    <link rel="manifest" href="/manifest.json?v=4.33" />
     <link
       rel="icon"
       type="image/png"
@@ -50,38 +50,46 @@
       crossorigin
     />
     <link rel="stylesheet" href="/vendor/leaflet.css" />
-    <link rel="stylesheet" href="/styles.css?v=4.32" />
+    <link rel="stylesheet" href="/styles.css?v=4.33" />
+    <link rel="stylesheet" href="/duo.css?v=4.33" />
+    <link rel="stylesheet" href="/navigation.css?v=4.33" />
+    <link rel="modulepreload" href="/navigation.js?v=4.33" />
+    <link rel="modulepreload" href="/app/menu.js?v=4.33" />
     <!-- Fetch every module in parallel instead of discovering them one import at a time. -->
-    <link rel="modulepreload" href="/app.js?v=4.32" />
-    <link rel="modulepreload" href="/app/format.js?v=4.32" />
-    <link rel="modulepreload" href="/app/state.js?v=4.32" />
-    <link rel="modulepreload" href="/app/services.js?v=4.32" />
-    <link rel="modulepreload" href="/app/ui.js?v=4.32" />
-    <link rel="modulepreload" href="/app/nav.js?v=4.32" />
-    <link rel="modulepreload" href="/app/today.js?v=4.32" />
-    <link rel="modulepreload" href="/app/library.js?v=4.32" />
-    <link rel="modulepreload" href="/app/entries.js?v=4.32" />
-    <link rel="modulepreload" href="/app/logging.js?v=4.32" />
-    <link rel="modulepreload" href="/app/forms.js?v=4.32" />
-    <link rel="modulepreload" href="/app/settings.js?v=4.32" />
-    <link rel="modulepreload" href="/app/photos.js?v=4.32" />
-    <link rel="modulepreload" href="/app/clicks.js?v=4.32" />
-    <link rel="modulepreload" href="/app/trainer.js?v=4.32" />
-    <link rel="modulepreload" href="/sync.js?v=4.32" />
-    <link rel="modulepreload" href="/room.js?v=4.32" />
-    <link rel="modulepreload" href="/icons.js?v=4.32" />
-    <link rel="modulepreload" href="/care-view.js?v=4.32" />
-    <link rel="modulepreload" href="/care-plans.js?v=4.32" />
-    <link rel="modulepreload" href="/fridge.js?v=4.32" />
-    <link rel="modulepreload" href="/fridge-model.js?v=4.32" />
-    <link rel="modulepreload" href="/places.js?v=4.32" />
-    <link rel="modulepreload" href="/places-view.js?v=4.32" />
-    <link rel="modulepreload" href="/insights.js?v=4.32" />
-    <link rel="modulepreload" href="/insight-view.js?v=4.32" />
-    <link rel="modulepreload" href="/everyday.js?v=4.32" />
-    <link rel="modulepreload" href="/care-state.js?v=4.32" />
-    <link rel="modulepreload" href="/auto-place.js?v=4.32" />
-    <link rel="modulepreload" href="/selection.js?v=4.32" />
+    <link rel="modulepreload" href="/app.js?v=4.33" />
+    <link rel="modulepreload" href="/app/wrapped.js?v=4.33" />
+    <link rel="modulepreload" href="/wrapped.js?v=4.33" />
+    <link rel="modulepreload" href="/app/replay.js?v=4.33" />
+    <link rel="modulepreload" href="/replay.js?v=4.33" />
+    <link rel="modulepreload" href="/app/format.js?v=4.33" />
+    <link rel="modulepreload" href="/app/state.js?v=4.33" />
+    <link rel="modulepreload" href="/app/services.js?v=4.33" />
+    <link rel="modulepreload" href="/app/ui.js?v=4.33" />
+    <link rel="modulepreload" href="/app/nav.js?v=4.33" />
+    <link rel="modulepreload" href="/app/today.js?v=4.33" />
+    <link rel="modulepreload" href="/app/library.js?v=4.33" />
+    <link rel="modulepreload" href="/app/entries.js?v=4.33" />
+    <link rel="modulepreload" href="/app/logging.js?v=4.33" />
+    <link rel="modulepreload" href="/app/forms.js?v=4.33" />
+    <link rel="modulepreload" href="/app/settings.js?v=4.33" />
+    <link rel="modulepreload" href="/app/photos.js?v=4.33" />
+    <link rel="modulepreload" href="/app/clicks.js?v=4.33" />
+    <link rel="modulepreload" href="/app/trainer.js?v=4.33" />
+    <link rel="modulepreload" href="/sync.js?v=4.33" />
+    <link rel="modulepreload" href="/room.js?v=4.33" />
+    <link rel="modulepreload" href="/icons.js?v=4.33" />
+    <link rel="modulepreload" href="/care-view.js?v=4.33" />
+    <link rel="modulepreload" href="/care-plans.js?v=4.33" />
+    <link rel="modulepreload" href="/fridge.js?v=4.33" />
+    <link rel="modulepreload" href="/fridge-model.js?v=4.33" />
+    <link rel="modulepreload" href="/places.js?v=4.33" />
+    <link rel="modulepreload" href="/places-view.js?v=4.33" />
+    <link rel="modulepreload" href="/insights.js?v=4.33" />
+    <link rel="modulepreload" href="/insight-view.js?v=4.33" />
+    <link rel="modulepreload" href="/everyday.js?v=4.33" />
+    <link rel="modulepreload" href="/care-state.js?v=4.33" />
+    <link rel="modulepreload" href="/auto-place.js?v=4.33" />
+    <link rel="modulepreload" href="/selection.js?v=4.33" />
     <link rel="modulepreload" href="/vendor/suncalc.js" />
   </head>
   <body>
@@ -140,6 +148,7 @@
           <section id="today-view" aria-labelledby="today-title">
             <h1 id="today-title" class="sr-only">Today</h1>
             <div class="page-a today-console">
+            <div class="room-stage">
             <div class="room" id="room-wrap">
               <canvas id="room" role="img" aria-label="Winnie's room"></canvas>
               <button id="room-lights" class="room-lights" data-room-action="lights" aria-label="Room lights" aria-pressed="false" title="Turn room lights on"><span class="sr-only">Room lights</span></button>
@@ -166,14 +175,24 @@
               </div>
             </div>
             <div class="status" id="room-status" aria-live="polite"></div>
+            </div>
+            <div class="quick-actions">
             <div id="pending-banner" class="notice" hidden></div>
             <div id="active-bar" hidden></div>
             <div id="care-actions" class="log-big"></div>
             <div id="poop-quality" class="quality-bar" hidden></div>
             <div id="log-row" class="log-row"></div>
             </div>
+            </div>
             <div class="page-b today-record">
-            <button id="day-jump" class="day-jump" aria-controls="timeline"></button>
+            <div class="day-tools">
+              <button id="day-jump" class="day-jump" aria-controls="timeline"></button>
+              <button id="play-day" aria-haspopup="dialog"><span data-icon="play"></span><span>Replay</span></button>
+            </div>
+            <section id="week-rhythm" aria-label="Winnie’s week" hidden>
+              <header><h2>This week</h2><button id="year-link"></button></header>
+              <div id="weekly-chart" aria-live="polite"></div>
+            </section>
             <section id="routine-care" class="card routine-care" aria-labelledby="routine-title"></section>
             <section
               id="also-today"
@@ -209,8 +228,10 @@
                   /></label>
                 </span>
               </div>
+              <div id="day-week" role="group" aria-label="Days this week"></div>
               <div id="day-strip" class="strip"></div>
               <p id="day-summary" class="day-summary"></p>
+              <button id="replay-selected" class="text-button" aria-haspopup="dialog" hidden><span data-icon="play"></span> Replay this day</button>
               <div id="timeline" class="timeline"></div>
             </section>
             </div>
@@ -234,15 +255,21 @@
 
           <section id="story-view" hidden aria-labelledby="story-title">
             <div class="page-a story-index">
-            <header class="view-head"><h1 id="story-title">Story</h1><button id="story-add" class="px btn ink">Add photos</button></header>
-            <div id="story-navigation" class="seg view-seg section-tabs" role="group" aria-label="Explore Winnie's story">
-              <button class="px btn" data-filter="memories">Timeline</button><button id="places-home" class="px btn" data-photo-library>Photos</button><button class="px btn" data-filter="places">Places</button><button class="px btn" data-story="care" data-history="care">Care log</button>
+            <header class="view-head"><h1 id="story-title">Logbook</h1><button id="story-add" class="px btn ink">Add entry</button></header>
+            <div id="story-navigation" class="seg view-seg section-tabs" role="group" aria-label="Explore Winnie's logbook">
+              <button class="px btn" data-story="care" data-history="care">Care log</button><button id="places-home" class="px btn" data-photo-library>Photos</button><button class="px btn" data-filter="memories">Timeline</button><button class="px btn" data-filter="places">Places</button>
             </div>
             <div id="insights-navigation" class="seg view-seg section-tabs" role="group" aria-label="Explore insights" hidden><button class="px btn" data-insights-view="recent" aria-pressed="true">Recent</button><button class="px btn" data-insights-view="lifetime" aria-pressed="false">Over time</button><button class="px btn" data-insights-view="compare" aria-pressed="false">Compare</button></div>
             <div id="story-back" class="story-back" hidden><button id="story-back-button" class="text-button">Back to Journal</button></div>
             <!-- Search and filters sit with the navigation so they stay on the left page of an open iPhone Duo. -->
             <div id="history-index" class="index-tools">
             <div id="story-tools">
+              <div class="log-filters" role="group" aria-label="Quick filters">
+                <button data-log-filter="pee" style="--c:var(--pee)"><span data-icon="pee"></span>Pee</button>
+                <button data-log-filter="poop" style="--c:var(--poop)"><span data-icon="poop"></span>Poop</button>
+                <button data-log-filter="meal" style="--c:var(--meal)"><span data-icon="meal"></span>Meal</button>
+                <button id="with-photos" aria-pressed="false" style="--c:var(--photo)"><span data-icon="photo"></span>With photos</button>
+              </div>
               <label class="search-box"><span class="sr-only">Search history</span><input id="story-search" type="search" placeholder="Search entries" aria-label="Search history"></label>
               <div class="history-filters"><label><span class="sr-only">Entry type</span><select id="history-type" aria-label="Entry type"><option value="">All entries</option></select></label>
               <details id="history-date-filters" class="date-filters"><summary>Date range</summary><div class="date-range">
@@ -262,6 +289,18 @@
             <div class="library-count"><p id="photo-count" class="fine" role="status"></p><button id="photo-clear" class="text-button" hidden>Clear filters</button></div>
             </div>
             <nav id="timeline-index" class="index-tools timeline-index" aria-label="Jump to an age" hidden></nav>
+            <div id="story-frame">
+              <section id="wrapped" aria-label="Winnie Wrapped" hidden>
+                <header>
+                  <h2 tabindex="-1">Winnie Wrapped</h2>
+                  <select id="wrap-year" aria-label="Wrapped year"></select>
+                  <button id="wrap-prev" aria-label="Previous story"><span data-icon="left"></span></button>
+                  <span id="wrap-page"></span>
+                  <button id="wrap-next" aria-label="Next story"><span data-icon="right"></span></button>
+                </header>
+                <div id="wrap-story" aria-live="polite"></div>
+              </section>
+            </div>
             </div>
           <section id="history-view" aria-label="Timeline">
             <div id="history-library">
@@ -281,12 +320,11 @@
       <nav class="tabbar" id="tabbar" aria-label="Main" hidden>
         <button id="today-tab" data-tab="today" aria-current="page">
           <span class="tab-ic" data-icon="home"></span>Today</button
-        ><button id="plans-tab" data-tab="plans">
-          <span class="tab-ic" data-icon="plans"></span>Plans</button
-        ><button id="story-tab" data-tab="story">
-          <span class="tab-ic" data-icon="photos"></span>Story</button
-        ><button id="insights-tab" data-tab="insights">
-          <span class="tab-ic" data-icon="history"></span>Insights
+        ><button id="logbook-tab" data-tab="logbook">
+          <span class="tab-ic" data-icon="book"></span>Logbook</button
+        ><button id="shortcut-tab" hidden></button
+        ><button id="menu-tab" aria-haspopup="dialog" aria-controls="nav-menu">
+          <span class="tab-ic" data-icon="menu"></span>Menu
         </button>
       </nav>
     </div>
@@ -299,6 +337,46 @@
         <span data-icon="close"></span>
       </button>
     </div>
+    <dialog id="nav-menu" aria-labelledby="nav-title">
+      <header>
+        <button id="menu-back" aria-label="Back to menu" hidden><span data-icon="left"></span></button>
+        <h2 id="nav-title" tabindex="-1">Menu</h2>
+        <button id="menu-close" autofocus aria-label="Close menu"><span data-icon="close"></span></button>
+      </header>
+      <div id="menu-body"></div>
+    </dialog>
+    <dialog id="day-replay" aria-labelledby="replay-title">
+      <div class="film">
+        <div class="replay-bar">
+          <h2 id="replay-title">Day Replay</h2>
+          <button id="replay-close" autofocus>Done</button>
+        </div>
+        <div class="scene-mat">
+          <div class="scene-window">
+            <canvas id="replay-room" aria-hidden="true"></canvas>
+            <img id="replay-photo" alt="" hidden />
+          </div>
+        </div>
+        <div class="playback">
+          <div id="replay-position"></div>
+          <input id="scrub" type="range" min="0" value="0" aria-label="Scrub through entries" />
+          <div class="transport">
+            <button id="rewind" aria-label="Previous entry"><span data-icon="left"></span></button>
+            <button id="play-pause"></button>
+            <button id="forward" aria-label="Next entry"><span data-icon="right"></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="reel">
+        <div class="replay-date">
+          <button id="replay-prev" aria-label="Previous recorded day"><span data-icon="left"></span></button>
+          <h3 id="replay-date"></h3>
+          <button id="replay-next" aria-label="Next recorded day"><span data-icon="right"></span></button>
+        </div>
+        <div id="replay-list" aria-label="Recorded entries" role="group"></div>
+        <button id="replay-source" class="text-button">View entry <span data-icon="right"></span></button>
+      </div>
+    </dialog>
     <dialog id="dialog" aria-labelledby="dialog-title">
       <div class="dialog-top">
         <span class="grab" aria-hidden="true"></span>
@@ -319,6 +397,6 @@
       accept="application/json,.json"
       hidden
     />
-    <script type="module" src="/app.js?v=4.32"></script>
+    <script type="module" src="/app.js?v=4.33"></script>
   </body>
 </html>

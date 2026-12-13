@@ -1,4 +1,4 @@
-import { goTimeline, goPhotos } from './helpers.mjs';
+import { goTimeline, goPhotos, goMenu } from './helpers.mjs';
 import { test, expect } from "@playwright/test";
 import { code, join, toast } from "./helpers.mjs";
 
@@ -13,7 +13,7 @@ test("Today opens on the room with the log buttons and tabs", async ({
   await expect(page.locator('#care-actions [data-log="poop"]')).toContainText(
     "Poop",
   );
-  for (const tab of ["Today", "Plans", "Story", "Insights"])
+  for (const tab of ["Today", "Logbook", "Menu"])
     await expect(page.locator("#tabbar")).toContainText(tab);
   await expect(page.locator("#room-status")).toHaveText(/Pee .+ago\./);
   expect(errors).toEqual([]);
@@ -95,7 +95,7 @@ test("a recurring bath plan shows in Up next and Done logs it", async ({
   page,
 }, info) => {
   await join(page, code(info));
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await page.locator('#plans-view .view-head [data-care-action="new"]').click();
   await page.locator('[data-care-template="Bath"]').click();
   const form = page.locator("#care-plan-form");
@@ -134,7 +134,7 @@ test("History searches and Trends draws the selected-window chart", async ({
   await goTimeline(page);
   await page.locator("#story-search").fill("poop");
   await expect(page.locator("#story-items")).toContainText("Poop");
-  await page.locator('#insights-tab').click();
+  await goMenu(page, "insights");
   await expect(page.locator("#story-items")).toContainText(
     "Pee and poop, last 28 days",
   );
@@ -145,7 +145,7 @@ test("All entries in Trends opens the full History log", async ({
 }, info) => {
   await join(page, code(info));
   await goTimeline(page);
-  await page.locator('#insights-tab').click();
+  await goMenu(page, "insights");
   await page.locator('[data-act="all-history"]').click();
   await expect(page.locator('[data-history="care"]')).toHaveAttribute(
     "aria-pressed",
@@ -255,7 +255,7 @@ test("a log the size of the real one opens and stays responsive", async ({
   });
   await goTimeline(page);
   await expect(page.locator("#story-count")).toContainText("entries");
-  await page.locator('#insights-tab').click();
+  await goMenu(page, "insights");
   await expect(page.locator("#insight-activity")).toHaveValue("poop");
   await expect(page.locator("article.rhythm-answer").first()).toBeVisible();
   expect(errors).toEqual([]);

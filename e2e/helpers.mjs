@@ -24,10 +24,17 @@ export async function join(page, shared, who = "brandon") {
 export const toast = (page) => page.locator("#toast-text");
 
 export async function goTimeline(page) {
-  await page.locator('#story-tab').click();
-  await page.locator('[data-story="care"]').click();
+  await page.locator('#logbook-tab').click();
 }
 export async function goPhotos(page) {
-  await page.locator('#story-tab').click();
+  await page.locator('#logbook-tab').click();
   await page.locator('#places-home').click();
+}
+export async function goMemories(page) {
+  await page.locator('#logbook-tab').click();
+  await page.locator('[data-filter="memories"]').click();
+}
+export async function goMenu(page, key) {
+  await page.locator('#menu-tab').click();
+  await page.locator(`[data-menu-page="${key}"]`).click();
 }

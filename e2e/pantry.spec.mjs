@@ -1,4 +1,4 @@
-import { goTimeline } from './helpers.mjs';
+import { goTimeline, goMenu } from './helpers.mjs';
 import { test, expect } from "@playwright/test";
 import { code, join, toast } from "./helpers.mjs";
 
@@ -14,7 +14,7 @@ async function addFood(page, name, perBag, onHand) {
 
 test("food on hand: add, restock, and the order reminder in Up next", async ({ page }, info) => {
   const errors = await join(page, code(info));
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await addFood(page, "Beef", 14, 3);
   const row = page.locator(".pantry .food-row", { hasText: "Beef" });
   await expect(row).toContainText("3 meals");
@@ -36,7 +36,7 @@ test("food on hand: add, restock, and the order reminder in Up next", async ({ p
   await page.locator('#log-row [data-log="meal"]').click();
   await expect(page.locator('[data-food="Beef"]')).toContainText("17 left");
   await page.locator('[data-food="Beef"]').click();
-  await page.locator("#plans-tab").click();
+  await goMenu(page, "plans");
   await expect(row).toContainText("16 meals");
   expect(errors).toEqual([]);
 });
@@ -62,7 +62,7 @@ test("poop quality: tag right after a poop, then it shows by food in Trends", as
   await page.keyboard.press("Escape");
 
   await goTimeline(page);
-  await page.locator('#insights-tab').click();
+  await goMenu(page, "insights");
   await page.locator('#insight-activity').selectOption('poop');
   await expect(page.locator(".by-food")).toContainText("Chicken");
   await expect(page.locator(".by-food")).toContainText("1 of 3 soft or loose");
@@ -106,13 +106,13 @@ test("food options can be removed, synced and restored without changing past mea
 
 test("removing pantry stock also removes its historical meal option", async ({ page }, info) => {
   await join(page, code(info));
-  await page.locator('#plans-tab').click();
+  await goMenu(page, "plans");
   await addFood(page, 'Beef', 14, 14);
   await page.locator('#today-tab').click();
   await page.locator('#log-row [data-log="meal"]').click();
   await page.locator('[data-food="Beef"]').click();
   await expect(toast(page)).toContainText('Meal logged');
-  await page.locator('#plans-tab').click();
+  await goMenu(page, "plans");
   await page.locator('.pantry [data-pantry="edit"]').click();
   await page.locator('[data-pantry="remove"]').click();
   await page.locator('#today-tab').click();

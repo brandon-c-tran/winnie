@@ -1,20 +1,20 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { careStates, completionId } from "../care-plans.js?v=4.32";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.32";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.32";
-import { durationLabel } from "../insights.js?v=4.32";
+import { careStates, completionId } from "../care-plans.js?v=4.33";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.33";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.33";
+import { durationLabel } from "../insights.js?v=4.33";
 import {
   sleepContext,
   foodChoices,
   normalizeFood,
-} from "../everyday.js?v=4.32";
+} from "../everyday.js?v=4.33";
 import {
   autoPlace,
   autoPlaceEnabled,
   facts,
   room,
   sync,
-} from "./services.js?v=4.32";
+} from "./services.js?v=4.33";
 import {
   $,
   TYPES,
@@ -24,7 +24,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.32";
+} from "./format.js?v=4.33";
 import {
   closeDialog,
   retainDialogDraft,
@@ -35,13 +35,13 @@ import {
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.32";
-import { detail } from "./entries.js?v=4.32";
-import { editForm } from "./forms.js?v=4.32";
-import { render } from "./today.js?v=4.32";
-import { state } from "./state.js?v=4.32";
-import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.32";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.32";
+} from "./ui.js?v=4.33";
+import { detail } from "./entries.js?v=4.33";
+import { editForm } from "./forms.js?v=4.33";
+import { render } from "./today.js?v=4.33";
+import { state } from "./state.js?v=4.33";
+import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.33";
+import { pantryNow, savePantry } from "./pantry-view.js?v=4.33";
 
 let mealSubmitting = false;
 let pressTimer = 0;

@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { code, join } from "./helpers.mjs";
+import { code, join, goMemories } from "./helpers.mjs";
 
 async function seed(page) {
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.32");
+    const { sync } = await import("/app/services.js?v=4.33");
     const blob = await (await fetch("/photos/winnie-wall.jpg")).blob();
     for (const [id, day, note] of [
       ["early", "2025-09-05", "Before home"],
@@ -30,7 +30,7 @@ async function seed(page) {
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
 }
 async function memories(page) {
-  await page.locator("#story-tab").click();
+  await goMemories(page);
   await page.locator('[data-filter="memories"]').click();
   await page.locator('#life-yearbook-tool > summary').click();
 }
@@ -123,9 +123,9 @@ test("photo picker reaches the full library with a bounded grid and date search"
   const errors = await join(page, code(info));
   await seed(page);
   await page.evaluate(async () => {
-    const { pickMemoryPhoto } = await import("/app/photo-picker.js?v=4.32");
-    const { selectedPhotos } = await import("/lifetime.js?v=4.32");
-    const { facts } = await import("/app/services.js?v=4.32");
+    const { pickMemoryPhoto } = await import("/app/photo-picker.js?v=4.33");
+    const { selectedPhotos } = await import("/lifetime.js?v=4.33");
+    const { facts } = await import("/app/services.js?v=4.33");
     const source = selectedPhotos(facts())[0];
     const photos = Array.from({ length: 5000 }, (_, i) => ({
       ...source,
