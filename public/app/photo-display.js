@@ -1,7 +1,7 @@
 // A long album can have years of full-size images. Native loading="lazy"
 // only defers decoding after src is assigned. Our IndexedDB and network
 // reads happen earlier, so schedule them around the viewport too.
-import { photoURLs, sync } from "./services.js?v=4.37";
+import { photoURLs, sync } from "./services.js?v=4.38";
 
 const windowSize = 32,
   parallel = 4;

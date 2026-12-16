@@ -1,4 +1,4 @@
-import { canCaptureHere, capturePlace, validPin } from "./care-state.js?v=4.37";
+import { canCaptureHere, capturePlace, validPin } from "./care-state.js?v=4.38";
 
 // One request per new entry. Never wait for GPS before saving care.
 export function createAutoPlace({

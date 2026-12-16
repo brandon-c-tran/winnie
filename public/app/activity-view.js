@@ -6,10 +6,10 @@ import {
   summarize,
   tools,
   retention,
-} from "../activity.js?v=4.37";
-import { careDay } from "../care-plans.js?v=4.37";
-import { readActivity } from "./activity.js?v=4.37";
-import { $ } from "./format.js?v=4.37";
+} from "../activity.js?v=4.38";
+import { careDay } from "../care-plans.js?v=4.38";
+import { readActivity } from "./activity.js?v=4.38";
+import { $ } from "./format.js?v=4.38";
 
 const date = (d) =>
   new Date(d + "T12:00Z").toLocaleDateString("en-US", {

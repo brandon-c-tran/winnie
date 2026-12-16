@@ -1,8 +1,8 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.37';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.37';
+import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.38';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.38';
 // Photo picking, resizing, and saving.
-import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.37";
-import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.37";
+import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.38";
+import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.38";
 import {
   closeDialog,
   openDialog,
@@ -14,16 +14,18 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.37";
-import { isCarePhoto } from "../keepsakes.js?v=4.37";
-import { cachePhoto } from "./photo-display.js?v=4.37";
-import { cameraOption } from "./camera-option.js?v=4.37";
-import { track } from "./activity.js?v=4.37";
-import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.37";
-import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.37";
-import { icon } from "../icons.js?v=4.37";
-import { render } from "./today.js?v=4.37";
-import { state } from "./state.js?v=4.37";
+} from "./ui.js?v=4.38";
+import { isCarePhoto } from "../keepsakes.js?v=4.38";
+import { entryHistory } from "../entry-history.js?v=4.38";
+import { compareLog } from "./photo-history-view.js?v=4.38";
+import { cachePhoto } from "./photo-display.js?v=4.38";
+import { cameraOption } from "./camera-option.js?v=4.38";
+import { track } from "./activity.js?v=4.38";
+import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.38";
+import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.38";
+import { icon } from "../icons.js?v=4.38";
+import { render } from "./today.js?v=4.38";
+import { state } from "./state.js?v=4.38";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;
@@ -418,6 +420,7 @@ export function choosePhoto(
 function savedPhotos(id, ids) {
   const entry = sync.view().events.find((e) => e.id === id);
   if (!entry) return;
+  const previous = entryHistory(facts(),entry)?.compare;
   openDialog(
     `<h2 id="dialog-title">Photo saved</h2><div class="saved-photos">${(
       entry.photos || []
@@ -431,6 +434,16 @@ function savedPhotos(id, ids) {
         "",
       )}</div><div class="button-row"><button class="primary" data-act="close">Done</button><button class="text-button" data-open="${esc(id)}">View care entry</button></div>${entry.type==="poop"?`<section class="saved-camera">${cameraOption()}</section>`:""}<p id="form-error" class="error" role="alert"></p>`,
   );
+  if (previous) {
+    for (const figure of document.querySelectorAll(".saved-photos figure")) {
+      const photo = figure.querySelector("img").dataset.photo;
+      const compare = document.createElement("button");
+      compare.className = "secondary saved-compare";
+      compare.textContent = "Compare with earlier photo";
+      compare.onclick = () => compareLog(id,photo,previous,()=>savedPhotos(id,ids));
+      figure.append(compare);
+    }
+  }
   hydratePhotos();
 }
 for (const id of ["camera-input", "library-input"])
@@ -569,8 +582,13 @@ for (const id of ["camera-input", "library-input"])
         if (ready) {
           track("camera_saved");
           if (sameSheet && state.quickPhoto?.id === target) closeDialog();
+          const entry = facts().find(e => e.id === target);
+          const previous = entryHistory(facts(), entry)?.compare;
           toast("Poop and photo saved", null, [
             ["Review", () => detail(target)],
+            ...(previous && attached.length ? [
+              ["Compare", () => compareLog(target, attached[0], previous, closeDialog)]
+            ] : []),
           ]);
         } else {
           toast(

@@ -5,13 +5,13 @@ import {
   wovenRug,
   wallpaper,
   outlook,
-} from "./room-art.js?v=4.37";
+} from "./room-art.js?v=4.38";
 import {
   caterpillar,
   fetchFrame,
   playLength,
   toyRest,
-} from "./fetch-play.js?v=4.37";
+} from "./fetch-play.js?v=4.38";
 import {
   getPosition,
   getTimes,
@@ -2345,6 +2345,7 @@ export function createRoom(canvas, opts = {}) {
     hasPhoto = !!img;
     photoRev++;
     draw();
+    if (!still) canvas.dispatchEvent(new Event("wallchange"));
   }
   function hit(ax, ay) {
     const inR = (b, pad = 2) =>
@@ -2486,7 +2487,15 @@ export function createRoom(canvas, opts = {}) {
         still: true,
         preview: true,
       });
-      if (wallPhoto) sample.setPhoto(wallPhoto);
+      const update = () => sample.setPhoto(wallPhoto);
+      if (wallPhoto) update();
+      // The picture may arrive later than the preview, especially offline.
+      canvas.addEventListener("wallchange", update);
+      document.addEventListener(
+        "winnie:surface-change",
+        () => canvas.removeEventListener("wallchange", update),
+        { once: true },
+      );
       return (room, when) =>
         sample.set(
           {

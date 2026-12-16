@@ -225,7 +225,7 @@ test("all six actions and the last food fit in intermediate postures with real c
   await page.clock.setFixedTime(new Date("2026-12-11T11:58:24-08:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     for (const [type, minutes] of [
       ["pee", 30],
       ["poop", 25],

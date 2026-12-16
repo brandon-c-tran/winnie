@@ -3,7 +3,7 @@ import { code, join } from "./helpers.mjs";
 
 const scene = (page) =>
   page.evaluate(async () => {
-    const { room, sync } = await import("/app/services.js?v=4.37");
+    const { room, sync } = await import("/app/services.js?v=4.38");
     return {
       theme: room.theme,
       playing: room.playing,
@@ -106,7 +106,7 @@ test("a real caterpillar tap yields to a saved log, a timer and reduced motion",
   // Finger down on Winnie. His moving sprite uncovers the door before
   // finger up. This is still a pat, never the start of a walk.
   await page.evaluate(async () => {
-    const { room } = await import("/app/services.js?v=4.37");
+    const { room } = await import("/app/services.js?v=4.38");
     const canvas = document.getElementById("room");
     const rect = canvas.getBoundingClientRect();
     const door = room.layout.door;
@@ -143,7 +143,7 @@ test("a real caterpillar tap yields to a saved log, a timer and reduced motion",
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   await start();
   await page.evaluate(async () => {
-    const { room } = await import("/app/services.js?v=4.37");
+    const { room } = await import("/app/services.js?v=4.38");
     room.set({ sleep: "nap" }, { instant: true });
   });
   expect(await scene(page)).toMatchObject({
@@ -153,7 +153,7 @@ test("a real caterpillar tap yields to a saved log, a timer and reduced motion",
     outfit: "bandanna",
   });
   await page.evaluate(async () =>
-    (await import("/app/services.js?v=4.37")).room.set(
+    (await import("/app/services.js?v=4.38")).room.set(
       { sleep: null },
       { instant: true },
     ),

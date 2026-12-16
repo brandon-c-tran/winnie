@@ -1,10 +1,10 @@
 // Connect a pee and the next poop as two recorded facts. Pairing is read-only.
 // No route or duration of a walk can be recovered from two phone fixes.
-import { usable } from "./lifetime.js?v=4.37";
-import { careDay, advanceDay } from "./care-plans.js?v=4.37";
-import { localParts, quantile } from "./insights.js?v=4.37";
-import { validPin } from "./care-state.js?v=4.37";
-import { distanceKm } from "./places.js?v=4.37";
+import { usable } from "./lifetime.js?v=4.38";
+import { careDay, advanceDay } from "./care-plans.js?v=4.38";
+import { localParts, quantile } from "./insights.js?v=4.38";
+import { validPin } from "./care-state.js?v=4.38";
+import { distanceKm } from "./places.js?v=4.38";
 
 const minute = 60000;
 const timed = (e) =>

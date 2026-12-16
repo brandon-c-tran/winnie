@@ -4,14 +4,14 @@ import {
   partnerLog,
   partnerOf,
   createRecapPosition,
-} from "../care-context.js?v=4.37";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.37";
-import { $, esc, face, person, careClock } from "./format.js?v=4.37";
-import { detail, eventLabel } from "./entries.js?v=4.37";
-import { openDialog, html } from "./ui.js?v=4.37";
-import { state } from "./state.js?v=4.37";
-import { track } from "./activity.js?v=4.37";
-import { facts, sync } from "./services.js?v=4.37";
+} from "../care-context.js?v=4.38";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.38";
+import { $, esc, face, person, careClock } from "./format.js?v=4.38";
+import { detail, eventLabel } from "./entries.js?v=4.38";
+import { openDialog, html } from "./ui.js?v=4.38";
+import { state } from "./state.js?v=4.38";
+import { track } from "./activity.js?v=4.38";
+import { facts, sync } from "./services.js?v=4.38";
 
 const away =
   Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";

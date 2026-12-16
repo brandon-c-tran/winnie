@@ -5,17 +5,17 @@ const ready = (page) =>
   expect(page.locator("#sync-status")).toHaveText("Up to date");
 const refresh = (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     await sync.refresh();
   });
 const read = (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     return sync.view().events.find((x) => x.id === "dinner");
   });
 const edit = async (page, payload) => {
   await page.evaluate(async (p) => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     await sync.enqueue("edit", "dinner", p);
   }, payload);
   await ready(page);
@@ -30,7 +30,7 @@ async function devices(page, browser, info, run) {
   const shared = code(info);
   const errors = await join(page, shared);
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     await sync.enqueue("create", "dinner", {
       type: "meal",
       time: Date.now() - 300000,
@@ -100,7 +100,7 @@ test("a second partner edit invalidates the decision without moving the buttons"
   await devices(page, browser, info, async (kim) => {
     await page.context().setOffline(true);
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       await sync.enqueue("edit", "dinner", { note: "Mine" });
     });
     await edit(kim, { note: "First update" });
@@ -126,7 +126,7 @@ test("reviewing one change never sends a separate deletion behind it", async ({
   await devices(page, browser, info, async (kim) => {
     await page.context().setOffline(true);
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       await sync.enqueue("edit", "dinner", { note: "Mine" });
       await sync.enqueue("delete", "dinner");
     });

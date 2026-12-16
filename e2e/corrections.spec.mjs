@@ -3,7 +3,7 @@ import { code, join, toast } from "./helpers.mjs";
 
 const read = (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     return sync
       .view()
       .events.filter(
@@ -168,13 +168,13 @@ test("Undo protects a partner's change, and the corrected detail is still editab
     await confirm(page);
     const id = (await read(page)).find((e) => e.type === "pee").id;
     await kim.evaluate(async (id) => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       await sync.refresh();
       await sync.enqueue("edit", id, { note: "At the gate" });
     }, id);
     await confirm(kim);
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       await sync.refresh();
     });
     await page.locator("#undo").click();
@@ -289,7 +289,7 @@ test("a partner sync between press and release cannot swallow a care tap or a ho
       await p.evaluate(() => localStorage.setItem("winnie:auto-place", "off"));
     const syncDuring = async (selector, type, hold = false) => {
       const key = await kim.evaluate(async (type) => {
-        const { sync } = await import("/app/services.js?v=4.37");
+        const { sync } = await import("/app/services.js?v=4.38");
         const id = crypto.randomUUID();
         await sync.enqueue("create", id, {
           type,
@@ -307,7 +307,7 @@ test("a partner sync between press and release cannot swallow a care tap or a ho
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       const arrived = await page.evaluate(async (id) => {
-        const { sync } = await import("/app/services.js?v=4.37");
+        const { sync } = await import("/app/services.js?v=4.38");
         await sync.refresh();
         return sync.view().events.some((e) => e.id === id);
       }, key);
@@ -351,7 +351,7 @@ test("a double tap makes one log, but explicit Undo or a failed save permits an 
   await expect(toast(page)).toContainText("Undone");
   expect(await read(page)).toHaveLength(0);
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     const save = sync.queueCommand.bind(sync);
     sync.queueCommand = (...args) => {
       sync.queueCommand = save;
@@ -382,7 +382,7 @@ test("Undo offline takes back an unsent log, its pin and consistency before any 
   await page.context().setOffline(true);
   const count = () =>
     page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       return (await sync.read()).queue.length;
     });
   await page.locator("#care-actions [data-log=poop]").click();
