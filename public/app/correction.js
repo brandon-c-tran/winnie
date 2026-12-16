@@ -1,9 +1,9 @@
 // Change a timestamp on the original log, even before its first sync.
 // Never ask for a new location, and do not overwrite the entry's other fields.
-import { canAdjustTime } from "../care-context.js?v=4.37";
-import { validPin } from "../care-state.js?v=4.37";
-import { icon } from "../icons.js?v=4.37";
-import { track } from "./activity.js?v=4.37";
+import { canAdjustTime } from "../care-context.js?v=4.38";
+import { validPin } from "../care-state.js?v=4.38";
+import { icon } from "../icons.js?v=4.38";
+import { track } from "./activity.js?v=4.38";
 import {
   $,
   TYPES,
@@ -12,9 +12,9 @@ import {
   dayKey,
   dateTime,
   esc,
-} from "./format.js?v=4.37";
-import { autoPlace, facts, sync } from "./services.js?v=4.37";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.37";
+} from "./format.js?v=4.38";
+import { autoPlace, facts, sync } from "./services.js?v=4.38";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.38";
 
 const stamp = (time) =>
   (dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " at ") +

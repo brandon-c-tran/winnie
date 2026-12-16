@@ -2,13 +2,13 @@ import { test, expect } from "@playwright/test";
 import { code, join, goTimeline } from "./helpers.mjs";
 const pull = (p) =>
   p.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.37");
+    const { sync } = await import("/app/services.js?v=4.38");
     await sync.refresh();
   });
 async function record(p, type, ago = 0) {
   const id = await p.evaluate(
     async ({ type, ago }) => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       const id = crypto.randomUUID();
       await sync.enqueue("create", id, {
         type,
@@ -64,7 +64,7 @@ test("partner recap survives background sync and reload, links to sources and pr
     await expect(page.locator("#recap-list button")).toHaveCount(3);
     await expect(page.locator("#recap-list .recap-count")).toHaveCount(1);
     await kim.evaluate(async (id) => {
-      const { sync } = await import("/app/services.js?v=4.37");
+      const { sync } = await import("/app/services.js?v=4.38");
       await sync.enqueue("delete", id);
     }, poop);
     await expect(kim.locator("#sync-status")).toHaveText("Up to date");
@@ -145,7 +145,7 @@ test("a partner greeting leaves room for Winnie and follows an immediate correct
     const change = async (kind) => {
       await b.evaluate(
         async ({ kind, id }) => {
-          const { sync } = await import("/app/services.js?v=4.37");
+          const { sync } = await import("/app/services.js?v=4.38");
           await sync.enqueue(
             kind,
             id,
@@ -214,7 +214,7 @@ test("the open handoff follows Kim’s corrections and removal without leaving h
     const update = async (kind, payload = {}) => {
       await kim.evaluate(
         async ([id, kind, payload]) => {
-          const { sync } = await import("/app/services.js?v=4.37");
+          const { sync } = await import("/app/services.js?v=4.38");
           await sync.enqueue(kind, id, payload);
         },
         [id, kind, payload],

@@ -1,24 +1,25 @@
-import { track } from "./activity.js?v=4.37";
-import { recordDay } from '../lifetime.js?v=4.37';
-import { isCarePhoto } from "../keepsakes.js?v=4.37";
-import { createReactionPicker } from "./reaction-picker.js?v=4.37";
-import { recollectionsHTML } from './recollections.js?v=4.37';
+import { track } from "./activity.js?v=4.38";
+import { bindEntryHistory } from "./entry-history-view.js?v=4.38";
+import { recordDay } from '../lifetime.js?v=4.38';
+import { isCarePhoto } from "../keepsakes.js?v=4.38";
+import { createReactionPicker } from "./reaction-picker.js?v=4.38";
+import { recollectionsHTML } from './recollections.js?v=4.38';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.37";
-import { QUALITY } from "../pantry.js?v=4.37";
-import { placeLabel } from "../places.js?v=4.37";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.37";
-import { photoCaption } from "../everyday.js?v=4.37";
-import { hydratePhotos } from "./photo-display.js?v=4.37";
+import { overdue } from "../care-state.js?v=4.38";
+import { QUALITY } from "../pantry.js?v=4.38";
+import { placeLabel } from "../places.js?v=4.38";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.38";
+import { photoCaption } from "../everyday.js?v=4.38";
+import { hydratePhotos } from "./photo-display.js?v=4.38";
 export { hydratePhotos };
-import { room, sync } from "./services.js?v=4.37";
-import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.37";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.37";
-import { nearbyButton } from "./nearby.js?v=4.37";
-import { placeSummary } from "./forms.js?v=4.37";
-import { state } from "./state.js?v=4.37";
-import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.37";
-import { changeTime } from "./correction.js?v=4.37";
+import { room, sync } from "./services.js?v=4.38";
+import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.38";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.38";
+import { nearbyButton } from "./nearby.js?v=4.38";
+import { placeSummary } from "./forms.js?v=4.38";
+import { state } from "./state.js?v=4.38";
+import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.38";
+import { changeTime } from "./correction.js?v=4.38";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
 // revision only if this was the sole change since the detail was opened.
@@ -245,6 +246,12 @@ function detailContent(e, revision = e.revision) {
 function bindDetail(root, e, back) {
   const id = e.id;
   detailState.set(root, { entry: e, back });
+  // A picture is the main reason to revisit many of these logs. Leave
+  // empty attachment controls below the location when there isn't one.
+  const photos = root.querySelector(".detail-image")?.closest("section");
+  const place = root.querySelector(".detail-place");
+  if (photos && place) place.before(photos);
+  bindEntryHistory(root, e, back);
   if (canAdjustTime(e, sync.session?.person)) {
     const time = $("dialog-content").querySelector(
       ".entry-dates div:nth-child(2) dd",
@@ -382,6 +389,8 @@ export function refreshOpenEntry() {
     }
     return;
   }
+  // Another entry can change the neighbors even when this one is unedited.
+  if (!prior.missing && !e.deletedAt) bindEntryHistory(root, e, prior.back);
   if (!prior.missing && (e === prior.entry || e.pending)) return;
   if (!e.pending) root.querySelector(".pending-dot")?.remove();
   const message = prior.missing

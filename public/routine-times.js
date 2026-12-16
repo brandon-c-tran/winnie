@@ -1,6 +1,6 @@
-import { localParts, quantile } from "./insights.js?v=4.37";
-import { advanceDay } from "./care-plans.js?v=4.37";
-import { usable, recordDay, comparePeriods } from "./lifetime.js?v=4.37";
+import { localParts, quantile } from "./insights.js?v=4.38";
+import { advanceDay } from "./care-plans.js?v=4.38";
+import { usable, recordDay, comparePeriods } from "./lifetime.js?v=4.38";
 
 // Each date contributes at most one mark per window. Count completed
 // windows only. Neither estimated clocks nor missing days move the median.

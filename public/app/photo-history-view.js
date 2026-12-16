@@ -3,29 +3,31 @@ import {
   dateMatches,
   photoPeriod,
   previousMeal,
-} from "../photo-history.js?v=4.37";
-import { ageAt, recordDay, usable } from "../lifetime.js?v=4.37";
-import { isCarePhoto } from "../keepsakes.js?v=4.37";
-import { localParts } from "../insights.js?v=4.37";
-import { placeLabel } from "../places.js?v=4.37";
-import { QUALITY } from "../pantry.js?v=4.37";
-import { icon } from "../icons.js?v=4.37";
-import { $, dateLabel, esc, face, person } from "./format.js?v=4.37";
+} from "../photo-history.js?v=4.38";
+import { ageAt, recordDay, usable } from "../lifetime.js?v=4.38";
+import { isCarePhoto } from "../keepsakes.js?v=4.38";
+import { localParts } from "../insights.js?v=4.38";
+import { placeLabel } from "../places.js?v=4.38";
+import { QUALITY } from "../pantry.js?v=4.38";
+import { icon } from "../icons.js?v=4.38";
+import { $, dateLabel, esc, face, person } from "./format.js?v=4.38";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.37";
-import { openReplay } from "./replay.js?v=4.37";
-import { dayPage } from "./journal-view.js?v=4.37";
-import { facts } from "./services.js?v=4.37";
-import { html, openDialog, closeDialog } from "./ui.js?v=4.37";
-import { state } from "./state.js?v=4.37";
+} from "./entries.js?v=4.38";
+import { openReplay } from "./replay.js?v=4.38";
+import { dayPage } from "./journal-view.js?v=4.38";
+import { facts, sync } from "./services.js?v=4.38";
+import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.38";
+import { entryFrames } from "../entry-history.js?v=4.38";
+import { track } from "./activity.js?v=4.38";
+import { state } from "./state.js?v=4.38";
 import {
   discoveryMatch,
   collectionPhotoIds,
-} from "./photo-discovery-view.js?v=4.37";
+} from "./photo-discovery-view.js?v=4.38";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -50,8 +52,44 @@ let month = "",
   fixed = "",
   fromDay = "";
 const isCare = () => state.filter === "care-photos";
-const byId = (id) => visible.find((row) => row.photo.id === id);
-const currentRows = () => visible.filter((row) => row.photo.id !== fixed);
+let direct = null;
+const careReader = () => !!direct || isCare();
+const byId = (id) =>
+  (direct?.rows || visible).find((row) => row.photo.id === id);
+const currentRows = () =>
+  direct
+    ? direct.rows.filter((row) => row.event.id !== direct.id)
+    : visible.filter((row) => row.photo.id !== fixed);
+
+// Separate from the album and its filters, including when a caregiver opens
+// a log from Timeline. Keep both photo IDs stable through a sync or edit.
+export function compareLog(id, photo, other, done) {
+  const events = facts(),
+    type = events.find((e) => e.id === id)?.type;
+  const rows = entryFrames(events, id, type);
+  const first = rows.find(
+    (row) => row.photo.id === photo && row.event.id === id,
+  );
+  const second = rows.find(
+    (row) => row.photo.id === other && row.event.id !== id,
+  );
+  if (!first || !second) {
+    toast("The photos changed. Reopen this log to compare.");
+    return;
+  }
+  track("log_compare");
+  direct = { id, type, rows, done, session: sync.session };
+  fromDay = "";
+  fixed = first.photo.id;
+  show(second);
+}
+function updateDirect() {
+  if (direct)
+    direct.rows =
+      direct.session === sync.session
+        ? entryFrames(facts(), direct.id, direct.type)
+        : [];
+}
 
 function calendarPicker(months, redraw) {
   const root = $("photo-dates");
@@ -182,7 +220,7 @@ export function renderPhotoHistory(matches, redraw) {
 
 function picture(row, comparison) {
   const { event: e, photo: p, day, location } = row;
-  const care = isCare(),
+  const care = careReader(),
     who = person(e.loggedBy),
     meal = care && previousMeal(facts(), e);
   const title = care ? eventLabel(e) : ageAt(day);
@@ -215,7 +253,7 @@ function picture(row, comparison) {
 function comparisonChoices(list, selected) {
   const labels = list.map(
     ({ day, event }) =>
-      date(day) + (isCare() ? " at " + entryClock(event) : ""),
+      date(day) + (careReader() ? " at " + entryClock(event) : ""),
   );
   const totals = new Map(),
     index = new Map();
@@ -237,7 +275,7 @@ function readerHTML(row, pinned) {
     n = list.indexOf(row);
   const title = pinned
     ? "Compare photos"
-    : isCare()
+    : careReader()
       ? "Care photo"
       : "Winnie's album";
   return `<article class="print-reader">
@@ -267,20 +305,23 @@ function readerHTML(row, pinned) {
 let readerKey = "";
 function refreshReader() {
   if (!$("dialog").open || !document.querySelector(".print-reader")) return;
+  updateDirect();
   const row = byId(focused),
     pinned = byId(fixed);
   if (!row || (fixed && !pinned)) {
     const careOnly =
-      !isCare() &&
+      !careReader() &&
       facts().some(
         (e) =>
           isCarePhoto(e) &&
           e.photos?.some((p) => p.id === focused && !p.keepsake),
       );
     openDialog(
-      careOnly
-        ? '<h2 id="dialog-title">Removed from memories</h2><p role="status">The photo is still attached to its care entry.</p>'
-        : '<h2 id="dialog-title">Photo no longer in this view</h2><p role="status">Close to see the updated album.</p>',
+      direct
+        ? '<h2 id="dialog-title">Comparison changed</h2><p role="status">One of these photos is no longer part of this comparison.</p>'
+        : careOnly
+          ? '<h2 id="dialog-title">Removed from memories</h2><p role="status">The photo is still attached to its care entry.</p>'
+          : '<h2 id="dialog-title">Photo no longer in this view</h2><p role="status">Close to see the updated album.</p>',
     );
     $("dialog-close").focus();
     return;
@@ -299,9 +340,11 @@ function show(row, focusId, preserve = false) {
   dialog.scrollTop = preserve ? top : 0;
   const el = document.querySelector(".print-reader");
   if ($("print-return")) $("print-return").onclick = () => dayPage(fromDay);
-  const list = currentRows(),
-    n = list.indexOf(row);
-  const move = (d) => show(list[n + d], d > 0 ? "print-next" : "print-prev");
+  const move = (d) => {
+    const live = currentRows();
+    const index = live.findIndex((item) => item.photo.id === focused);
+    if (index >= 0) show(live[index + d], d > 0 ? "print-next" : "print-prev");
+  };
   el.onkeydown = (ev) => {
     if (
       ev.target.closest("select") ||
@@ -320,18 +363,26 @@ function show(row, focusId, preserve = false) {
     choose.oninput = (ev) => ev.stopPropagation();
     choose.onchange = (ev) => {
       ev.stopPropagation();
-      show(list[Number(choose.value)], "print-choose");
+      show(currentRows()[Number(choose.value)], "print-choose");
     };
   }
   if ($("print-compare"))
     $("print-compare").onclick = () => {
+      if (direct) {
+        const { done } = direct;
+        direct = null;
+        return done();
+      }
       if (fixed) {
         const first = byId(fixed);
         fixed = "";
         show(first, "print-compare");
       } else {
+        const live = currentRows();
+        const index = live.findIndex((item) => item.photo.id === focused);
+        if (index < 0 || live.length < 2) return;
         fixed = focused;
-        show(list[n + 1] || list[n - 1], "print-compare");
+        show(live[index + 1] || live[index - 1], "print-compare");
       }
     };
   const pair = el.querySelector(".print-pair");
@@ -355,8 +406,10 @@ function show(row, focusId, preserve = false) {
   for (const b of el.querySelectorAll("[data-source-entry]"))
     b.onclick = () => {
       detail(b.dataset.sourceEntry, {
+        photoReader: true,
         label: fixed ? "Back to comparison" : "Back to photo",
         open: () => {
+          updateDirect();
           if (byId(focused) && (!fixed || byId(fixed))) show(byId(focused));
           else closeDialog();
         },
@@ -374,10 +427,17 @@ function show(row, focusId, preserve = false) {
 }
 
 $("day-replay").addEventListener("close", () => queueMicrotask(refreshReader));
+$("dialog").addEventListener("close", () => {
+  if (!$("dialog").open && !$("day-replay").open) direct = null;
+});
+export function refreshComparison() {
+  if (direct) refreshReader();
+}
 
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-browse-photo]");
   if (b) {
+    direct = null;
     fixed = "";
     fromDay = b.dataset.printDay || "";
     show(byId(b.dataset.browsePhoto));

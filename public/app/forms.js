@@ -1,17 +1,17 @@
 // Entry, shared plan, and place forms.
-import { watchMedLog } from "./med-log.js?v=4.37";
-import { track } from "./activity.js?v=4.37";
-import { walkOverlaps } from "../nearby.js?v=4.37";
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.37";
+import { watchMedLog } from "./med-log.js?v=4.38";
+import { track } from "./activity.js?v=4.38";
+import { walkOverlaps } from "../nearby.js?v=4.38";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.38";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.37";
-import { GROOMING } from "../icons.js?v=4.37";
-import { normalizeFood } from "../everyday.js?v=4.37";
-import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.37";
+} from "../care-state.js?v=4.38";
+import { GROOMING } from "../icons.js?v=4.38";
+import { normalizeFood } from "../everyday.js?v=4.38";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.38";
 import {
   $,
   TYPES,
@@ -20,7 +20,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.37";
+} from "./format.js?v=4.38";
 import {
   closeDialog,
   openDialog,
@@ -31,10 +31,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.37";
-import { render } from "./today.js?v=4.37";
-import { detail, eventLabel } from "./entries.js?v=4.37";
-import { state } from "./state.js?v=4.37";
+} from "./ui.js?v=4.38";
+import { render } from "./today.js?v=4.38";
+import { detail, eventLabel } from "./entries.js?v=4.38";
+import { state } from "./state.js?v=4.38";
 
 export function editForm(
   type = "note",
@@ -296,7 +296,7 @@ export function nextCareForm() {
 export function placeSummary(e) {
   const url = mapURL(e);
   return url
-    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Your phone placed this pin within about ${Math.round(e.placePin.accuracy)} m.</p>` : ""}</div>`
+    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Estimated accuracy of ${Math.round(e.placePin.accuracy)} m</p>` : ""}</div>`
     : "";
 }
 function pinDetails(entry, pin) {

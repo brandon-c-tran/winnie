@@ -1,9 +1,9 @@
-import { lifetimeInsights } from "../life-insights.js?v=4.37";
-import { clocksHTML } from "./routine-view.js?v=4.37";
-import { ageAt, ERAS } from "../lifetime.js?v=4.37";
-import { facts } from "./services.js?v=4.37";
-import { $, esc } from "./format.js?v=4.37";
-import { openHistory } from "./nav.js?v=4.37";
+import { lifetimeInsights } from "../life-insights.js?v=4.38";
+import { clocksHTML } from "./routine-view.js?v=4.38";
+import { ageAt, ERAS } from "../lifetime.js?v=4.38";
+import { facts } from "./services.js?v=4.38";
+import { $, esc } from "./format.js?v=4.38";
+import { openHistory } from "./nav.js?v=4.38";
 
 let chart = "bathroom",
   horizon = "all",

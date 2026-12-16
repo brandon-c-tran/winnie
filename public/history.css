@@ -364,8 +364,13 @@
   .prints {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  /* Keep a single photo on the lower page when the device is upright. */
+  #dialog:has(.print-reader):not(:has(.comparing)) {
+    max-height: calc(50dvh - 3px);
+  }
 }
-@media (min-width: 568px) and (orientation: landscape) {
+@media (min-width: 568px) and (orientation: landscape),
+  (min-width: 600px) and (orientation: portrait) {
   #dialog:has(.comparing),
   #dialog[data-side]:has(.comparing) {
     width: 100%;
@@ -381,15 +386,101 @@
     animation-name: fade-in;
   }
   #dialog:has(.comparing) .dialog-top {
+    display: flex;
     position: absolute;
-    right: var(--gut);
-    top: 8px;
+    right: max(16px, env(safe-area-inset-right));
+    top: calc(8px + env(safe-area-inset-top));
+  }
+  #dialog:has(.comparing) .grab {
+    display: none;
   }
   .print-reader:has(.comparing) header {
     padding-right: 58px;
   }
+  .print-reader:has(.comparing) #print-return {
+    max-width: calc(100% - 60px);
+  }
+}
+@media (min-width: 568px) and (orientation: landscape) {
+  .print-pair.comparing {
+    gap: 24px;
+  }
   .comparing .detail-photo {
     height: clamp(150px, 46dvh, 520px);
+  }
+}
+@media (min-width: 844px) and (orientation: landscape) {
+  .print-reader:has(.comparing) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .print-reader:has(.comparing) #print-return {
+    grid-area: 2/1;
+  }
+  .print-reader:has(.comparing) header {
+    grid-area: 1/1;
+    padding-right: 0;
+  }
+  .print-reader:has(.comparing) nav {
+    grid-area: 1/2;
+    margin-right: 58px;
+  }
+  .comparing {
+    grid-column: 1/-1;
+  }
+}
+/* With one screen above the other, give each picture a full page.
+   A long note can scroll without pushing the next picture over the fold. */
+@media (min-width: 600px) and (orientation: portrait) {
+  #dialog:has(.comparing) {
+    padding-block: 0;
+    overflow: hidden;
+  }
+  .print-reader:has(.comparing) {
+    display: grid;
+    height: 100dvh;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) 50dvh;
+  }
+  .print-reader:has(.comparing) #print-return {
+    grid-row: 2;
+  }
+  .print-reader:has(.comparing) nav {
+    grid-area: 4/1;
+    align-self: start;
+    margin-top: 12px;
+  }
+  .print-pair.comparing {
+    display: contents;
+  }
+  .comparing .print-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 14px;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: 10px 14px;
+    grid-row: 3;
+  }
+  .comparing .print-detail:last-child {
+    grid-area: 4/1;
+    padding-block: 14px max(12px, var(--bottom));
+  }
+  .print-reader nav + .comparing .print-detail:last-child {
+    margin-top: 54px;
+  }
+  .comparing .detail-photo {
+    height: 100%;
+    min-height: 0;
+  }
+  .comparing figcaption {
+    overflow: auto;
+    padding: 4px;
+  }
+  .comparing figcaption > * {
+    flex-shrink: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
