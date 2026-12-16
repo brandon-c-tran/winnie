@@ -1,7 +1,7 @@
 // Hooks know only fixed action names. Never persist an input value, event
 // object, URL, free-form error, account/device identifier, or a location.
-import { careDay } from "../care-plans.js?v=4.35";
-import { createActivityStore, screenLayout } from "../activity.js?v=4.35";
+import { careDay } from "../care-plans.js?v=4.36";
+import { createActivityStore, screenLayout } from "../activity.js?v=4.36";
 const release = new URL(import.meta.url).searchParams.get("v");
 const layout = () => screenLayout(innerWidth, innerHeight);
 let store,
@@ -209,6 +209,14 @@ const clicks = [
   ["[data-care-action]", "plan_action"],
   ["[data-city],[data-outing],[data-trip-step]", "place_detail"],
   ["[data-insights-view]", "insight_change"],
+  ["[data-browse-photo]", "album_browse"],
+  ["#print-compare[aria-pressed=false]", "album_compare"],
+  ["[data-source-entry]", "album_source"],
+  ["#journal-older,#journal-newer", "journal_month"],
+  ["[data-journal-day]", "journal_day"],
+  ["[data-journal-source]", "journal_source"],
+  ["[data-time-window][aria-pressed=false]", "time_window"],
+  ["#time-entry,#time-play,[data-clock-source]", "time_source"],
   ["[data-evidence]", "evidence"],
   ["#year-link", "year_link"],
   ["#wrap-next,#wrap-prev,[data-chapter-index]", "chapter"],
@@ -257,6 +265,7 @@ document.addEventListener(
       track("filter");
     if (ev.target.id === "scrub") track("scrub");
     if (ev.target.id === "day-picker") track("day");
+    if (ev.target.id === "journal-month") track("journal_month");
     if (ev.target.id === "wrap-day")
       noteCard(document.getElementById("wrapped"), true);
   },

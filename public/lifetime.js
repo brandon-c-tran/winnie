@@ -1,6 +1,6 @@
 // Evidence-based views over Winnie's records. Missing logs never mean no activity.
-import { cityFor, placeName } from './places.js?v=4.35';
-import { winniePhotos } from './keepsakes.js?v=4.35';
+import { cityFor, placeName } from './places.js?v=4.36';
+import { winniePhotos } from './keepsakes.js?v=4.36';
 export const BIRTHDAY = '2025-07-25';
 export const HOMECOMING = '2025-10-04';
 export const ERAS = [
@@ -74,11 +74,12 @@ export function trainingMonths(events) {
   }).filter(g=>g.total || g.training.length);
 }
 const median = values => { const a=[...values].sort((x,y)=>x-y); return a.length ? (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2 : null; };
-export function comparePeriods(events, monthA, monthB, type='pee') {
+export function comparePeriods(events, monthA, monthB, type='pee', now=Date.now()) {
   const period = month => {
-    const rows=events.filter(e=>usable(e)&&recordDay(e).startsWith(month));
-    const days=new Set(rows.filter(e=>['pee','poop','meal'].includes(e.type)).map(recordDay));
-    const entries=rows.filter(e=>e.type===type && !e.provenance?.uncertainType);
+    const rows=events.filter(e=>usable(e) && e.time<=now && !e.pending &&
+      !e.provenance?.uncertainType && ['pee','poop','meal'].includes(e.type) && recordDay(e).startsWith(month));
+    const days=new Set(rows.map(recordDay));
+    const entries=rows.filter(e=>e.type===type);
     const counts=[...days].map(day=>entries.filter(e=>recordDay(e)===day).length);
     return {month, days:days.size, count:entries.length, median:median(counts), ids:entries.map(e=>e.id),
       eras:[...new Set(rows.map(eraFor))]};

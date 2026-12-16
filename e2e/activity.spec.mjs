@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { code, join, goMenu, goTimeline } from "./helpers.mjs";
 async function read(page) {
   return page.evaluate(async () => {
-    const { readActivity } = await import("/app/activity.js?v=4.35");
+    const { readActivity } = await import("/app/activity.js?v=4.36");
     const state = await readActivity();
     const total = {};
     for (const row of state.rows)
@@ -79,7 +79,7 @@ test("walk suggestion impressions, reviews and successful saves are distinct and
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.35");
+    const { sync } = await import("/app/services.js?v=4.36");
     for (const [mins, lat, type] of [
       [18, 37.77, "pee"],
       [1, 37.774, "poop"],
@@ -100,7 +100,7 @@ test("walk suggestion impressions, reviews and successful saves are distinct and
   await expect.poll(async () => (await read(page)).total.seen_walk).toBe(1);
   expect((await read(page)).total.used_walk).toBeUndefined();
   await page.evaluate(async () => {
-    const { render } = await import("/app/today.js?v=4.35");
+    const { render } = await import("/app/today.js?v=4.36");
     render();
     render();
   });
@@ -163,6 +163,9 @@ test("usage report stays readable in all layouts and after a reload", async ({
 }, info) => {
   const errors = await join(page, code(info));
   await goMenu(page, "insights");
+  // The page stays interactive while the local count commits. Reload after
+  // the first read so WebKit doesn't tear down an in-flight transaction.
+  expect((await read(page)).total.open_insights).toBe(1);
   await page.reload();
   await show(page);
   await page.emulateMedia({ colorScheme: "dark" });

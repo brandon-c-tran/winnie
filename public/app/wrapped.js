@@ -1,16 +1,16 @@
-import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.35";
-import { $, esc, face, person } from "./format.js?v=4.35";
-import { localParts } from "../insights.js?v=4.35";
-import { hasClock } from "../care-context.js?v=4.35";
-import { html } from "./ui.js?v=4.35";
-import { icon, typeColor } from "../icons.js?v=4.35";
-import { spotChart } from "./nearby.js?v=4.35";
-import { loadCities } from "../places.js?v=4.35";
-import { cityYear, hasCityPin } from "../nearby.js?v=4.35";
-import { eveningStart, wrapped, weekRhythm } from "../wrapped.js?v=4.35";
-import { openYear, paintYear } from "./year-view.js?v=4.35";
-import { hydratePhotos } from "./entries.js?v=4.35";
-import { openReplay } from "./replay.js?v=4.35";
+import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.36";
+import { $, esc, face, person } from "./format.js?v=4.36";
+import { localParts } from "../insights.js?v=4.36";
+import { hasClock } from "../care-context.js?v=4.36";
+import { html } from "./ui.js?v=4.36";
+import { icon, typeColor } from "../icons.js?v=4.36";
+import { spotChart } from "./nearby.js?v=4.36";
+import { loadCities } from "../places.js?v=4.36";
+import { cityYear, hasCityPin } from "../nearby.js?v=4.36";
+import { eveningStart, wrapped, weekRhythm } from "../wrapped.js?v=4.36";
+import { openYear, paintYear } from "./year-view.js?v=4.36";
+import { hydratePhotos } from "./entries.js?v=4.36";
+import { openReplay } from "./replay.js?v=4.36";
 
 const names = { pee: "Pee", poop: "Poop", meal: "Meal" };
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
@@ -560,7 +560,7 @@ $("weekly-chart").onclick = (ev) => {
   }
   if (b?.dataset.replayDay) openReplay(b.dataset.replayDay, b.dataset.event, b);
 };
-$("year-link").onclick = $("wrap-expand").onclick = (event) => {
+$("year-link").onclick = $("wrap-expand").onclick = $("insights-year").onclick = (event) => {
   if (data) openYear(event.currentTarget);
 };
 $("wrap-year").onchange = (ev) => {
@@ -579,6 +579,7 @@ export function renderWrapped(events, now, tab, filter) {
     (tab === "photos" && filter === "memories");
   inYearView = inIndex;
   $("story-frame").hidden = !inIndex;
+  $("insights-year").hidden = tab !== "insights" || !data;
   if (tab !== "today" && !inIndex) return;
   if (source !== events || now >= nextChange) {
     source = events;
@@ -587,6 +588,7 @@ export function renderWrapped(events, now, tab, filter) {
       now - (now % 60000) + 60000,
     );
     data = wrapped(events, now, edition);
+    $("insights-year").hidden = tab !== "insights" || !data;
     root.hidden = $("week-rhythm").hidden = $("play-day").disabled = !data;
     if (!data) {
       html("wrap-story", "");

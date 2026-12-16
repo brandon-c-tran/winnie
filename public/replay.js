@@ -1,9 +1,9 @@
 // Replays follow the same San Francisco day as Today. They never start
 // timers or complete care. An entry without a known clock stays untimed.
-import { localParts } from "./insights.js?v=4.35";
-import { advanceDay } from "./care-plans.js?v=4.35";
-import { winniePhotos } from "./keepsakes.js?v=4.35";
-import { usable } from "./lifetime.js?v=4.35";
+import { localParts } from "./insights.js?v=4.36";
+import { advanceDay } from "./care-plans.js?v=4.36";
+import { winniePhotos } from "./keepsakes.js?v=4.36";
+import { usable } from "./lifetime.js?v=4.36";
 
 export const untimed = (e) =>
   ["date", "day", "unknown", "interval"].includes(e.time_precision);

@@ -4,14 +4,14 @@ import {
   sharedLogging,
   suggestedShortcut,
   usageCounts,
-} from "../navigation.js?v=4.35";
-import { activityProfile, activityScreen, track } from "./activity.js?v=4.35";
-import { showActivity } from "./activity-view.js?v=4.35";
-import { careDay } from "../care-plans.js?v=4.35";
-import { icon } from "../icons.js?v=4.35";
-import { $ } from "./format.js?v=4.35";
-import { facts, room, sync } from "./services.js?v=4.35";
-import { settings } from "./settings.js?v=4.35";
+} from "../navigation.js?v=4.36";
+import { activityProfile, activityScreen, track } from "./activity.js?v=4.36";
+import { showActivity } from "./activity-view.js?v=4.36";
+import { careDay } from "../care-plans.js?v=4.36";
+import { icon } from "../icons.js?v=4.36";
+import { $ } from "./format.js?v=4.36";
+import { facts, room, sync } from "./services.js?v=4.36";
+import { settings } from "./settings.js?v=4.36";
 
 const tools = {
   plans: ["Plans", "plans", "meal", "Reminders, calendar and supplies"],

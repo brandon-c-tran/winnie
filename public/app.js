@@ -1,25 +1,25 @@
 // Winnie: startup. Everything else lives in ./app/.
-import { activityProfile } from "./app/activity.js?v=4.35";
-import { protectAppSelection } from "./selection.js?v=4.35";
-import { autoPlace, room, sync } from "./app/services.js?v=4.35";
-import { render, renderSyncStatus } from "./app/today.js?v=4.35";
-import { detail, refreshOpenEntry, refreshReactions } from "./app/entries.js?v=4.35";
-import { $ } from "./app/format.js?v=4.35";
-import { setTab } from "./app/nav.js?v=4.35";
-import { error, finishDraftWrites, hasDialogDrafts, persistDialogDraft, restoreDrafts } from "./app/ui.js?v=4.35";
-import "./app/format.js?v=4.35";
-import "./app/services.js?v=4.35";
-import "./app/ui.js?v=4.35";
-import "./app/nav.js?v=4.35";
-import "./app/today.js?v=4.35";
-import "./app/library.js?v=4.35";
-import "./app/entries.js?v=4.35";
-import "./app/logging.js?v=4.35";
-import "./app/forms.js?v=4.35";
-import "./app/settings.js?v=4.35";
-import "./app/photos.js?v=4.35";
-import "./app/clicks.js?v=4.35";
-import "./app/trainer.js?v=4.35";
+import { activityProfile } from "./app/activity.js?v=4.36";
+import { protectAppSelection } from "./selection.js?v=4.36";
+import { autoPlace, room, sync } from "./app/services.js?v=4.36";
+import { render, renderSyncStatus } from "./app/today.js?v=4.36";
+import { detail, refreshOpenEntry, refreshReactions } from "./app/entries.js?v=4.36";
+import { $ } from "./app/format.js?v=4.36";
+import { setTab } from "./app/nav.js?v=4.36";
+import { error, finishDraftWrites, hasDialogDrafts, persistDialogDraft, restoreDrafts } from "./app/ui.js?v=4.36";
+import "./app/format.js?v=4.36";
+import "./app/services.js?v=4.36";
+import "./app/ui.js?v=4.36";
+import "./app/nav.js?v=4.36";
+import "./app/today.js?v=4.36";
+import "./app/library.js?v=4.36";
+import "./app/entries.js?v=4.36";
+import "./app/logging.js?v=4.36";
+import "./app/forms.js?v=4.36";
+import "./app/settings.js?v=4.36";
+import "./app/photos.js?v=4.36";
+import "./app/clicks.js?v=4.36";
+import "./app/trainer.js?v=4.36";
 
 if (["localhost", "127.0.0.1"].includes(location.hostname))
   document.querySelectorAll('img[src^="/.netlify/images"]').forEach((img) => {
@@ -62,7 +62,7 @@ if ("serviceWorker" in navigator) {
     if (e.data?.type === "APP_UPDATED" && hadController) {
       const reload = () => {
         if (
-          !document.querySelector("dialog[open]") && !hasDialogDrafts() &&
+          !sync.localWrites && !document.querySelector("dialog[open]") && !hasDialogDrafts() &&
           !document.querySelector("input:focus, textarea:focus")
         )
           location.reload();

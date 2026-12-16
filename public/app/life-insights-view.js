@@ -1,8 +1,9 @@
-import { lifetimeInsights } from "../life-insights.js?v=4.35";
-import { ageAt, ERAS } from "../lifetime.js?v=4.35";
-import { facts } from "./services.js?v=4.35";
-import { $, esc } from "./format.js?v=4.35";
-import { openHistory } from "./nav.js?v=4.35";
+import { lifetimeInsights } from "../life-insights.js?v=4.36";
+import { clocksHTML } from "./routine-view.js?v=4.36";
+import { ageAt, ERAS } from "../lifetime.js?v=4.36";
+import { facts } from "./services.js?v=4.36";
+import { $, esc } from "./format.js?v=4.36";
+import { openHistory } from "./nav.js?v=4.36";
 
 let chart = "bathroom",
   horizon = "all",
@@ -49,8 +50,9 @@ export function lifeInsightsHTML() {
     photoCount = months.reduce((n, m) => n + m.photos.length, 0);
   if (!months.some((m) => m.month === selected))
     selected = months.at(-1)?.month || "";
-  return `<div class="life-insights"><div class="insight-filters"><label>Show<select id="life-chart">${[["bathroom","Bathroom"],["sleep","Sleep"],["memories","Photos & places"]].map(([key,title]) => `<option value="${key}" ${chart === key ? "selected" : ""}>${title}</option>`).join("")}</select></label><label>Period<select id="life-horizon"><option value="all" ${horizon === "all" ? "selected" : ""}>Whole life</option><option value="12" ${horizon === "12" ? "selected" : ""}>Last 12 months</option><option value="6" ${horizon === "6" ? "selected" : ""}>Last 6 months</option></select></label></div><div class="insights-range"><p>${label(months[0].month)} – ${label(months.at(-1).month)}<span>${rows.length.toLocaleString()} saved records</span></p></div>
+  return `<div class="life-insights"><div class="insight-filters"><label>Show<select id="life-chart">${[["bathroom","Bathroom"],["meal","Meal times"],["pee","Pee times"],["poop","Poop times"],["sleep","Sleep"],["memories","Photos & places"]].map(([key,title]) => `<option value="${key}" ${chart === key ? "selected" : ""}>${title}</option>`).join("")}</select></label><label>Period<select id="life-horizon"><option value="all" ${horizon === "all" ? "selected" : ""}>Whole life</option><option value="12" ${horizon === "12" ? "selected" : ""}>Last 12 months</option><option value="6" ${horizon === "6" ? "selected" : ""}>Last 6 months</option></select></label></div><div class="insights-range"><p>${label(months[0].month)} – ${label(months.at(-1).month)}<span>${rows.length.toLocaleString()} saved records</span></p></div>
   ${!rows.length ? '<p class="empty">Add photos or care records to begin. Months without records stay blank.</p>' : ""}
+  ${["meal","pee","poop"].includes(chart) ? clocksHTML(facts(),chart,months.map(m=>m.month).reverse()) : ""}
   <section class="insight-section" ${chart !== "bathroom" ? "hidden" : ""}><h2>Bathroom breaks as he grew</h2>
   ${plot(
     months,

@@ -1,23 +1,24 @@
-import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.35';
-import { collectionsHTML } from './lifetime-view.js?v=4.35';
-import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.35';
-import { state } from './state.js?v=4.35';
+import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.36';
+import { renderJournal } from "./journal-view.js?v=4.36";
+import { collectionsHTML } from './lifetime-view.js?v=4.36';
+import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.36';
+import { state } from './state.js?v=4.36';
 // Memories: this week's postcard, on this day, milestones, and the year so far.
-import { memoryEvents } from "../keepsakes.js?v=4.35";
-import { placeLabel } from "../places.js?v=4.35";
+import { memoryEvents } from "../keepsakes.js?v=4.36";
+import { placeLabel } from "../places.js?v=4.36";
 import {
   milestones,
   weekStats,
   onThisDay,
   yearRecap,
-} from "../memories.js?v=4.35";
-import { cityFor } from "../places.js?v=4.35";
-import { icon, TYPES as TYPE_META } from "../icons.js?v=4.35";
-import { facts, sync } from "./services.js?v=4.35";
-import { $, esc } from "./format.js?v=4.35";
-import { html, toast } from "./ui.js?v=4.35";
-import { hydratePhotos } from "./entries.js?v=4.35";
-import { download } from "./photos.js?v=4.35";
+} from "../memories.js?v=4.36";
+import { cityFor } from "../places.js?v=4.36";
+import { icon, TYPES as TYPE_META } from "../icons.js?v=4.36";
+import { facts, sync } from "./services.js?v=4.36";
+import { $, esc } from "./format.js?v=4.36";
+import { html, toast } from "./ui.js?v=4.36";
+import { hydratePhotos } from "./entries.js?v=4.36";
+import { download } from "./photos.js?v=4.36";
 
 const DAY = 86400000;
 const short = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });
@@ -51,6 +52,7 @@ export const recentTrophies = () =>
 let recapYear = new Date().getFullYear();
 let postcardPhoto = "";
 export function renderMemories() {
+  renderJournal();
   const yearbookOpen = document.querySelector('.yearbook-tool')?.open;
   const postcardOpen = document.querySelector('.postcard-tool')?.open;
   const collectionsOpen = document.querySelector('.album-collections')?.open;
@@ -88,7 +90,7 @@ export function renderMemories() {
               .flatMap((e) =>
                 e.photos.map(
                   (p) =>
-                    `<button class="mem-photo" data-open="${esc(e.id)}" aria-label="Photo from ${full.format(e.time)}"><img data-photo="${esc(p.id)}" alt="" loading="lazy"></button>`,
+                    `<button class="mem-photo" data-browse-photo="${esc(p.id)}" aria-label="Photo from ${full.format(e.time)}"><img data-photo="${esc(p.id)}" alt="" loading="lazy"></button>`,
                 ),
               )
               .join("")}</div>`,
@@ -135,7 +137,20 @@ export function renderMemories() {
   bindLifeTimeline();
   bindStoryAlbum();
   hydratePhotos();
-  drawPostcard(week, range).catch(() => {});
+  const postcardTool = document.querySelector(".postcard-tool");
+  const paint = () => {
+    const paper = $("postcard");
+    if (!postcardTool.open || !paper || !postcardTool.isConnected) return;
+    const source = week.best?.photoId || "empty";
+    if (paper.dataset.source === source && paper.dataset.ready === "true") return;
+    if (paper.dataset.painting === source) return;
+    paper.dataset.source = paper.dataset.painting = source;
+    drawPostcard(week, range).catch(() => {}).finally(() => {
+      if (paper.dataset.painting === source) delete paper.dataset.painting;
+    });
+  };
+  postcardTool.ontoggle = paint;
+  if (postcardOpen) paint();
 }
 document.addEventListener('winnie:story-change',()=>{
   if(state.tab==='photos'&&state.filter==='memories')renderMemories();
@@ -230,7 +245,7 @@ async function drawPostcard(week, range) {
   document
     .querySelectorAll('[data-act^="postcard-"]')
     .forEach((button) => (button.disabled = !photo));
-  if (!photo && week.best)
+  if (!photo && week.best && canvas.closest("details")?.open && !canvas.closest("[hidden]"))
     toast("This photo is not available yet. Connect and try again.");
 }
 export async function postcard(share) {

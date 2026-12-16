@@ -1,25 +1,25 @@
-import { pairedStops, gapLabel } from "../paired-care.js?v=4.35";
-import { suspendForReplay } from "./ui.js?v=4.35";
-import { track } from "./activity.js?v=4.35";
-import { placeLabel } from "../places.js?v=4.35";
-import { $, esc, face, person } from "./format.js?v=4.35";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.35";
-import { createRoom } from "../room.js?v=4.35";
+import { pairedStops, gapLabel } from "../paired-care.js?v=4.36";
+import { suspendForReplay } from "./ui.js?v=4.36";
+import { track } from "./activity.js?v=4.36";
+import { placeLabel } from "../places.js?v=4.36";
+import { $, esc, face, person } from "./format.js?v=4.36";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.36";
+import { createRoom } from "../room.js?v=4.36";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.35";
+} from "../replay.js?v=4.36";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.35";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
+} from "./services.js?v=4.36";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.36";
 
 const clock = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",

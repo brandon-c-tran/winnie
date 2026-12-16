@@ -1,11 +1,11 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { tileMark } from "./camera-option.js?v=4.35";
-import { track } from "./activity.js?v=4.35";
-import { careStates, completionId } from "../care-plans.js?v=4.35";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.35";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.35";
-import { durationLabel } from "../insights.js?v=4.35";
-import { sleepContext } from "../everyday.js?v=4.35";
+import { tileMark } from "./camera-option.js?v=4.36";
+import { track } from "./activity.js?v=4.36";
+import { careStates, completionId } from "../care-plans.js?v=4.36";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.36";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.36";
+import { durationLabel } from "../insights.js?v=4.36";
+import { sleepContext } from "../everyday.js?v=4.36";
 import {
   autoPlace,
   autoPlaceEnabled,
@@ -13,7 +13,7 @@ import {
   facts,
   room,
   sync,
-} from "./services.js?v=4.35";
+} from "./services.js?v=4.36";
 import {
   $,
   TYPES,
@@ -23,7 +23,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.35";
+} from "./format.js?v=4.36";
 import {
   closeDialog,
   retainDialogDraft,
@@ -35,14 +35,14 @@ import {
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.35";
-import { detail } from "./entries.js?v=4.35";
-import { editForm } from "./forms.js?v=4.35";
-import { state } from "./state.js?v=4.35";
-import { QUALITY } from "../pantry.js?v=4.35";
-import { mealPicker } from "./meal.js?v=4.35";
-import { canUndoLog } from "../care-context.js?v=4.35";
-import { changeTime } from "./correction.js?v=4.35";
+} from "./ui.js?v=4.36";
+import { detail } from "./entries.js?v=4.36";
+import { editForm } from "./forms.js?v=4.36";
+import { state } from "./state.js?v=4.36";
+import { QUALITY } from "../pantry.js?v=4.36";
+import { mealPicker } from "./meal.js?v=4.36";
+import { canUndoLog } from "../care-context.js?v=4.36";
+import { changeTime } from "./correction.js?v=4.36";
 
 function loggedAt(time, approximate) {
   const today = dayKey(time) === dayKey(Date.now());

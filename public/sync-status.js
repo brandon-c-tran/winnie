@@ -66,6 +66,11 @@ export function sharedStatus(
       " The other phone won’t see " +
       (waiting === 1 ? "it" : "them") +
       " until sync finishes.";
+  } else if (sync.localWrites) {
+    summary = "Saving";
+    title = "Saving on this phone";
+    message = "Keep Winnie open until the change is saved.";
+    if (!recent) message += " " + risk;
   } else if (!recent) {
     summary = busy ? "Checking" : lastChecked ? "Check sync" : "Opening";
     title = busy ? "Checking the shared log" : "Waiting for a check";

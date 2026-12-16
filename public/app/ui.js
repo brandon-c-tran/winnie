@@ -1,10 +1,10 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { track } from "./activity.js?v=4.35";
-import { icon } from "../icons.js?v=4.35";
-import { $ } from "./format.js?v=4.35";
-import { room, sync } from "./services.js?v=4.35";
-import { state } from "./state.js?v=4.35";
-import { createDraftStore } from "../draft-store.js?v=4.35";
+import { track } from "./activity.js?v=4.36";
+import { icon } from "../icons.js?v=4.36";
+import { $ } from "./format.js?v=4.36";
+import { room, sync } from "./services.js?v=4.36";
+import { state } from "./state.js?v=4.36";
+import { createDraftStore } from "../draft-store.js?v=4.36";
 
 // Once Today has scrolled past the room, a top confirmation would
 // land across the next tile. Fall back to the usual bottom placement.
@@ -364,6 +364,9 @@ $("dialog").addEventListener("change", markDialogDirty);
 $("dialog").addEventListener("close", () => {
   if ($("dialog").open || $("day-replay").open) return;
   room?.pause(false);
+  // Native close is queued. Don't pull focus back if the next screen
+  // has already selected its own control while the event was in flight.
+  if (document.activeElement !== document.body && !$("dialog").contains(document.activeElement)) return;
   const target = state.dialogReturn;
   if (target?.isConnected) target.focus();
   else document.querySelector(`#${state.tab}-view h1, #story-view:not([hidden]) h1`)?.focus();
@@ -394,9 +397,13 @@ $("undo").onclick = safe(async () => {
   }
 });
 export const renderedHTML = new Map();
+const paintedNodes = new WeakSet();
 export function html(id, value) {
-  if (renderedHTML.get(id) !== value) {
-    $(id).innerHTML = value;
+  const node = $(id);
+  // Returning to a tab can create a fresh container with the same ID.
+  if (!paintedNodes.has(node) || renderedHTML.get(id) !== value) {
+    node.innerHTML = value;
+    paintedNodes.add(node);
     renderedHTML.set(id, value);
   }
 }

@@ -1,32 +1,32 @@
-import { track } from "./activity.js?v=4.35";
-import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.35';
-import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.35';
-import { selectedPhotos, recordDay } from '../lifetime.js?v=4.35';
-import { isCarePhoto, winniePhotos } from "../keepsakes.js?v=4.35";
-import { renderMemories } from "./memories-view.js?v=4.35";
-import { foodPoopStats } from "../pantry.js?v=4.35";
+import { track } from "./activity.js?v=4.36";
+import { renderRoutineTimes } from "./routine-view.js?v=4.36";
+import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.36';
+import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.36';
+import { recordDay } from '../lifetime.js?v=4.36';
+import { clearPhotoMonth, renderPhotoHistory } from "./photo-history-view.js?v=4.36";
+import { renderMemories } from "./memories-view.js?v=4.36";
+import { foodPoopStats } from "../pantry.js?v=4.36";
 // History, Trends, and Photos: search, filters, counters, charts, evidence.
-import { placeLabel } from "../places.js?v=4.35";
-import { advanceDay } from "../care-plans.js?v=4.35";
-import { elapsed } from "../care-state.js?v=4.35";
-import { icon } from "../icons.js?v=4.35";
+import { placeLabel } from "../places.js?v=4.36";
+import { advanceDay } from "../care-plans.js?v=4.36";
+import { elapsed } from "../care-state.js?v=4.36";
+import { icon } from "../icons.js?v=4.36";
 import {
   rhythmInsights,
   clockMinute,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.35";
-import { insightsView } from "../insight-view.js?v=4.35";
-import { photoCaption } from "../everyday.js?v=4.35";
-import { html, openDialog } from "./ui.js?v=4.35";
-import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.35";
-import { facts, places } from "./services.js?v=4.35";
-import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
-import { addPhotos } from "./photos.js?v=4.35";
-import { earlierSheet } from "./logging.js?v=4.35";
-import { state } from "./state.js?v=4.35";
-import { renderCalendarHistory } from './calendar-view.js?v=4.35';
-import { renderPhotoDiscovery, discoveryMatch, collectionPhotoIds } from './photo-discovery-view.js?v=4.35';
+} from "../insights.js?v=4.36";
+import { insightsView } from "../insight-view.js?v=4.36";
+import { html, openDialog } from "./ui.js?v=4.36";
+import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.36";
+import { facts, places } from "./services.js?v=4.36";
+import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.36";
+import { addPhotos } from "./photos.js?v=4.36";
+import { earlierSheet } from "./logging.js?v=4.36";
+import { state } from "./state.js?v=4.36";
+import { renderCalendarHistory } from './calendar-view.js?v=4.36';
+import { renderPhotoDiscovery } from './photo-discovery-view.js?v=4.36';
 
 let patternDays = 28,
   insightData = null,
@@ -145,9 +145,7 @@ function renderGallery() {
   $("photo-tools").hidden = !gallery;
   $("album-label").hidden = !care;
   $("photo-tools").classList.toggle("care-tools", care);
-  $("photo-clear").hidden =
-    !gallery ||
-    (!$("photo-search").value && (!care || $("photo-album").value === "all"));
+  $("photo-dates").hidden = true;
   $("photo-count").hidden = !gallery;
   $("photo-count").parentElement.hidden = !gallery;
   $("photo-items").hidden = map;
@@ -162,51 +160,7 @@ function renderGallery() {
     renderMemories();
     return;
   }
-  const album = $("photo-album").value,
-    query = $("photo-search").value.toLowerCase().trim();
-  const events = facts().filter(
-    (e) =>
-      e.photos?.length &&
-      (care ? matches(e, query) : true) &&
-      (care
-        ? isCarePhoto(e) &&
-          (album === "all" || e.type === album)
-        : winniePhotos(e).length > 0),
-  );
-  const collection = collectionPhotoIds();
-  const photos = care ? events.flatMap(e => e.photos.map(p => ({e,p}))) : selectedPhotos(events).filter(({event:e,photo:p})=>(discoveryMatch(e,p,query) || matches(e,query)) && (!collection || collection.has(p.id))).map(({event:e,photo:p,day,location}) => ({e:{...e,time:new Date(day+"T12:00").getTime(),location,photoDay:day},p}));
-  $("photo-count").textContent =
-    photos.length + (photos.length === 1 ? " photo" : " photos");
-  $("photo-more").hidden =
-    (care ? events.length : photos.length) <= state.limit;
-  const month = new Intl.DateTimeFormat([], {
-    month: "long",
-    year: "numeric",
-    timeZone: "America/Los_Angeles",
-  });
-  html(
-    "photo-items",
-    photos.length
-      ? care
-        ? events
-            .slice(0, state.limit)
-            .map(
-              (e, i, a) =>
-                `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + dateLabel(new Date(recordDay(e)+"T12:00").getTime()) + "</h2>" : ""}${entry(e, { photoRecord: true, fullPhoto: true })}`,
-            )
-            .join("")
-        : '<div class="photo-grid">' +
-          photos
-            .slice(0, state.limit)
-            .map(
-              ({ e, p }, i, a) =>
-                `${i === 0 || month.format(e.time) !== month.format(a[i - 1].e.time) ? '<h2 class="photo-month">' + month.format(e.time) + "</h2>" : ""}<button class="memory-card" data-open="${esc(e.id)}" aria-label="${esc(photoCaption(e))}, ${dateLabel(e.time)}"><img data-photo="${esc(p.id)}" alt="${esc(photoCaption(e))}" loading="lazy"><span class="photo-caption">${e.note ? `<strong>${esc(e.note)}</strong>` : ""}<small>${dateLabel(e.time)}</small>${e.pending ? '<span class="pending-dot">Not sent</span>' : ""}</span></button>`,
-            )
-            .join("") +
-          "</div>"
-      : `<div class="album-empty">${icon(care ? "poop" : "photo", "ic")}<h3>${query || (care && album !== "all") ? "No matching photos" : care ? "No care photos yet" : "Add a photo of Winnie"}</h3><p>${query || (care && album !== "all") ? "Try another search or clear the filters." : care ? "" : "No keepsakes yet."}</p><button class="px btn ink" data-add-photos>${care ? "Attach to entry" : "Choose photos"}</button></div>`,
-  );
-  hydratePhotos();
+  renderPhotoHistory(matches, renderStory);
 }
 for(const button of document.querySelectorAll("[data-log-filter]")) {
   button.onclick=()=>{
@@ -276,6 +230,7 @@ document.addEventListener("click", (event) => {
     addPhotos(state.filter === "care-photos");
 });
 $("photo-clear").onclick = () => {
+  clearPhotoMonth();
   $("photo-search").value = "";
   $("photo-album").value = "all";
   state.limit = 60;
@@ -288,7 +243,7 @@ export function renderPatterns() {
   html(
     "story-items",
     state.insightView === "lifetime" ? lifeInsightsHTML() : state.insightView === "compare" ? changesHTML(facts()) : insightsView(insightData, state.insightTopic,
-      (state.insightTopic === "nights" ? "" : countsHTML(insightData)) +
+      (["pee","poop"].includes(state.insightTopic) ? countsHTML(insightData) : "") +
       (state.insightTopic === "poop" ? foodPoopHTML(insightData.recent) : "")),
   );
   document.querySelectorAll('[data-insights-view]').forEach(b => {
@@ -297,6 +252,7 @@ export function renderPatterns() {
   });
   if (state.insightView === "compare") return bindChanges();
   if (state.insightView === "lifetime") return bindLifeInsights(renderPatterns);
+  if ($("routine-times")) renderRoutineTimes(facts(), state.insightTopic, patternDays);
   $("insight-activity").onchange = e => {
     state.insightTopic = e.target.value;
     renderPatterns();
