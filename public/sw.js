@@ -1,106 +1,122 @@
 // Versioned files are served cache-first: change a file, bump its ?v= tag and CACHE.
-const CACHE = "winnie-v4-20261213-activity";
+const CACHE = "winnie-v4-20261213-care-layout";
 const SHELL = [
-  "/activity.js?v=4.34",
-  "/app/activity.js?v=4.34",
-  "/app/activity-view.js?v=4.34",
-  "/activity.css?v=4.34",
-  "/nearby.js?v=4.34",
-  "/app/nearby.js?v=4.34",
-  "/nearby.css?v=4.34",
-  "/navigation.css?v=4.34",
-  "/navigation.js?v=4.34",
-  "/app/menu.js?v=4.34",
-  "/wrapped.js?v=4.34",
-  "/app/wrapped.js?v=4.34",
-  "/duo.css?v=4.34",
-  "/app/replay.js?v=4.34",
-  "/replay.js?v=4.34",
-  "/photo-discovery.js?v=4.34",
-  "/app/photo-discovery-view.js?v=4.34",
-  "/room-memory.js?v=4.34",
-  "/app/room-closet.js?v=4.34",
+  "/daily-care.css?v=4.35",
+  "/care-context.js?v=4.35",
+  "/app/meal.js?v=4.35",
+  "/app/meal-history.js?v=4.35",
+  "/app/med-log.js?v=4.35",
+  "/meal-rhythm.js?v=4.35",
+  "/app/correction.js?v=4.35",
+  "/app/camera-option.js?v=4.35",
+  "/app/recap.js?v=4.35",
+  "/paired-care.js?v=4.35",
+  "/activity.js?v=4.35",
+  "/app/activity.js?v=4.35",
+  "/app/activity-view.js?v=4.35",
+  "/activity.css?v=4.35",
+  "/nearby.js?v=4.35",
+  "/app/nearby.js?v=4.35",
+  "/nearby.css?v=4.35",
+  "/navigation.css?v=4.35",
+  "/navigation.js?v=4.35",
+  "/app/menu.js?v=4.35",
+  "/wrapped.js?v=4.35",
+  "/app/wrapped.js?v=4.35",
+  "/app/year-view.js?v=4.35",
+  "/app/year-card.js?v=4.35",
+  "/annual.css?v=4.35",
+  "/duo.css?v=4.35",
+  "/app/replay.js?v=4.35",
+  "/replay.js?v=4.35",
+  "/photo-discovery.js?v=4.35",
+  "/app/photo-discovery-view.js?v=4.35",
+  "/room-memory.js?v=4.35",
+  "/app/room-closet.js?v=4.35",
   "/photos/winnie-stripes-v2.png",
-  "/app/room-memory-view.js?v=4.34",
-  "/life-timeline.js?v=4.34",
-  "/app/life-timeline-view.js?v=4.34",
-  "/life-insights.js?v=4.34",
-  "/app/life-insights-view.js?v=4.34",
-  "/story-album.js?v=4.34",
-  "/app/story-album-view.js?v=4.34",
-  "/app/photo-picker.js?v=4.34",
-  "/app/recollections.js?v=4.34",
-  "/calendar.js?v=4.34",
-  "/app/calendar-view.js?v=4.34",
-  "/travel.js?v=4.34",
-  "/travel-map.js?v=4.34",
+  "/app/room-memory-view.js?v=4.35",
+  "/life-timeline.js?v=4.35",
+  "/app/life-timeline-view.js?v=4.35",
+  "/life-insights.js?v=4.35",
+  "/app/life-insights-view.js?v=4.35",
+  "/story-album.js?v=4.35",
+  "/app/story-album-view.js?v=4.35",
+  "/app/photo-picker.js?v=4.35",
+  "/app/recollections.js?v=4.35",
+  "/calendar.js?v=4.35",
+  "/app/calendar-view.js?v=4.35",
+  "/travel.js?v=4.35",
+  "/travel-map.js?v=4.35",
   "/vendor/leaflet.mjs",
   "/vendor/leaflet.css",
   "/geo/towns-us.json",
   "/geo/atlas.json",
   "/geo/land.json",
   "/geo/cities.json",
-  "/lifetime.js?v=4.34",
-  "/app/lifetime-view.js?v=4.34",
-  "/photo-metadata.js?v=4.34",
+  "/lifetime.js?v=4.35",
+  "/app/lifetime-view.js?v=4.35",
+  "/photo-metadata.js?v=4.35",
   "/photo-fields.js",
   "/vendor/exifr.mjs",
   "/vendor/tz-lookup.mjs",
-  "/draft-store.js?v=4.34",
-  "/routine.js?v=4.34",
-  "/app/supplies-view.js?v=4.34",
-  "/care-plans.js?v=4.34",
-  "/care-view.js?v=4.34",
-  "/places.js?v=4.34",
-  "/places-view.js?v=4.34",
+  "/draft-store.js?v=4.35",
+  "/routine.js?v=4.35",
+  "/app/supplies-view.js?v=4.35",
+  "/care-plans.js?v=4.35",
+  "/care-view.js?v=4.35",
+  "/places.js?v=4.35",
+  "/places-view.js?v=4.35",
   "/",
   "/index.html",
-  "/styles.css?v=4.34",
-  "/app.js?v=4.34",
-  "/app/clicks.js?v=4.34",
-  "/app/entries.js?v=4.34",
-  "/app/format.js?v=4.34",
-  "/app/forms.js?v=4.34",
-  "/app/library.js?v=4.34",
-  "/app/logging.js?v=4.34",
-  "/app/nav.js?v=4.34",
-  "/app/photos.js?v=4.34",
-  "/app/services.js?v=4.34",
-  "/app/settings.js?v=4.34",
-  "/app/state.js?v=4.34",
-  "/app/today.js?v=4.34",
-  "/app/weather.js?v=4.34",
-  "/app/memories-view.js?v=4.34",
-  "/memories.js?v=4.34",
-  "/pantry.js?v=4.34",
-  "/app/pantry-view.js?v=4.34",
+  "/styles.css?v=4.35",
+  "/app.js?v=4.35",
+  "/app/clicks.js?v=4.35",
+  "/app/entries.js?v=4.35",
+  "/app/format.js?v=4.35",
+  "/app/forms.js?v=4.35",
+  "/app/library.js?v=4.35",
+  "/app/logging.js?v=4.35",
+  "/app/nav.js?v=4.35",
+  "/app/photos.js?v=4.35",
+  "/app/photo-display.js?v=4.35",
+  "/app/services.js?v=4.35",
+  "/app/settings.js?v=4.35",
+  "/app/change-review.js?v=4.35",
+  "/app/state.js?v=4.35",
+  "/app/today.js?v=4.35",
+  "/app/weather.js?v=4.35",
+  "/app/memories-view.js?v=4.35",
+  "/memories.js?v=4.35",
+  "/pantry.js?v=4.35",
+  "/app/pantry-view.js?v=4.35",
   "/photos/brandon-face.png",
   "/photos/kim-face.png",
   "/photos/brandon-pixel.png",
   "/photos/kim-pixel.png",
   "/photos/winnie-room-v3.png",
   "/photos/winnie-harness-v2.png",
-  "/app/reaction-picker.js?v=4.34",
-  "/app/trainer.js?v=4.34",
-  "/app/ui.js?v=4.34",
-  "/room.js?v=4.34",
-  "/icons.js?v=4.34",
+  "/app/reaction-picker.js?v=4.35",
+  "/app/trainer.js?v=4.35",
+  "/app/ui.js?v=4.35",
+  "/room.js?v=4.35",
+  "/icons.js?v=4.35",
   "/fonts/pixelify-sans-latin.woff2",
   "/fonts/rubik-latin.woff2",
   "/photos/winnie-wall.jpg",
-  "/keepsakes.js?v=4.34",
-  "/sync.js?v=4.34",
-  "/insights.js?v=4.34",
-  "/insight-view.js?v=4.34",
-  "/selection.js?v=4.34",
-  "/care-state.js?v=4.34",
-  "/auto-place.js?v=4.34",
-  "/fridge.js?v=4.34",
-  "/fridge-model.js?v=4.34",
+  "/keepsakes.js?v=4.35",
+  "/sync.js?v=4.35",
+  "/sync-status.js?v=4.35",
+  "/insights.js?v=4.35",
+  "/insight-view.js?v=4.35",
+  "/selection.js?v=4.35",
+  "/care-state.js?v=4.35",
+  "/auto-place.js?v=4.35",
+  "/fridge.js?v=4.35",
+  "/fridge-model.js?v=4.35",
   "/photos/winnie-pixel-v2.png",
-  "/everyday.js?v=4.34",
+  "/everyday.js?v=4.35",
   "/vendor/suncalc.js",
-  "/manifest.json?v=4.34",
+  "/manifest.json?v=4.35",
   "/icons/winnie-v2-32.png",
   "/icons/winnie-v2-180.png",
   "/icons/winnie-v2-192.png",
@@ -131,52 +147,16 @@ self.addEventListener("fetch", (event) => {
     event.request.method !== "GET"
   )
     return;
-  if (event.request.mode === "navigate") {
-    // Open instantly from cache; refresh the shell in the background. A new
-    // deploy changes CACHE, and the page reloads itself on APP_UPDATED.
-    const network = fetch(event.request).then(async (response) => {
-      if (response.ok)
-        await (await caches.open(CACHE)).put("/index.html", response.clone());
-      return response;
-    });
-    event.waitUntil(network.catch(() => {}));
-    event.respondWith(
-      caches
-        .match("/index.html")
-        .then((cached) => cached || network)
-        .catch(() => network),
-    );
-    return;
-  }
-  if (/\.(js|css)$/.test(url.pathname) && !url.search) {
-    // Unversioned module imports (vendor files): cache first, refresh in the background.
-    event.respondWith(
-      caches.match(event.request).then((cached) => {
-        const network = fetch(event.request).then(async (response) => {
-          if (response.ok)
-            await (await caches.open(CACHE)).put(event.request, response.clone());
-          return response;
-        });
-        event.waitUntil(network.catch(() => {}));
-        return cached || network;
-      }),
-    );
-    return;
-  }
+  // The index and all its modules belong to one install. A network index
+  // could point to a newer, incomplete release if connectivity cuts out.
+  // Keep this worker pinned until the next complete shell is activated.
+  // Unknown requests and household data never enter the offline shell.
+  const key = event.request.mode === "navigate" ? "/index.html" : event.request;
   event.respondWith(
-    caches.match(event.request).then(
-      (cached) =>
-        cached ||
-        fetch(event.request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            event.waitUntil(
-              caches.open(CACHE).then((c) => c.put(event.request, copy)),
-            );
-          }
-          return response;
-        }),
-    ),
+    caches
+      .match(key, { cacheName: CACHE })
+      .catch(() => null)
+      .then((response) => response || fetch(event.request)),
   );
 });
 self.addEventListener("push", (event) => {

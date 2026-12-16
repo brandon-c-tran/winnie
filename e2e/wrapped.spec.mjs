@@ -204,3 +204,97 @@ test("All six actions stay reachable when rotating the folded and open Duo", asy
   }
   expect(errors).toEqual([]);
 });
+
+test("evening follows dinner and the latest pee without counting tonight as a completed night", async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(new Date("2026-12-12T18:35:00-08:00"));
+  const errors = await join(page, code(info));
+  const add = async (rows) =>
+    page.evaluate(async (rows) => {
+      const { sync } = await import("/app/services.js?v=4.35");
+      for (const [day, clock, type, id] of rows) {
+        const time = Date.parse(
+          "2026-12-" + String(day).padStart(2, "0") + "T" + clock + ":00-08:00",
+        );
+        await sync.enqueue("create", id, {
+          type,
+          time,
+          time_precision: "exact",
+          who: "us",
+          note: id,
+          ...(type === "meal" ? { foods: ["Chicken"] } : {}),
+        });
+      }
+    }, rows);
+  const logs = [];
+  for (let d = 6; d <= 11; d++)
+    logs.push(
+      [d, "07:00", "pee", "am" + d],
+      [d, "17:45", "meal", "food" + d],
+      [d, "17:46", "pee", "early" + d],
+      [d, "21:30", "pee", "late" + d],
+    );
+  await add([
+    ...logs,
+    [12, "17:30", "meal", "tonight"],
+    [12, "17:42", "pee", "first"],
+  ]);
+  const week = page.locator("#week-rhythm"),
+    chart = page.locator("#weekly-chart");
+  const meal = chart.locator('[data-week-type="meal"]'),
+    pee = chart.locator('[data-week-type="pee"]');
+  const evening = week.locator('[data-period="evening"]'),
+    morning = week.locator('[data-period="morning"]');
+  await expect(evening).toHaveAttribute("aria-pressed", "true");
+  await expect(meal).toHaveAttribute("aria-pressed", "true");
+  await expect(chart).toContainText("5:45 PM");
+  await expect(chart.locator(".week-live")).toContainText("5:30");
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  await page.clock.setFixedTime(new Date("2026-12-12T20:44:00-08:00"));
+  await add([[12, "20:42", "pee", "latest"]]);
+  await expect(pee).toHaveAttribute("aria-pressed", "true");
+  await expect(chart).toContainText("9:30 PM");
+  await expect(chart).toContainText("6 past evenings");
+  await expect(chart.locator(".week-live")).toContainText("8:42");
+  for (const size of [
+    book,
+    tall,
+    side,
+    phone,
+    { width: 320, height: 620 },
+    { width: 568, height: 320 },
+    { width: 669, height: 669 },
+  ]) {
+    await page.setViewportSize(size);
+    const clipped = await week.evaluate((el) =>
+      [el, ...el.querySelectorAll("header,button,#week-period,.week-dots")]
+        .filter((n) => n.scrollWidth - n.clientWidth > 1)
+        .map((n) => n.innerText),
+    );
+    expect(clipped, JSON.stringify(size)).toEqual([]);
+    await expect(pee).toHaveAttribute("aria-pressed", "true");
+  }
+  await chart.locator(".week-live").click();
+  await expect(page.locator("#replay-list [aria-current=step]")).toContainText(
+    "latest",
+  );
+  await page.locator("#replay-close").click();
+  await morning.click();
+  await expect(chart).toContainText("7:00 AM");
+  await evening.click();
+  await expect(chart).toContainText("9:30 PM");
+  await chart.locator(".week-dots button").nth(5).click();
+  await expect(page.locator("#replay-list [aria-current=step]")).toContainText(
+    "late11",
+  );
+  await page.locator("#replay-close").click();
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  await page.context().setOffline(true);
+  await add([[12, "20:43", "pee", "newer"]]);
+  await expect(chart.locator(".week-live")).toContainText("8:43");
+  await expect(chart).toContainText("9:30 PM");
+  await page.context().setOffline(false);
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  expect(errors).toEqual([]);
+});

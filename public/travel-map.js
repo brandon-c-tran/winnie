@@ -42,7 +42,7 @@ export function createTravelMap(
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution(
-    '<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>',
+    '<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> and <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>',
   );
   const status = root.parentElement.querySelector("[data-map-status]");
   const stateStyle = (f) => ({

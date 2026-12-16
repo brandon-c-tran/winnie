@@ -1,6 +1,6 @@
 // Only these counters, SF days, app releases and coarse layouts can be stored
 // or exported. No arbitrary properties and no individual event stream.
-import { advanceDay, validDay } from "./care-plans.js?v=4.34";
+import { advanceDay, validDay } from "./care-plans.js?v=4.35";
 
 export const retention = 180;
 export const layoutNames = {
@@ -10,8 +10,8 @@ export const layoutNames = {
   book: "Book",
 };
 export function screenLayout(w, h) {
-  if (w > h && ((w >= 840 && h >= 520) || (w >= 640 && h < 520)))
-    return h < 520 ? "landscape" : "book";
+  if (w > h && w >= 568)
+    return w >= 640 && h >= 520 ? "book" : "landscape";
   return w >= 600 && h >= w ? "upright" : "phone";
 }
 export const tools = {
@@ -25,6 +25,8 @@ export const tools = {
   settings: "Settings",
 };
 export const cards = {
+  repeat: "One-tap meal offers",
+  recap: "Caregiver updates",
   morning: "Morning comparison",
   nearby: "Nearby history",
   walk: "Possible walk",
@@ -51,6 +53,13 @@ export const groups = {
   "Care log": {
     quick: "Quick log choices",
     meal_picker: "Meal picker opens",
+    meal_repeat: "One-tap repeat saves",
+    meal_repeat_check: "Repeat shortcuts sent to the picker",
+    meal_times: "Meal history opened",
+    meal_previous: "Previous meals opened",
+    meal_check: "Possible repeat meals reviewed",
+    meal_another: "Second meals confirmed",
+    meal_earlier: "Past meals saved from the picker",
     early: "Earlier opens",
     early_saved: "Earlier saves",
     entry_form: "Entry forms opened",
@@ -64,8 +73,14 @@ export const groups = {
     other: "Other care saves",
     moment: "Photo moments saved",
     photo: "Photos attached",
+    camera_direct: "Quick camera requests",
+    camera_cancel: "Quick camera cancellations",
+    camera_saved: "Photos saved from quick camera",
     quality: "Consistency taps",
     undo: "Undos completed",
+    undo_changed: "Undo stopped to review a changed log",
+    time_open: "Quick time changes opened",
+    time_saved: "Quick time changes saved",
     deleted: "Entry removals including undos",
     restored: "Entries restored",
     detail: "Entry details opened",
@@ -102,10 +117,23 @@ export const groups = {
     fix_cancel: "Location requests set aside",
     year_link: "Wrapped links tapped",
     year_change: "Wrapped year changes",
+    open_wrapped: "Year views opened",
+    use_wrapped: "Year view interactions",
+    year_card: "Year cards previewed",
+    year_card_save: "Year card saves and shares",
+    shared_day: "Shared days explored",
     chapter: "Wrapped page turns",
     spot_replay: "Morning chart replays",
     city_replay: "City replays",
     replay: "Day Replays opened",
+    console_entry: "Earlier logs opened beside the room",
+    recap_open: "Caregiver recaps opened",
+    recap_detail: "Entries opened from a recap",
+    week_evening: "Evening charts selected",
+    week_morning: "Morning charts selected",
+    pair_week: "Weekly pee and poop comparisons",
+    pair_jump: "Jumps between paired logs",
+    pair_replay: "Paired logs replayed",
     play: "Replay playback starts",
     scrub: "Manual replay steps",
     replay_detail: "Replay source opens",
@@ -120,6 +148,8 @@ export const groups = {
     sync_wait: "Acknowledged in 5–59 s",
     sync_slow: "Acknowledged after 1 min",
     sync_blocked: "Commands needing review",
+    sync_kept_shared: "Chose shared version",
+    sync_kept_local: "Chose pending change",
     sync_failure: "Sync interruptions",
     sync_recovery: "Sync recoveries",
     handled: "Errors shown to you",

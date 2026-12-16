@@ -1,3 +1,4 @@
+import { hasClock, mealContext, nearbyMedLogs } from "../../public/care-context.js";
 import { validatePhotoMetadata } from '../../public/photo-fields.js';
 import { validateMemoryLibrary } from '../../public/photo-discovery.js';
 import { winniePhotos } from '../../public/keepsakes.js';
@@ -484,6 +485,46 @@ export function applyCommand(doc, command, device, now = Date.now()) {
         delete event.deviceId;
         delete event.photos;
       } else {
+        // The picker can only check the copy already on the phone. Check
+        // again under the write lock, including after a long offline delay.
+        if (["meal", "medication"].includes(payload.type) &&
+            Object.hasOwn(payload, "checkedNearby") && hasClock(payload)) {
+          const seen = payload.checkedNearby;
+          assert(Array.isArray(seen) && seen.every(pair => Array.isArray(pair) &&
+            typeof pair[0] === "string" && Number.isInteger(pair[1])),
+            "Check the recent entries again.");
+          const acknowledged = new Map(seen);
+          const remaining = acknowledged.size
+            ? doc.events.filter(e => acknowledged.get(e.id) !== e.revision)
+            : doc.events;
+          const meal = payload.type === "meal";
+          const other = meal
+            ? mealContext(remaining, device.person, payload.time, Infinity).overlap
+            : nearbyMedLogs(remaining, payload.time, Infinity)[0];
+          assert(!other, meal
+            ? "Another meal was logged within 15 minutes. Is this a separate meal?"
+            : "Another medication entry was logged within 15 minutes. Is this a separate entry?",
+            409, { current: other });
+        }
+        // Optional precondition for the one-tap shortcut only. A second
+        // phone can have served a meal since the last poll. Check under
+        // the same write transaction, before creating or notifying anyone.
+        if (payload.type === "meal" && Object.hasOwn(payload, "repeatOf")) {
+          let last = null;
+          for (const row of doc.events) {
+            if (row.type === "meal" && !row.deletedAt && Number.isFinite(row.time) &&
+                row.time <= payload.time + 60000 && (!last || row.time > last.time)) last = row;
+          }
+          assert(
+            last && last.id === payload.repeatOf && payload.time - last.time >= 4 * 3600000 &&
+            last.foods?.length === 1 && payload.foods?.length === 1 &&
+            normalizeFood(last.foods[0]) === normalizeFood(payload.foods[0]) &&
+            !doc.profile.pantry?.hiddenFoods?.some(name => normalizeFood(name) === normalizeFood(payload.foods[0])),
+            "The last meal or food changed. Check before recording a separate meal.",
+            409,
+            { current: last || doc.events.find(e => e.id === payload.repeatOf) },
+          );
+        }
         if (payload.carePlanId) {
           const plan = doc.profile.carePlans?.find(
             (p) => p.id === payload.carePlanId,

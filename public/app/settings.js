@@ -1,35 +1,44 @@
+import { sharedStatus } from "../sync-status.js?v=4.35";
 // Settings, sync status, review of conflicting or older changes, and joining.
-import { placeLabel } from "../places.js?v=4.34";
-import { autoPlaceEnabled, sync } from "./services.js?v=4.34";
-import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.34";
-import { openDialog, safe } from "./ui.js?v=4.34";
-import { eventLabel } from "./entries.js?v=4.34";
-import { render } from "./today.js?v=4.34";
+import { changeReview, watchReview } from "./change-review.js?v=4.35";
+import { cameraOption } from "./camera-option.js?v=4.35";
+import { placeLabel } from "../places.js?v=4.35";
+import { autoPlaceEnabled, sync } from "./services.js?v=4.35";
+import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.35";
+import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.35";
+import { eventLabel } from "./entries.js?v=4.35";
+import { render } from "./today.js?v=4.35";
 
 function syncSheet() {
-  const pending = sync.data.queue.length,
-    errors = sync.data.queue.filter((q) => q.error).length;
-  const [title, msg] = sync.lastError
-    ? [
-        navigator.onLine ? "Sync needs attention" : "Offline",
-        `This phone can't reach the shared log: ${sync.lastError} New logs keep saving here and send when it's back.`,
-      ]
-    : errors
-      ? [
-          "Needs review",
-          `${errors} ${errors === 1 ? "change conflicts" : "changes conflict"} with an edit from the other phone. Pick which version to keep. Nothing is lost until you choose.`,
-        ]
-      : pending
-        ? [
-            "Not sent yet",
-            `${pending} ${pending === 1 ? "change is" : "changes are"} saved on this phone and not in the shared log yet.`,
-          ]
-        : [
-            "Up to date",
-            `Everything on this phone is in the shared log. Checked ${sync.lastChecked ? when(sync.lastChecked) : "just now"}.`,
-          ];
   openDialog(
-    `<h2 id="dialog-title">${title}</h2><p>${esc(msg)}</p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button>${errors ? '<button class="px btn" data-act="review">Review changes</button>' : ""}</div>`,
+    '<h2 id="dialog-title"></h2><p id="sync-explanation" role="status"></p><p id="sync-checked" class="fine"></p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button><button class="px btn" data-act="review" hidden>Review changes</button></div>',
+  );
+  const message = $("sync-explanation");
+  const review = $("dialog-content").querySelector('[data-act="review"]');
+  const update = () => {
+    if (!message.isConnected) return;
+    const status = sharedStatus(sync);
+    $("dialog-title").textContent = status.title;
+    message.textContent = status.message;
+    const at = sync.lastChecked;
+    $("sync-checked").textContent =
+      at > 0 && at <= Date.now()
+        ? "Last checked " + when(at)
+        : "No successful check since opening.";
+    review.hidden = !status.errors;
+  };
+  update();
+  sync.addEventListener("status", update);
+  sync.addEventListener("change", update);
+  window.addEventListener("offline", update);
+  document.addEventListener(
+    "winnie:surface-change",
+    () => {
+      sync.removeEventListener("status", update);
+      sync.removeEventListener("change", update);
+      window.removeEventListener("offline", update);
+    },
+    { once: true },
   );
 }
 export function settings() {
@@ -41,11 +50,11 @@ export function settings() {
     me = sync.session.token.split(".")[0],
     entries = sync.data.snapshot.events.filter((e) => !e.deletedAt).length;
   openDialog(
-    `<h2 id="dialog-title">Settings</h2><div class="setting-block"><h3>${person(sync.session.person)}</h3><button class="px btn" id="push-toggle" data-act="push" disabled>Checking notifications</button><p id="push-status" class="fine" role="status"></p></div><div class="setting-block"><h3>Location</h3><button class="px btn" data-act="auto-place">Automatic location: ${autoPlaceEnabled() ? "on" : "off"}</button><p class="fine">Nothing is tracked between logs.</p></div><div class="setting-block"><h3>Plans</h3><div class="button-row"><button class="px btn" data-act="plan">Shared plan</button><button class="px btn" data-act="trainer-schedule">Trainer visits</button></div></div><div class="setting-block"><h3>History</h3><p>${entries.toLocaleString()} entries. Old entries keep who logged them.</p><p class="fine">Logged in the app: Brandon ${sync.data.snapshot.usage?.brandon || 0}, Kim ${sync.data.snapshot.usage?.kim || 0}</p><div class="button-row"><button class="px btn" data-act="export">Export history</button><button class="text-button" data-act="review">Review changes</button></div></div><div class="setting-block"><h3>Devices</h3>${devices
+    `<h2 id="dialog-title">Settings</h2><div class="setting-block"><h3>${person(sync.session.person)}</h3><button class="px btn" id="push-toggle" data-act="push" disabled>Checking notifications</button><p id="push-status" class="fine" role="status"></p></div><div class="setting-block"><h3>Logging</h3>${cameraOption()}</div><div class="setting-block"><h3>Location</h3><button class="px btn" data-act="auto-place">Automatic location: ${autoPlaceEnabled() ? "on" : "off"}</button><p class="fine">Nothing is tracked between logs. Turning this off also skips location data in new care photos.</p></div><div class="setting-block"><h3>Plans</h3><div class="button-row"><button class="px btn" data-act="plan">Shared plan</button><button class="px btn" data-act="trainer-schedule">Trainer visits</button></div></div><div class="setting-block"><h3>History</h3><p>${entries.toLocaleString()} entries. Old entries keep who logged them.</p><dl class="history-counts">${["brandon", "kim"].map((who) => `<div><dt>Logged by ${person(who)}</dt><dd>${Number(sync.data.snapshot.usage?.[who]) || 0}</dd></div>`).join("")}</dl><div class="button-row"><button class="px btn" data-act="export">Export history</button><button class="text-button" data-act="review">Review changes</button></div></div><div class="setting-block"><h3>Devices</h3>${devices
       .filter((d) => !d.revoked)
       .map(
         (d) =>
-          `<div class="device"><span>${esc(d.name)} · ${person(d.person)}${d.id === me ? " · this phone" : ""}</span>${d.id !== me ? `<button class="text-button danger" data-revoke="${esc(d.id)}">Remove</button>` : ""}</div>`,
+          `<div class="device"><span><b>${esc(d.name)}</b><small>${esc(person(d.person))}</small></span>${d.id === me ? '<strong>This phone</strong>' : ""}${d.id !== me ? `<button class="text-button danger" data-revoke="${esc(d.id)}">Remove</button>` : ""}</div>`,
       )
       .join(
         "",
@@ -142,16 +151,17 @@ export function review() {
   const conflicts = sync.data.queue.filter((q) => q.error),
     older = legacyDiff();
   openDialog(
-    `<h2 id="dialog-title">Review changes</h2><p class="fine">Nothing is deleted until you choose.</p>${conflicts.map((q) => `<div class="recovery"><h3>${esc(q.error)}</h3><p class="fine">${esc(q.command.kind)} · ${esc(q.command.payload.note || q.command.payload.type || q.command.eventId)}</p><details><summary>Compare saved changes</summary><p class="fine">Your pending change</p><pre>${esc(compareEntry(q.command.payload))}</pre><p class="fine">Latest shared entry</p><pre>${esc(compareEntry(q.current))}</pre></details><div class="button-row">${!["create", "recover"].includes(q.command.kind) && q.current && !q.current.deletedAt ? `<button class="secondary small" data-resolve="${q.command.operationId}" data-mine="yes">Use my changes</button>` : ""}<button class="text-button" data-resolve="${q.command.operationId}">Keep shared version</button></div></div>`).join("")}${older
+    `<h2 id="dialog-title">Review changes</h2>${changeReview(conflicts)}${older
       .slice(0, 25)
       .map((e) => {
         const shared = sync.data.snapshot.events.find((x) => x.id === e.id);
-        return `<div class="recovery"><h3>${esc(eventLabel(e))} · ${dateLabel(e.time)}</h3><p class="fine">${shared ? "Different from the shared entry" : "Only in this phone’s older copy"} · ${clock(e.time)}</p><details><summary>Compare both versions</summary><p class="fine">Phone copy</p><pre>${esc(compareEntry(e))}</pre><p class="fine">Shared copy</p><pre>${esc(compareEntry(shared))}</pre></details><div class="button-row">${!shared ? `<button class="secondary small" data-recover="${esc(e.id)}">Keep this entry</button>` : !shared.deletedAt ? `<button class="secondary small" data-edit="${esc(e.id)}">Edit shared entry</button>` : `<button class="secondary small" data-restore="${esc(e.id)}">Restore shared entry</button>`}<button class="text-button" data-reviewed="${esc(e.id)}">Keep shared history</button></div></div>`;
+        return `<div class="recovery"><h3>${esc(eventLabel(e))}</h3><p>${dateLabel(e.time)} at ${clock(e.time)}</p><p class="fine">${shared ? "Different from the shared entry" : "Only in this phone’s older copy"}</p><details><summary>Compare both versions</summary><p class="fine">Phone copy</p><pre>${esc(compareEntry(e))}</pre><p class="fine">Shared copy</p><pre>${esc(compareEntry(shared))}</pre></details><div class="button-row">${!shared ? `<button class="secondary small" data-recover="${esc(e.id)}">Keep this entry</button>` : !shared.deletedAt ? `<button class="secondary small" data-edit="${esc(e.id)}">Edit shared entry</button>` : `<button class="secondary small" data-restore="${esc(e.id)}">Restore shared entry</button>`}<button class="text-button" data-reviewed="${esc(e.id)}">Keep shared history</button></div></div>`;
       })
       .join(
         "",
       )}${!conflicts.length && !older.length ? '<div class="empty"><h3>Nothing to review.</h3></div>' : ""}${older.length > 25 ? '' : ""}<p id="form-error" class="error" role="alert"></p>`,
   );
+  watchReview(review);
 }
 $("sync-chip").onclick = () => syncSheet();
 $("settings").onclick = settings;
@@ -167,6 +177,7 @@ $("connect-form").onsubmit = safe(async (e) => {
     if (/^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/.test(code))
       await sync.join(code, who, name);
     else await sync.pair(code, who, name);
+    await restoreDrafts();
     render();
   } catch (err) {
     $("connect-error").textContent = err.message;

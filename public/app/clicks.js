@@ -1,17 +1,20 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
-import { track } from "./activity.js?v=4.34";
-import { careDay } from "../care-plans.js?v=4.34";
-import { sleepContext } from "../everyday.js?v=4.34";
+import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.35";
+import { resetPhotos } from "./photo-display.js?v=4.35";
+import { mealPicker } from "./meal.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { careDay } from "../care-plans.js?v=4.35";
+import { sleepContext } from "../everyday.js?v=4.35";
 import {
   closeDialog,
+  finishDraftWrites,
   openDialog,
   safe,
-  toast,
   requestCloseDialog,
-} from "./ui.js?v=4.34";
-import { $, clock, dayKey, esc } from "./format.js?v=4.34";
+} from "./ui.js?v=4.35";
+import { $, clock, dayKey, esc } from "./format.js?v=4.35";
 import {
   earlierSheet,
   correctTimer,
@@ -22,25 +25,23 @@ import {
   routineSheet,
   moreCare,
   saveEarlier,
-  saveMeal,
-} from "./logging.js?v=4.34";
-import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.34";
-import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.34";
-import { showEvidence } from "./library.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
+} from "./logging.js?v=4.35";
+import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.35";
+import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.35";
+import { showEvidence } from "./library.js?v=4.35";
+import { detail, confirmRemoval } from "./entries.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
-  photoURLs,
   sync,
-} from "./services.js?v=4.34";
-import { addPhotos, choosePhoto, download } from "./photos.js?v=4.34";
-import { review, settings, updatePushStatus } from "./settings.js?v=4.34";
-import { openHistory } from "./nav.js?v=4.34";
-import { render, roomObject } from "./today.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { QUALITY } from "../pantry.js?v=4.34";
-import { postcard, setRecapYear } from "./memories-view.js?v=4.34";
+} from "./services.js?v=4.35";
+import { addPhotos, choosePhoto, download } from "./photos.js?v=4.35";
+import { review, settings, updatePushStatus } from "./settings.js?v=4.35";
+import { openHistory } from "./nav.js?v=4.35";
+import { render, roomObject } from "./today.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { QUALITY } from "../pantry.js?v=4.35";
+import { postcard, setRecapYear } from "./memories-view.js?v=4.35";
 
 // Disable the button while an async handler runs, so a double tap can't repeat it.
 const busy = (fn) => async (b) => {
@@ -63,10 +64,10 @@ const BY_ATTRIBUTE = [
   [
     (b) => has(b, "log"),
     (b) => {
-      if (state.longPressed) return (state.longPressed = false);
       track("quick");
       if ($("dialog").open) closeDialog();
-      return log(b.dataset.log);
+      const direct = b.matches('#care-actions [data-log="poop"]') && cameraOnPoop();
+      return log(b.dataset.log, {}, direct ? (id, ready, original) => choosePhoto(id, true, ready, original) : null);
     },
   ],
   [
@@ -95,39 +96,30 @@ const BY_ATTRIBUTE = [
     (b) => flag(b, "data-early-form"),
     () => {
       const time = state.early.time;
+      if (state.early.type === "meal")
+        return mealPicker({ time: Math.floor(time / 60000) * 60000, precision: "exact", editing: true });
       if (state.early.type === "grooming")
         return routineSheet("Bath", null, time);
       return editForm(
         state.early.type === "sleep" ? sleepContext(time).type : state.early.type,
         null,
-        { time },
+        { time, retroactive: true },
       );
     },
-  ],
-  [
-    (b) => has(b, "food") || flag(b, "data-food-unknown"),
-    busy((b) => saveMeal(b.dataset.food || "")),
   ],
   [(b) => has(b, "visit"), (b) => confirmVisit(b.dataset.visit)],
   [
     (b) => has(b, "quality"),
     async (b) => {
       const e = sync.view().events.find((x) => x.id === b.dataset.id);
-      if (!e) return;
+      if (!e || e.deletedAt || e.type !== "poop") return;
       const q = b.dataset.quality,
         tags = (e.tags || []).filter((t) => !QUALITY.includes(t));
       await sync.enqueue("edit", e.id, {
         tags: e.tags?.includes(q) ? tags : [...tags, q],
-      });
-      if ($("dialog").open && state.quickPhotoId === e.id) {
-        const selected =
-          sync.view().events.find((event) => event.id === e.id)?.tags || [];
-        for (const button of $("dialog").querySelectorAll("[data-quality]")) {
-          const pressed = selected.includes(button.dataset.quality);
-          button.classList.toggle("selected", pressed);
-          button.setAttribute("aria-pressed", String(pressed));
-        }
-      } else if ($("dialog").open) detail(e.id);
+      }, e.revision);
+      if ($("dialog").open && state.detailId === e.id && b.isConnected)
+        detail(e.id);
     },
   ],
   [
@@ -180,43 +172,32 @@ const BY_ATTRIBUTE = [
   ],
   [
     (b) => has(b, "removePhoto"),
-    async (b) => {
-      const { id, removePhoto: photoId } = b.dataset;
-      await sync.enqueue("removePhoto", id, { photoId });
-      detail(id);
-      toast("Photo removed", () => sync.enqueue("attach", id, { photoId }));
-    },
+    (b) => confirmRemoval(b.dataset.id, Number(b.dataset.revision), b.dataset.removePhoto),
   ],
   [
     (b) => has(b, "delete"),
-    (b) => {
-      const id = esc(b.dataset.delete);
-      openDialog(
-        `<h2 id="dialog-title">Remove this entry?</h2><div class="button-row"><button class="primary" data-confirm-delete="${id}">Remove entry</button><button class="secondary" data-open="${id}">Keep it</button></div><p id="form-error" class="error"></p>`,
-      );
-    },
-  ],
-  [
-    (b) => has(b, "confirmDelete"),
-    async (b) => {
-      const id = b.dataset.confirmDelete;
-      await sync.enqueue("delete", id);
-      closeDialog();
-      toast("Entry removed", () => sync.enqueue("restore", id));
-    },
+    (b) => confirmRemoval(b.dataset.delete, Number(b.dataset.revision)),
   ],
   [
     (b) => has(b, "restore"),
     async (b) => {
-      await sync.enqueue("restore", b.dataset.restore);
+      await sync.enqueue("restore", b.dataset.restore, {}, b.dataset.revision ? Number(b.dataset.revision) : undefined);
       detail(b.dataset.restore);
     },
   ],
   [
     (b) => has(b, "resolve"),
     async (b) => {
-      await sync.resolve(b.dataset.resolve, b.dataset.mine === "yes");
-      review();
+      const card = b.closest("[data-choice]");
+      const mine = b.dataset.mine === "yes";
+      b.disabled = true;
+      try {
+        await sync.resolve(b.dataset.resolve, mine, Number(card.dataset.revision));
+        track(mine ? "sync_kept_local" : "sync_kept_shared");
+        if (card.isConnected && $("dialog").open) review();
+      } finally {
+        if (card.isConnected && !card.querySelector("[data-latest-choice]")) b.disabled = false;
+      }
     },
   ],
   [
@@ -266,6 +247,10 @@ const ACTIONS = {
   "next-care": () => nextCareForm(),
   "all-history": () => openHistory(),
   "find-poop": () => openHistory({ type: "poop" }),
+  "poop-camera": () => {
+    setCameraOnPoop(!cameraOnPoop());
+    render();
+  },
   "auto-place": () => {
     localStorage.setItem(
       "winnie:auto-place",
@@ -365,17 +350,12 @@ const ACTIONS = {
     openDialog(
       `<h2 id="dialog-title">Shared code</h2><input readonly aria-label="Shared code" value="${esc(sync.session.code)}"><p class="fine">Anyone with this code can join the log.</p>`,
     ),
-  reconnect: () => {
-    if (sync.data.queue.length)
-      throw new Error(
-        "Finish syncing or reviewing this phone's changes before switching person.",
-      );
-    localStorage.removeItem("winnie:v4:session");
-    sync.session = null;
-    for (const url of photoURLs.values()) URL.revokeObjectURL(url);
-    photoURLs.clear();
-    closeDialog();
-    render();
+  reconnect: async () => {
+    await finishDraftWrites();
+    await sync.disconnect();
+    resetPhotos();
+    // Drop old dialog closures, Undo actions and deep links before pairing.
+    location.replace(location.pathname);
   },
 };
 

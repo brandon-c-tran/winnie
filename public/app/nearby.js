@@ -1,28 +1,30 @@
-import { track } from "./activity.js?v=4.34";
-import { openReplay } from "./replay.js?v=4.34";
+import { gapLabel } from "../paired-care.js?v=4.35";
+import { quantile } from "../insights.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { openReplay } from "./replay.js?v=4.35";
 import {
   morningNearby,
   nearSpot,
   possibleWalk,
   radius,
-} from "../nearby.js?v=4.34";
-import { icon } from "../icons.js?v=4.34";
-import { $, TYPES, clock, esc } from "./format.js?v=4.34";
-import { facts, sync } from "./services.js?v=4.34";
-import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.34";
-import { editForm } from "./forms.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
+} from "../nearby.js?v=4.35";
+import { icon } from "../icons.js?v=4.35";
+import { $, TYPES, clock, esc } from "./format.js?v=4.35";
+import { facts, sync } from "./services.js?v=4.35";
+import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.35";
+import { editForm } from "./forms.js?v=4.35";
+import { detail } from "./entries.js?v=4.35";
 
 const typeLabel = (e) => TYPES[e.type][1];
 const labelDate = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
 });
-const stamp = (e) => labelDate.format(e.time) + " · " + clock(e.time);
+const stamp = (e) => labelDate.format(e.time) + " at " + clock(e.time);
 let dismissed;
-function card(id, action, ic, title, subtitle) {
+function card(id, action, ic, title, ...details) {
   return `<button class="spot-row" data-${action}="${esc(id)}"><span class="spot-glyph">${icon(ic)}</span>
- <span><b>${title}</b><small>${subtitle}</small></span>${icon("right", "ic sm")}</button>`;
+ <span><b>${esc(title)}</b>${details.filter(Boolean).map((text) => `<small>${esc(text)}</small>`).join("")}</span>${icon("right", "ic sm")}</button>`;
 }
 export function nearbyButton(e) {
   const near = nearSpot(facts(), e, Date.now());
@@ -32,11 +34,8 @@ export function nearbyButton(e) {
     "nearby",
     "trip",
     "Last " + typeLabel(e).toLowerCase() + " nearby",
-    stamp(near.rows[0]) +
-      " · " +
-      near.days +
-      (near.days === 1 ? " day" : " days") +
-      " in 4 weeks",
+    stamp(near.rows[0]),
+    `Logged on ${near.days} of the past 28 days`,
   );
 }
 const range = (i) => i * 5 + "–" + (i + 1) * 5;
@@ -52,8 +51,14 @@ function calendarDate(row) {
   return recordedDate.format(new Date(row.day + "T12:00:00Z"));
 }
 
+function medianGap({ records, hits }) {
+  return hits >= 5
+    ? gapLabel(quantile(records.map((r) => r.gap).filter(Number.isFinite), 0.5))
+    : null;
+}
 export function spotChart(pattern) {
   const { records, hits, bins } = pattern;
+  const median = medianGap(pattern);
   const top = Math.max(...bins.map((group) => group.length));
   const bars = bins
     .map((group, i) => {
@@ -80,7 +85,7 @@ export function spotChart(pattern) {
     .join("");
   return `<section class="spot-pattern">
     <h3>Time from pee to poop</h3>
-    <p>On <b>${hits} of ${records.length}</b> mornings here, a poop was logged within 20 minutes.</p>
+    <p>On <b>${hits} of ${records.length}</b> mornings here, a poop was logged within 20 minutes.${median ? ` The median gap on those ${hits} mornings was <b>${median.toLowerCase()}</b>.` : ""}</p>
     ${hits ? `<div class="spot-bars">${bars}</div><p class="spot-help">Tap a bar to replay a morning</p>` : ""}
     <details><summary>All ${records.length} mornings</summary><div class="spot-days">${evidence}</div></details>
   </section>`;
@@ -90,16 +95,18 @@ function showMorning(anchor) {
   if (!pattern) return showNearby(anchor);
   openDialog(`<h2 id="dialog-title">Mornings near this spot</h2>
     ${spotChart(pattern)}
-    <p class="fine">Previous 28 days · First pee from 4 AM to noon in SF, within ${radius} m of this pin. A missing log leaves the outcome unknown.</p>
+    <p class="fine">We checked the first pee logged between 4 AM and noon in SF over the previous 28 days, within ${radius} m of this pin. A missing log leaves the outcome unknown.</p>
     <button class="text-button" data-nearby="${esc(anchor.id)}">See all nearby pee logs</button>`);
 }
 function morningCard(anchor, pattern) {
+  const median = medianGap(pattern);
   return card(
     anchor.id,
     "spot-morning",
     "poop",
-    "Pee → poop within 20 min",
-    `On ${pattern.hits} of ${pattern.records.length} mornings near this spot`,
+    "Poop within 20 min of pee",
+    `${pattern.hits} of ${pattern.records.length} mornings here`,
+    median && `${median} median gap`,
   );
 }
 
@@ -121,12 +128,8 @@ export function renderNearby(events, anchor, now) {
           "review-walk",
           "walk",
           "Possible walk",
-          clock(walk.previous.time) +
-            " – " +
-            clock(walk.anchor.time) +
-            " · Pins " +
-            walk.meters +
-            " m apart",
+          `${clock(walk.previous.time)} – ${clock(walk.anchor.time)}`,
+          `Pins ${walk.meters} m apart`,
         )
       : pattern
         ? morningCard(anchor, pattern)
@@ -139,11 +142,16 @@ function showNearby(anchor) {
   const near = nearSpot(facts(), anchor, Date.now());
   if (!near) return toast("No nearby logs found.");
   const { rows, days } = near;
-  const row = (e) =>
-    `<button class="spot-log" data-open="${esc(e.id)}">${icon(e.type)}<span><b>${stamp(e)}</b><small>${esc([typeLabel(e), e.tags?.find((t) => ["firm", "soft", "loose"].includes(t)), e.photos?.length ? "Photo" : null].filter(Boolean).join(" · "))}</small></span>${icon("right", "ic sm")}</button>`;
+  const row = (e) => {
+    const quality = e.tags?.find((t) => ["firm", "soft", "loose"].includes(t));
+    return `<button class="spot-log" data-open="${esc(e.id)}">${icon(e.type)}
+      <span><b>${stamp(e)}</b><small>${quality ? `${esc(quality)} stool` : esc(typeLabel(e))}</small></span>
+      ${e.photos?.length ? `<span class="spot-photo">${icon("photo", "ic sm")}<span class="sr-only">Photo</span></span>` : ""}
+      ${icon("right", "ic sm")}</button>`;
+  };
   openDialog(`<h2 id="dialog-title">${typeLabel(anchor)} near this spot</h2>
  <p class="spot-intro">${rows.length} earlier ${rows.length === 1 ? "log" : "logs"} across ${days} ${days === 1 ? "day" : "days"} within ${radius} m of the ${stamp(anchor)} pin.</p>
- <p class="fine">Previous 28 days · Phone accuracy within 50 m</p>
+ <p class="fine">Only pins with accuracy within 50 m from the past 28 days are included.</p>
  <div class="spot-history">${rows.slice(0, 6).map(row).join("")}${rows.length > 6 ? `<details><summary>Show ${rows.length - 6} more</summary>${rows.slice(6).map(row).join("")}</details>` : ""}</div>
  <button class="text-button" id="spot-anchor">View original entry</button>`);
   $("spot-anchor").onclick = () => detail(anchor.id);

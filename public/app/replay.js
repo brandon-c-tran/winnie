@@ -1,23 +1,25 @@
-import { track } from "./activity.js?v=4.34";
-import { placeLabel } from "../places.js?v=4.34";
-import { $, esc, face, person } from "./format.js?v=4.34";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.34";
-import { createRoom } from "../room.js?v=4.34";
+import { pairedStops, gapLabel } from "../paired-care.js?v=4.35";
+import { suspendForReplay } from "./ui.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { placeLabel } from "../places.js?v=4.35";
+import { $, esc, face, person } from "./format.js?v=4.35";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.35";
+import { createRoom } from "../room.js?v=4.35";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.34";
+} from "../replay.js?v=4.35";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.34";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.34";
+} from "./services.js?v=4.35";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
 
 const clock = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -40,6 +42,8 @@ let stage,
   index = 0,
   timer,
   source,
+  restoreSheet,
+  matches = new Map(),
   trigger;
 
 function time(e) {
@@ -57,7 +61,7 @@ function context(e) {
   if (e.note && e.note !== eventLabel(e)) parts.push(e.note);
   if (person(e.loggedBy)) parts.push("Logged by " + person(e.loggedBy));
   if (e.pending) parts.push("Not sent");
-  return parts.join(" · ");
+  return parts.map((part) => `<small>${esc(part)}</small>`).join("");
 }
 
 function stop() {
@@ -90,6 +94,21 @@ function select(i) {
   $("scrub").setAttribute("aria-valuetext", time(e) + " " + eventLabel(e));
   $("replay-position").innerHTML =
     `<strong>${esc(eventLabel(e))}</strong><span>${esc(time(e))}</span><small>${index + 1} / ${records.length}</small>`;
+  const match = matches.get(e.id);
+  const jump = $("replay-match");
+  jump.hidden = !match;
+  if (match) {
+    const next = match.pee === e.id;
+    const title =
+      (next ? "Poop " : "Pee ") +
+      gapLabel(match.gap).toLowerCase() +
+      (next ? " later" : " earlier");
+    jump.innerHTML = icon(next ? "poop" : "pee", "ic sm") + esc(title);
+    jump.dataset.jump = next ? match.poop : match.pee;
+  } else {
+    delete jump.dataset.jump;
+    jump.replaceChildren();
+  }
   const list = $("replay-list"),
     selected = list.children[index];
   list.querySelector('[aria-current="step"]')?.removeAttribute("aria-current");
@@ -107,7 +126,7 @@ function select(i) {
   photo.alt = "";
   if (id) {
     photo.dataset.photo = id;
-    photo.alt = "Winnie · " + eventLabel(e);
+    photo.alt = "Winnie during " + eventLabel(e);
     photo.onload = () => {
       if (photo.dataset.photo === id && photo.naturalWidth)
         photo.hidden = false;
@@ -116,10 +135,23 @@ function select(i) {
   }
 }
 
+function stopLabel(e) {
+  const match = matches.get(e.id);
+  if (!match || match.poop !== e.id) return "";
+  const apart = match.meters
+    ? `<small>Pins about ${match.meters} m apart</small>`
+    : "";
+  return `<span class="replay-gap">${gapLabel(match.gap)} after pee</span>${apart}`;
+}
 function showDay(key, keepId) {
   stop();
   day = key;
   records = orderedDay(days.get(day));
+  matches = new Map();
+  for (const pair of pairedStops(records)) {
+    matches.set(pair.pee, pair);
+    matches.set(pair.poop, pair);
+  }
   const n = keys.indexOf(day);
   $("replay-prev").disabled = n === 0;
   $("replay-next").disabled = n === keys.length - 1;
@@ -132,7 +164,7 @@ function showDay(key, keepId) {
     .map(
       (e, i) => `<button data-frame="${i}" style="--c:${typeColor(e.type)}">
     <span class="replay-icon">${icon(typeIcon(e.type, e.careTitle))}</span>
-    <span class="scene-copy"><b>${esc(eventLabel(e))}</b><small>${esc(context(e))}</small></span>
+    <span class="scene-copy"><b>${esc(eventLabel(e))}</b>${stopLabel(e)}${context(e)}</span>
     <span class="scene-time">${esc(time(e))}</span>${face(e.loggedBy, "record")}
   </button>`,
     )
@@ -156,6 +188,7 @@ export function openReplay(requested, entryId, from) {
   keys = [...days.keys()].sort();
   if (!keys.length) return;
   trigger = from || document.activeElement;
+  restoreSheet = suspendForReplay(trigger);
   modal.showModal();
   track("replay");
   room.pause(true);
@@ -184,6 +217,9 @@ modal.addEventListener("close", () => {
   $("replay-list").replaceChildren();
   $("replay-photo").removeAttribute("data-photo");
   $("replay-photo").removeAttribute("src");
+  matches.clear();
+  restoreSheet?.();
+  restoreSheet = null;
   if (!$("dialog").open) room.pause(false);
   if (trigger?.isConnected) trigger.focus({ preventScroll: true });
   trigger = null;
@@ -209,6 +245,15 @@ $("replay-next").onclick = () => showDay(keys[keys.indexOf(day) + 1]);
 $("scrub").oninput = (ev) => {
   stop();
   select(Number(ev.target.value));
+};
+$("replay-match").onclick = () => {
+  const index = records.findIndex(
+    (e) => e.id === $("replay-match").dataset.jump,
+  );
+  if (index < 0) return;
+  stop();
+  track("pair_jump");
+  select(index);
 };
 $("replay-source").onclick = () => {
   stop();

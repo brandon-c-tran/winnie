@@ -61,3 +61,28 @@ test('historical open sleep never blocks or replaces a live timer; photo metadat
   applyCommand(doc,{protocol:4,operationId:'attach',kind:'attach',eventId:'new',expectedRevision:1,payload:{photoId:'photo',metadata}},device);
   assert.deepEqual(doc.events.find(e=>e.id==='new').photos[0].metadata,metadata);
 });
+
+test("disabling automatic location keeps the camera clock without inferring a place for care photos", () => {
+  const event = metadataFromTags(
+    {
+      DateTimeOriginal: "2026:12:01 10:11:12",
+      OffsetTimeOriginal: "-08:00",
+      latitude: 37.7,
+      longitude: -122.4,
+    },
+    { includeLocation: false },
+  );
+  assert.equal(event.pin, null);
+  assert.equal(event.timezone, "");
+  assert.equal(event.capturedAt, Date.parse("2026-12-01T10:11:00-08:00"));
+  const unzoned = metadataFromTags(
+    {
+      DateTimeOriginal: "2026:12:01 10:11:12",
+      latitude: 37.7,
+      longitude: -122.4,
+    },
+    { includeLocation: false },
+  );
+  assert.equal(unzoned.origin, "exif-wall");
+  assert.equal(unzoned.pin, null);
+});

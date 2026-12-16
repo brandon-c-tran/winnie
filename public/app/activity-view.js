@@ -6,10 +6,10 @@ import {
   summarize,
   tools,
   retention,
-} from "../activity.js?v=4.34";
-import { careDay } from "../care-plans.js?v=4.34";
-import { readActivity } from "./activity.js?v=4.34";
-import { $ } from "./format.js?v=4.34";
+} from "../activity.js?v=4.35";
+import { careDay } from "../care-plans.js?v=4.35";
+import { readActivity } from "./activity.js?v=4.35";
+import { $ } from "./format.js?v=4.35";
 
 const date = (d) =>
   new Date(d + "T12:00Z").toLocaleDateString("en-US", {
@@ -33,7 +33,7 @@ function summary(report) {
   }
   const peak = Math.max(1, ...bars);
   const past = previous
-    ? `Previous ${period} days · ${num(previous.totals.created)} saves on ${nDays(previous.active)}`
+    ? `${num(previous.totals.created)} saves across ${nDays(previous.active)} in the previous ${period} days.`
     : "Comparison appears after two full periods.";
   const stat = (value, label) => `<span><b>${num(value)}</b>${label}</span>`;
   return `<section class="report-hero">
@@ -48,6 +48,10 @@ function findings({ current, previous }) {
   if (t.local_failed || t.sync_blocked || t.runtime || t.rejection)
     hints.push(
       "Review Reliability for failed saves, blocked changes or unexpected errors.",
+    );
+  if (t.seen_repeat >= 5 && current.days.seen_repeat >= 3 && !t.used_repeat)
+    hints.push(
+      `The one-tap meal button appeared ${num(t.seen_repeat)} times across ${nDays(current.days.seen_repeat)} without a tap. You can hide it in Meal under Manage foods.`,
     );
   if (t.search >= 5 && t.no_results / t.search >= 0.3)
     hints.push(
@@ -70,7 +74,7 @@ function findings({ current, previous }) {
     );
     if (rare.length)
       hints.push(
-        `No opens for ${rare.map((k) => tools[k]).join(", ")} across ${current.active} active days. Check whether they need a shortcut.`,
+        `No opens for ${rare.map((k) => tools[k]).join(", ")} across ${current.active} active days. These pages can stay in Menu.`,
       );
   }
   return hints.length
@@ -88,7 +92,7 @@ function overview(report) {
         row(
           labels?.[key] || "v" + key,
           num(r.created) + " saves",
-          num(r.interaction) + " interactions · " + num(r.replay) + " replays",
+          num(r.interaction) + " interactions<br>" + num(r.replay) + " replays",
         ),
       )
       .join("");
@@ -97,8 +101,10 @@ function overview(report) {
     findings(report) +
     `
  <section class="report-group"><h3>Logging</h3>
- ${row("Pee · Poop · Meal", [t.pee, t.poop, t.meal].map(num).join(" · "))}
+ ${row("Pee", num(t.pee))}${row("Poop", num(t.poop))}${row("Meal", num(t.meal))}
+ ${t.meal_repeat ? row("One-tap meals",num(t.meal_repeat)) : ""}
  ${row("Photos attached", num(t.photo))}
+ ${t.camera_direct ? row("Quick camera",num(t.camera_saved)+" saved","Cancelled " + num(t.camera_cancel) + " of " + num(t.camera_direct) + " opens") : ""}
  ${row("Undos completed", num(t.undo))}
  ${row("Searches with no results", num(t.no_results) + " / " + num(t.search))}
  ${row("Day Replays opened", num(t.replay))}
@@ -112,6 +118,43 @@ function overview(report) {
  <p class="report-foot">Saves count new care entries on this phone before any undo. Photo moments are separate. Sessions start with an interaction after 30 minutes away or a reload.</p>`
   );
 }
+function dailyTools(t) {
+  const lines = [
+    t.meal || t.meal_picker
+      ? row("Meals saved", num(t.meal)) +
+        row("One tap", num(t.meal_repeat)) +
+        row("Logged earlier", num(t.meal_earlier))
+      : "",
+    t.meal_check
+      ? row(
+          "Second meal checks",
+          num(t.meal_check),
+          num(t.meal_another) + " logged separately in the picker",
+        )
+      : "",
+    t.time_open
+      ? row(
+          "Quick time changes",
+          num(t.time_saved) + " saved",
+          num(t.time_open) + " opened",
+        )
+      : "",
+    t.recap_open
+      ? row(
+          "Partner recap opens",
+          num(t.recap_open),
+          num(t.recap_detail) + " entries opened from recap",
+        )
+      : "",
+    t.week_morning || t.week_evening
+      ? row("Switched to mornings", num(t.week_morning)) +
+        row("Switched to evenings", num(t.week_evening))
+      : "",
+  ].join("");
+  return lines
+    ? `<section class="report-group" id="report-care"><h3>Daily care</h3>${lines}</section>`
+    : "";
+}
 function features({ current, previous }) {
   const { totals: t, days } = current;
   const entries = Object.entries(tools).sort(
@@ -123,12 +166,11 @@ function features({ current, previous }) {
       return row(
         label,
         nDays(days[id]),
-        num(t[id]) +
-          ((t[id] || 0) === 1 ? " open" : " opens") +
+        num(t[id]) + (t[id] === 1 ? " open" : " opens") +
           (key === "settings"
             ? ""
-            : " · controls used on " + nDays(days["use_" + key])) +
-          (previous ? " · previously " + nDays(previous.days[id]) : ""),
+            : "<br>Used controls on " + nDays(days["use_" + key])) +
+          (previous ? "<br>Previously open on " + nDays(previous.days[id]) : ""),
       );
     })
     .join("");
@@ -136,15 +178,16 @@ function features({ current, previous }) {
     .map(([key, label]) => {
       const views = t["seen_" + key] || 0,
         used = t["used_" + key] || 0;
-      return `<div class="report-signal">${row(label, ratio(used, views), `${used} used · ${views} shown`)}
+      return `<div class="report-signal">${row(label, ratio(used, views), `<span class="signal-counts"><span>Shown ${num(views)}</span><span>Used ${num(used)}</span></span>`)}
       <div class="nav-ratio"><i style="width:${views ? Math.min(100, (used / views) * 100) : 0}%"></i></div></div>`;
     })
     .join("");
   return `<section class="report-group"><h3>Shown and used</h3>
   <small>Shown means at least half visible, or tapped. Used means you interacted with the card.</small>
   ${signals}
-  <p class="report-foot">Each suggestion, This week and Wrapped count once per load per day.</p>
+  <p class="report-foot">Each offer or update counts once per app load per day. A tap still counts if you undo the log.</p>
  </section>
+ ${dailyTools(t)}
  <section class="report-group"><h3>Walk suggestions</h3>
  ${row("Reviewed times", num(t.walk_review))}
  ${row("Saved after review", num(t.walk_saved))}
@@ -157,9 +200,10 @@ function reliability({ current: { totals: t } }) {
  </section><section class="report-group"><h3>Sync</h3><small>Elapsed time from queuing to confirmation, including time offline.</small>
  ${row("Under 5 seconds", num(t.sync_fast))}${row("5–59 seconds", num(t.sync_wait))}${row("1 minute or longer", num(t.sync_slow))}
  ${row("Queued offline", num(t.offline_save))}${row("Needs review", num(t.sync_blocked))}
- ${row("Interruptions · recoveries", num(t.sync_failure) + " · " + num(t.sync_recovery))}
+ ${t.sync_kept_local || t.sync_kept_shared ? row("Kept shared version", num(t.sync_kept_shared)) + row("Used local version", num(t.sync_kept_local)) : ""}
+ ${row("Interruptions", num(t.sync_failure))}${row("Recoveries", num(t.sync_recovery))}
  </section><section class="report-group"><h3>Location requests</h3>
- ${row("Saved · failed · set aside", [t.fix_saved, t.fix_failed, t.fix_cancel].map(num).join(" · "))}
+ ${row("Saved", num(t.fix_saved))}${row("Failed", num(t.fix_failed))}${row("Set aside", num(t.fix_cancel))}
  </section><section class="report-group"><h3>App errors</h3>
  ${row("Messages shown", num(t.handled))}${row("Unexpected errors", (t.runtime || 0) + (t.rejection || 0))}
  <small>Only error counts are kept. Messages and stack traces stay out of the report.</small></section>`;
@@ -213,7 +257,7 @@ export async function showActivity() {
         "<p>Counting is off. Turn it on in Navigation & usage.</p>";
       return;
     }
-    target.innerHTML = `<div class="report-id"><small>${data.available ? "This phone" : "Memory only"} · ${since} · SF days</small></div>
+    target.innerHTML = `<div class="report-id"><small>${data.available ? "This phone" : "Memory only"}</small><small>${since}${report.since ? " (SF time)" : ""}</small></div>
    ${buttons([7, 28, 90], period, "period")}${buttons(Object.keys(views), tab, "report-tab")}
    ${views[tab](report)}
    ${counts(report)}

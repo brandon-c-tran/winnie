@@ -23,7 +23,7 @@
       content="Winnie's shared care log for Brandon and Kim."
     />
     <title>Winnie</title>
-    <link rel="manifest" href="/manifest.json?v=4.34" />
+    <link rel="manifest" href="/manifest.json?v=4.35" />
     <link
       rel="icon"
       type="image/png"
@@ -50,48 +50,54 @@
       crossorigin
     />
     <link rel="stylesheet" href="/vendor/leaflet.css" />
-    <link rel="stylesheet" href="/styles.css?v=4.34" />
-    <link rel="stylesheet" href="/duo.css?v=4.34" />
-    <link rel="stylesheet" href="/navigation.css?v=4.34" />
-    <link rel="stylesheet" href="/nearby.css?v=4.34" />
-    <link rel="stylesheet" href="/activity.css?v=4.34" />
-    <link rel="modulepreload" href="/navigation.js?v=4.34" />
-    <link rel="modulepreload" href="/app/menu.js?v=4.34" />
+    <link rel="stylesheet" href="/styles.css?v=4.35" />
+    <link rel="stylesheet" href="/duo.css?v=4.35" />
+    <link rel="stylesheet" href="/navigation.css?v=4.35" />
+    <link rel="stylesheet" href="/nearby.css?v=4.35" />
+    <link rel="stylesheet" href="/activity.css?v=4.35" />
+    <link rel="stylesheet" href="/daily-care.css?v=4.35" />
+    <link rel="stylesheet" href="/annual.css?v=4.35" />
+    <link rel="modulepreload" href="/navigation.js?v=4.35" />
+    <link rel="modulepreload" href="/app/menu.js?v=4.35" />
     <!-- Fetch every module in parallel instead of discovering them one import at a time. -->
-    <link rel="modulepreload" href="/app.js?v=4.34" />
-    <link rel="modulepreload" href="/app/wrapped.js?v=4.34" />
-    <link rel="modulepreload" href="/wrapped.js?v=4.34" />
-    <link rel="modulepreload" href="/app/replay.js?v=4.34" />
-    <link rel="modulepreload" href="/replay.js?v=4.34" />
-    <link rel="modulepreload" href="/app/format.js?v=4.34" />
-    <link rel="modulepreload" href="/app/state.js?v=4.34" />
-    <link rel="modulepreload" href="/app/services.js?v=4.34" />
-    <link rel="modulepreload" href="/app/ui.js?v=4.34" />
-    <link rel="modulepreload" href="/app/nav.js?v=4.34" />
-    <link rel="modulepreload" href="/app/today.js?v=4.34" />
-    <link rel="modulepreload" href="/app/library.js?v=4.34" />
-    <link rel="modulepreload" href="/app/entries.js?v=4.34" />
-    <link rel="modulepreload" href="/app/logging.js?v=4.34" />
-    <link rel="modulepreload" href="/app/forms.js?v=4.34" />
-    <link rel="modulepreload" href="/app/settings.js?v=4.34" />
-    <link rel="modulepreload" href="/app/photos.js?v=4.34" />
-    <link rel="modulepreload" href="/app/clicks.js?v=4.34" />
-    <link rel="modulepreload" href="/app/trainer.js?v=4.34" />
-    <link rel="modulepreload" href="/sync.js?v=4.34" />
-    <link rel="modulepreload" href="/room.js?v=4.34" />
-    <link rel="modulepreload" href="/icons.js?v=4.34" />
-    <link rel="modulepreload" href="/care-view.js?v=4.34" />
-    <link rel="modulepreload" href="/care-plans.js?v=4.34" />
-    <link rel="modulepreload" href="/fridge.js?v=4.34" />
-    <link rel="modulepreload" href="/fridge-model.js?v=4.34" />
-    <link rel="modulepreload" href="/places.js?v=4.34" />
-    <link rel="modulepreload" href="/places-view.js?v=4.34" />
-    <link rel="modulepreload" href="/insights.js?v=4.34" />
-    <link rel="modulepreload" href="/insight-view.js?v=4.34" />
-    <link rel="modulepreload" href="/everyday.js?v=4.34" />
-    <link rel="modulepreload" href="/care-state.js?v=4.34" />
-    <link rel="modulepreload" href="/auto-place.js?v=4.34" />
-    <link rel="modulepreload" href="/selection.js?v=4.34" />
+    <link rel="modulepreload" href="/app.js?v=4.35" />
+    <link rel="modulepreload" href="/app/camera-option.js?v=4.35" />
+    <link rel="modulepreload" href="/app/correction.js?v=4.35" />
+    <link rel="modulepreload" href="/app/wrapped.js?v=4.35" />
+    <link rel="modulepreload" href="/app/year-view.js?v=4.35" />
+    <link rel="modulepreload" href="/wrapped.js?v=4.35" />
+    <link rel="modulepreload" href="/app/replay.js?v=4.35" />
+    <link rel="modulepreload" href="/replay.js?v=4.35" />
+    <link rel="modulepreload" href="/app/format.js?v=4.35" />
+    <link rel="modulepreload" href="/app/state.js?v=4.35" />
+    <link rel="modulepreload" href="/app/services.js?v=4.35" />
+    <link rel="modulepreload" href="/app/ui.js?v=4.35" />
+    <link rel="modulepreload" href="/app/nav.js?v=4.35" />
+    <link rel="modulepreload" href="/app/today.js?v=4.35" />
+    <link rel="modulepreload" href="/app/library.js?v=4.35" />
+    <link rel="modulepreload" href="/app/entries.js?v=4.35" />
+    <link rel="modulepreload" href="/app/logging.js?v=4.35" />
+    <link rel="modulepreload" href="/app/forms.js?v=4.35" />
+    <link rel="modulepreload" href="/app/settings.js?v=4.35" />
+    <link rel="modulepreload" href="/app/change-review.js?v=4.35" />
+    <link rel="modulepreload" href="/app/photos.js?v=4.35" />
+    <link rel="modulepreload" href="/app/clicks.js?v=4.35" />
+    <link rel="modulepreload" href="/app/trainer.js?v=4.35" />
+    <link rel="modulepreload" href="/sync.js?v=4.35" />
+    <link rel="modulepreload" href="/room.js?v=4.35" />
+    <link rel="modulepreload" href="/icons.js?v=4.35" />
+    <link rel="modulepreload" href="/care-view.js?v=4.35" />
+    <link rel="modulepreload" href="/care-plans.js?v=4.35" />
+    <link rel="modulepreload" href="/fridge.js?v=4.35" />
+    <link rel="modulepreload" href="/fridge-model.js?v=4.35" />
+    <link rel="modulepreload" href="/places.js?v=4.35" />
+    <link rel="modulepreload" href="/places-view.js?v=4.35" />
+    <link rel="modulepreload" href="/insights.js?v=4.35" />
+    <link rel="modulepreload" href="/insight-view.js?v=4.35" />
+    <link rel="modulepreload" href="/everyday.js?v=4.35" />
+    <link rel="modulepreload" href="/care-state.js?v=4.35" />
+    <link rel="modulepreload" href="/auto-place.js?v=4.35" />
+    <link rel="modulepreload" href="/selection.js?v=4.35" />
     <link rel="modulepreload" href="/vendor/suncalc.js" />
   </head>
   <body>
@@ -147,6 +153,27 @@
         </section>
 
         <div id="experience" hidden>
+          <section id="wrapped-view" class="is-insights" aria-labelledby="annual-title" hidden>
+            <div id="year-stage">
+              <h1 id="annual-title" class="sr-only">Winnie Wrapped</h1>
+              <div id="annual-top">
+                <button id="annual-return"><span data-icon="left"></span><span>Today</span></button>
+                <button id="annual-jump">Stories</button>
+                <button id="annual-card"><span data-icon="star"></span>Year card</button>
+              </div>
+              <div id="annual-slot"></div>
+            </div>
+            <aside id="annual-index" aria-label="Explore the year">
+              <button id="annual-cover" aria-label="Preview year card">
+                <canvas width="1080" height="1350" aria-hidden="true"></canvas>
+                <span><b id="annual-dates"></b><strong id="annual-days"></strong><span>Open year card</span></span>
+              </button>
+              <div id="annual-directory">
+                <h2 tabindex="-1">Stories</h2>
+                <div id="annual-links"></div>
+              </div>
+            </aside>
+          </section>
           <section id="today-view" aria-labelledby="today-title">
             <h1 id="today-title" class="sr-only">Today</h1>
             <div class="page-a today-console">
@@ -156,7 +183,7 @@
               <button id="room-lights" class="room-lights" data-room-action="lights" aria-label="Room lights" aria-pressed="false" title="Turn room lights on"><span class="sr-only">Room lights</span></button>
           <button id="room-ribbon" class="room-ribbon" data-room-action="ribbon" aria-label="Open Canine Good Citizen memory"><span class="sr-only">Canine Good Citizen memory</span></button>
           <button id="room-closet" class="room-closet" data-room-action="closet" aria-label="Open Winnie's closet"><span class="sr-only">Winnie's closet</span></button>
-              <button id="partner-box" class="dialogue" hidden></button>
+              <button id="partner-box" class="dialogue" aria-haspopup="dialog" hidden></button>
               <div class="hud">
                 <button class="hud-name" data-act="explore" aria-label="Explore Winnie's room" aria-haspopup="dialog">
                   <span data-icon="walk"></span>Winnie<span data-icon="right"></span>
@@ -177,12 +204,12 @@
               </div>
             </div>
             <div class="status" id="room-status" aria-live="polite"></div>
+            <div id="console-history" role="group" aria-label="Earlier care logs"></div>
             </div>
             <div class="quick-actions">
             <div id="pending-banner" class="notice" hidden></div>
             <div id="active-bar" hidden></div>
             <div id="care-actions" class="log-big"></div>
-            <div id="poop-quality" class="quality-bar" hidden></div>
             <div id="log-row" class="log-row"></div>
             </div>
             </div>
@@ -191,9 +218,18 @@
               <button id="day-jump" class="day-jump" aria-controls="timeline"></button>
               <button id="play-day" aria-haspopup="dialog"><span data-icon="play"></span><span>Replay</span></button>
             </div>
+            <div id="poop-quality" class="quality-bar" hidden></div>
             <div id="recent-place" hidden></div>
+            <button id="partner-catchup" hidden aria-haspopup="dialog"></button>
             <section id="week-rhythm" aria-label="Winnie’s week" hidden>
-              <header><h2>This week</h2><button id="year-link"></button></header>
+              <header>
+                <h2>This week</h2>
+                <div id="week-period" role="group" aria-label="Time of day this week" hidden>
+                  <button data-period="morning" aria-pressed="true" aria-label="Mornings"><span data-icon="sun"></span><span>Mornings</span></button>
+                  <button data-period="evening" aria-pressed="false" aria-label="Evenings"><span data-icon="moon"></span><span>Evenings</span></button>
+                </div>
+                <button id="year-link"></button>
+              </header>
               <div id="weekly-chart" aria-live="polite"></div>
             </section>
             <section id="routine-care" class="card routine-care" aria-labelledby="routine-title"></section>
@@ -234,6 +270,7 @@
               <div id="day-week" role="group" aria-label="Days this week"></div>
               <div id="day-strip" class="strip"></div>
               <p id="day-summary" class="day-summary"></p>
+              <button id="partner-history" hidden class="text-button" aria-haspopup="dialog"></button>
               <button id="replay-selected" class="text-button" aria-haspopup="dialog" hidden><span data-icon="play"></span> Replay this day</button>
               <div id="timeline" class="timeline"></div>
             </section>
@@ -302,6 +339,7 @@
                   <button id="wrap-next" aria-label="Next story"><span data-icon="right"></span></button>
                 </header>
                 <div id="wrap-story" aria-live="polite"></div>
+                <button id="wrap-expand"><span data-icon="star"></span>All stories &amp; year card<span data-icon="right"></span></button>
               </section>
             </div>
             </div>
@@ -377,8 +415,14 @@
           <button id="replay-next" aria-label="Next recorded day"><span data-icon="right"></span></button>
         </div>
         <div id="replay-list" aria-label="Recorded entries" role="group"></div>
-        <button id="replay-source" class="text-button">View entry <span data-icon="right"></span></button>
+        <div class="replay-links"><button id="replay-match" hidden></button><button id="replay-source" class="text-button">View entry <span data-icon="right"></span></button></div>
       </div>
+    </dialog>
+    <dialog id="profile-changed" aria-labelledby="profile-heading" aria-describedby="profile-explanation">
+      <h2 id="profile-heading">Profile changed</h2>
+      <p id="profile-explanation">Someone switched profiles in another window. Reopen Winnie to log under the current profile.</p>
+      <p class="error" role="alert"></p>
+      <button class="primary">Reopen Winnie</button>
     </dialog>
     <dialog id="dialog" aria-labelledby="dialog-title">
       <div class="dialog-top">
@@ -400,6 +444,6 @@
       accept="application/json,.json"
       hidden
     />
-    <script type="module" src="/app.js?v=4.34"></script>
+    <script type="module" src="/app.js?v=4.35"></script>
   </body>
 </html>

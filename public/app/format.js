@@ -1,5 +1,6 @@
 // Formatting helpers and type metadata. No app imports: evaluated first.
-import { TYPES as TYPE_META } from "../icons.js?v=4.34";
+import { careTime } from "../care-context.js?v=4.35";
+import { TYPES as TYPE_META } from "../icons.js?v=4.35";
 
 export const $ = (id) => document.getElementById(id);
 export const TYPES = TYPE_META;
@@ -12,7 +13,10 @@ export const esc = (value) =>
       ],
   );
 export const person = (id) => ({ brandon: "Brandon", kim: "Kim" })[id] || "";
-export const by = (id) => (person(id) ? " · " + person(id) : "");
+export function careClock(entry, now, away) {
+  const { day, time } = careTime(entry, now, away);
+  return day && time ? `<small>${esc(day)}</small> ${esc(time)}` : esc(day || time);
+}
 // Use the full bust in every placement; the separate face assets are close crops.
 // Names remain text, so the artwork is decorative.
 export const face = (id, size = "sm") =>

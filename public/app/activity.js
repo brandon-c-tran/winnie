@@ -1,7 +1,7 @@
 // Hooks know only fixed action names. Never persist an input value, event
 // object, URL, free-form error, account/device identifier, or a location.
-import { careDay } from "../care-plans.js?v=4.34";
-import { createActivityStore, screenLayout } from "../activity.js?v=4.34";
+import { careDay } from "../care-plans.js?v=4.35";
+import { createActivityStore, screenLayout } from "../activity.js?v=4.35";
 const release = new URL(import.meta.url).searchParams.get("v");
 const layout = () => screenLayout(innerWidth, innerHeight);
 let store,
@@ -21,7 +21,7 @@ export function activityScreen(name) {
   screen = name;
 }
 function control(el) {
-  if (!el.closest("#today-view,#plans-view,#story-view")) return [];
+  if (!el.closest("#today-view,#plans-view,#story-view,#wrapped-view")) return [];
   if (el.closest("#story-navigation,#story-back,[data-tab]")) return [];
   return ["use_" + screen];
 }
@@ -106,6 +106,8 @@ export async function readActivity() {
   return { available: !unavailable, enabled: false, rows: [] };
 }
 function currentCard(el) {
+  if (el.id === "meal-repeat") return "repeat";
+  if (el.id === "partner-catchup") return "recap";
   if (el.id === "wrapped") return "wrapped";
   if (el.id === "weekly-chart") return "weekly";
   if (el.hasAttribute("data-review-walk")) return "walk";
@@ -119,7 +121,7 @@ function noteCard(el, action = false) {
   const name = currentCard(el);
   if (!name || el.hidden) return;
   const id =
-    el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
+    el.dataset.source || el.dataset.recap || el.dataset.reviewWalk || el.dataset.spotMorning || el.dataset.nearby || "";
   const day = careDay();
   if (day !== lastDay) {
     lastDay = day;
@@ -161,7 +163,7 @@ export function refreshCards() {
     );
     const targets = new Set(
       document.querySelectorAll(
-        "#recent-place .spot-row,#weekly-chart,#wrapped",
+        "#meal-repeat,#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup",
       ),
     );
     for (const el of watched.keys())
@@ -199,17 +201,23 @@ window.addEventListener("resize", () => {
 const clicks = [
   ["#shortcut-tab", "shortcut"],
   ["[data-pin-page]", "pin"],
+  ['#week-period [data-period="evening"][aria-pressed="false"]', "week_evening"],
+  ['#week-period [data-period="morning"][aria-pressed="false"]', "week_morning"],
+  ['[data-week-type="pairs"]', "pair_week"],
+  ["[data-replay-pair]", "pair_replay"],
   ["[data-quality]", "quality"],
   ["[data-care-action]", "plan_action"],
   ["[data-city],[data-outing],[data-trip-step]", "place_detail"],
   ["[data-insights-view]", "insight_change"],
   ["[data-evidence]", "evidence"],
   ["#year-link", "year_link"],
-  ["#wrap-next,#wrap-prev", "chapter"],
+  ["#wrap-next,#wrap-prev,[data-chapter-index]", "chapter"],
+  ["[data-together-step],.together-entry","shared_day"],
   [".city-stamp", "city_replay"],
   ["[data-spot-day]", "spot_replay"],
   ["#rewind,#forward,#replay-prev,#replay-next,[data-frame]", "scrub"],
   ["#replay-source", "replay_detail"],
+  ["#console-history [data-open]", "console_entry"],
   ["#story-items [data-open]", "logbook_detail"],
   ['#with-photos[aria-pressed="false"]', "photos_filter"],
   ["#day-prev,#day-next,[data-week-date]", "day"],
@@ -226,7 +234,9 @@ document.addEventListener(
     for (const [selector, name] of clicks)
       if (el.matches(selector)) events.push(name);
     track(...events);
-    const card = el.closest("#recent-place .spot-row,#weekly-chart,#wrapped");
+    const card = el.closest("#week-period")
+      ? document.getElementById("weekly-chart")
+      : el.closest("#meal-repeat,#recent-place .spot-row,#weekly-chart,#wrapped,#partner-catchup");
     if (card) noteCard(card, true);
   },
   true,

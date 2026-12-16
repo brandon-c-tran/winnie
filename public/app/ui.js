@@ -1,15 +1,51 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { track } from "./activity.js?v=4.34";
-import { icon } from "../icons.js?v=4.34";
-import { $ } from "./format.js?v=4.34";
-import { room, sync } from "./services.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { createDraftStore } from "../draft-store.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { icon } from "../icons.js?v=4.35";
+import { $ } from "./format.js?v=4.35";
+import { room, sync } from "./services.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { createDraftStore } from "../draft-store.js?v=4.35";
+
+// Once Today has scrolled past the room, a top confirmation would
+// land across the next tile. Fall back to the usual bottom placement.
+if ("IntersectionObserver" in window) {
+  const roomVisibility = new IntersectionObserver(
+    ([entry]) => $("toast").classList.toggle("over-room", entry.isIntersecting),
+    { rootMargin: "-112px 0px 0px" },
+  );
+  roomVisibility.observe($("room-wrap"));
+}
 
 let toastTimer;
-export function toast(message, undo = null, actions = []) {
-  $("toast-text").textContent = message.replace(" · ", "\n");
-  $("toast-text").style.whiteSpace = "pre-line";
+export function toast(message, undo = null, actions = [], timeAction = null) {
+  const { title, detail } = typeof message === "string" ? { title: message } : message;
+  const text = $("toast-text");
+  text.textContent = title;
+  if (detail && !timeAction) {
+    const line = document.createElement("span");
+    line.className = "toast-detail";
+    line.textContent = detail;
+    text.append(line);
+  }
+  if (timeAction) {
+    const button = document.createElement("button");
+    button.className = "toast-time";
+    button.setAttribute(
+      "aria-label",
+      timeAction.label + ", " + detail,
+    );
+    const time = document.createElement("span");
+    time.textContent = detail;
+    const label = document.createElement("b");
+    label.textContent = title;
+    button.append(label, time);
+    button.onclick = () => {
+      $("toast").hidden = true;
+      state.lastUndo = null;
+      safe(timeAction.run)();
+    };
+    text.replaceChildren(button);
+  }
   $("toast").hidden = false;
   $("undo").hidden = !undo;
   state.lastUndo = undo;
@@ -71,11 +107,19 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
+export async function finishDraftWrites() {
+  await draftStore.settled();
+  if (draftStorageFailed && drafts.size)
+    throw Error("Finish the open drafts first. This phone could not save them safely.");
+}
 export async function restoreDrafts() {
-  if (!sync.session) return;
+  const session = sync.session;
+  if (!session) return;
   try {
-    for (const saved of await draftStore.list(sync.session.home))
-      drafts.set(saved.key, saved);
+    const rows = await draftStore.list(session.home, session.person);
+    if (sync.session !== session) return;
+    for (const saved of rows)
+      if (!drafts.has(saved.key) && saved.key !== draftKey) drafts.set(saved.key, saved);
     renderDrafts();
   } catch {
     draftStorageFailed = true;
@@ -86,6 +130,7 @@ export function persistDialogDraft() {
   const saved = {
     key: draftKey,
     home: sync.session.home,
+    person: sync.session.person,
     title: $("dialog-title")?.textContent || "Unfinished entry",
     data: draftCapture(),
   };
@@ -130,7 +175,7 @@ function renderDrafts() {
   }
   box.replaceChildren();
   for (const [key, saved] of drafts) {
-    if (!key.includes(`:${sync.session?.home}`)) continue;
+    if (saved.home !== sync.session?.home || saved.person !== sync.session?.person) continue;
     const row = document.createElement("div"),
       label = document.createElement("span"),
       resume = document.createElement("button"),
@@ -147,7 +192,7 @@ function renderDrafts() {
       if (!confirm("Discard this unfinished draft?")) return;
       saved.discard?.();
       drafts.delete(key);
-      void draftStore.remove(key).catch(error);
+      void draftStore.remove(key, saved.person).catch(error);
       renderDrafts();
     };
     row.append(label, resume, discard);
@@ -161,7 +206,7 @@ export function markDialogDirty() {
 }
 export function resumeDialogDraft(key) {
   const saved = drafts.get(key);
-  if (!saved) return false;
+  if (!saved || saved.home !== sync.session?.home || saved.person !== sync.session?.person) return false;
   if (!saved.content) {
     drafts.delete(key);
     document.dispatchEvent(
@@ -199,6 +244,8 @@ export function requestCloseDialog() {
     const content = document.createDocumentFragment();
     content.append(...$("dialog-content").childNodes);
     drafts.set(draftKey, {
+      home: sync.session.home,
+      person: sync.session.person,
       content,
       title,
       resume: draftResume,
@@ -208,7 +255,6 @@ export function requestCloseDialog() {
         formPhotos: state.formPhotos,
         formType: state.formType,
         detailId: state.detailId,
-        quickPhotoId: state.quickPhotoId,
       },
     });
     draftKey = null;
@@ -242,6 +288,27 @@ function sheetSide() {
   const x = lastPointerX ?? (box?.width ? box.left + box.width / 2 : 0);
   return x > innerWidth / 2 ? "left" : "right";
 }
+// Put a read-only sheet aside while Replay is on top so View entry can
+// use the same dialog. Keep its DOM and scroll position intact for Done.
+export function suspendForReplay(trigger) {
+  const d = $("dialog");
+  if (!d.open || !trigger || !d.contains(trigger) || dirty || draftKey) return null;
+  const from = sync.session, origin = state.dialogReturn, id = state.detailId;
+  const scroll = d.scrollTop, side = d.dataset.side;
+  const content = document.createDocumentFragment();
+  content.append(...$("dialog-content").childNodes);
+  d.close();
+  state.detailId = null;
+  return () => {
+    if (d.open || from !== sync.session) return;
+    openDialog("");
+    d.dataset.side = side;
+    $("dialog-content").replaceChildren(content);
+    d.scrollTop = scroll;
+    state.dialogReturn = origin;
+    state.detailId = id;
+  };
+}
 export function openDialog(html) {
   document.dispatchEvent(new Event("winnie:surface-change"));
   const d = $("dialog");
@@ -258,6 +325,7 @@ export function openDialog(html) {
   draftCapture = null;
   dirty = false;
   state.detailId = null;
+  state.quickPhoto = null;
   if (!d.open) {
     d.showModal();
     room?.pause(true);
@@ -266,7 +334,7 @@ export function openDialog(html) {
 export function closeDialog() {
   if (draftKey) {
     drafts.delete(draftKey);
-    void draftStore.remove(draftKey).catch(error);
+    void draftStore.remove(draftKey, sync.session?.person).catch(error);
   }
   draftKey = null;
   draftResume = null;
@@ -285,7 +353,7 @@ export function closeDialog() {
   } else d.close();
   room?.pause(false);
   state.detailId = null;
-  state.quickPhotoId = null;
+  state.quickPhoto = null;
   state.formPhotos = [];
   state.formType = null;
   renderDrafts();
@@ -294,6 +362,7 @@ $("dialog-close").onclick = requestCloseDialog;
 $("dialog").addEventListener("input", markDialogDirty);
 $("dialog").addEventListener("change", markDialogDirty);
 $("dialog").addEventListener("close", () => {
+  if ($("dialog").open || $("day-replay").open) return;
   room?.pause(false);
   const target = state.dialogReturn;
   if (target?.isConnected) target.focus();
@@ -317,7 +386,7 @@ $("undo").onclick = safe(async () => {
   state.lastUndo = null;
   $("undo").disabled = true;
   try {
-    await undo();
+    if ((await undo()) === false) return;
     track("undo");
     toast("Undone");
   } finally {

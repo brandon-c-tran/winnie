@@ -32,7 +32,7 @@ test("old coordinates and new pins have one readable, nonmutating interpretation
   }
   assert.equal(
     placeLabel({ coords: sf, location: "Our park" }, lookup),
-    "Our park · San Francisco",
+    "Our park, San Francisco",
   );
   assert.equal(placeLabel({ location: "Home" }, lookup), "Home");
   assert.equal(placeName({ location: null }), "");

@@ -1,10 +1,10 @@
 // Food on hand: the Food section in Plans, "Order food" in Up next, restocking and editing.
-import { pantryState, emptyPantry, lastEaten } from "../pantry.js?v=4.34";
-import { icon } from "../icons.js?v=4.34";
-import { facts, sync } from "./services.js?v=4.34";
-import { $, esc, face, person } from "./format.js?v=4.34";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.34";
-import { render } from "./today.js?v=4.34";
+import { pantryState, emptyPantry, lastEaten } from "../pantry.js?v=4.35";
+import { icon } from "../icons.js?v=4.35";
+import { facts, sync } from "./services.js?v=4.35";
+import { $, esc, face, person } from "./format.js?v=4.35";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
+import { render } from "./today.js?v=4.35";
 
 const DAY = 86400000;
 const short = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });
@@ -47,11 +47,11 @@ export function pantryHTML() {
 export function pantryNextHTML() {
   const s = pantryNow();
   if (s.ordered)
-    return `<div class="row"><span class="sq" style="--c:var(--meal)">${icon("meal", "ic sm")}</span><div><b>Food ordered</b><small>${face(s.ordered.by, "xs")}${esc(person(s.ordered.by))} · ${short.format(s.ordered.at)}</small></div><button class="px btn" data-pantry="arrived">Arrived</button></div>`;
+    return `<div class="row"><span class="sq" style="--c:var(--meal)">${icon("meal", "ic sm")}</span><div><b>Food ordered</b><small>${face(s.ordered.by, "xs")}${esc(person(s.ordered.by))} ordered on ${short.format(s.ordered.at)}</small></div><button class="px btn" data-pantry="arrived">Arrived</button></div>`;
   if (!s.low) return "";
   const lowest = [...s.foods].sort((a, b) => a.days - b.days)[0],
     link = lowest?.link || s.foods.find((f) => f.link)?.link;
-  return `<div class="row"><span class="sq" style="--c:var(--amber)">${icon("meal", "ic sm")}</span><div><b>Order food</b><small>${days(s.daysLeft)} left${lowest ? ` · ${esc(lowest.name)} lowest` : ""}</small></div><span class="button-row">${link ? `<a class="px btn ink" href="${esc(link)}" target="_blank" rel="noopener">Reorder</a>` : ""}<button class="px btn" data-pantry="ordered">Ordered</button></span></div>`;
+  return `<div class="row"><span class="sq" style="--c:var(--amber)">${icon("meal", "ic sm")}</span><div><b>Order food</b><small>${days(s.daysLeft)} left</small>${lowest ? `<small>${esc(lowest.name)} is lowest</small>` : ""}</div><span class="button-row">${link ? `<a class="px btn ink" href="${esc(link)}" target="_blank" rel="noopener">Reorder</a>` : ""}<button class="px btn" data-pantry="ordered">Ordered</button></span></div>`;
 }
 
 function foodSheet(id) {

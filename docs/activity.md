@@ -1,6 +1,6 @@
 # Reviewing Winnie’s activity
 
-Open **Menu → Navigation & usage → Activity report** on the phone you use for logging. The report starts with the first use of this version. It cannot reconstruct past taps from Winnie's care records.
+Open **Menu → Navigation & usage → Activity report** on the phone you use for logging. Each counter starts when this phone first runs a version that includes it. The report cannot reconstruct past taps from Winnie’s care records.
 
 ## What to check each month
 
@@ -8,6 +8,12 @@ Open **Menu → Navigation & usage → Activity report** on the phone you use fo
 2. **Decide which shortcuts help.** In Features, compare days opened with days using controls. An open can mean someone just looked at a chart. A screen with few taps can still be useful for reading. The shortcut remains a personal choice.
 3. **Evaluate suggestions.** Compare how often a card was visible with how often someone used it. For possible walks, check time reviews and saves. A rarely visible card and a frequently skipped card call for different changes. A handful of impressions is weak evidence.
 4. **Check a release.** In Reliability, look for more slow local saves or blocked sync attempts. To compare layouts fairly, use the CSV to group the same release by layout. Divide slow saves by all timed local saves in that group. Check the sample sizes and time spent offline.
+
+## How to read Daily care
+
+In **Features**, compare the one-tap meal offers shown and used with one-tap saves in **Daily care**. A hidden button adds no views. One tap can send you to the picker if the last meal changed. Undo leaves the original tap and local save counted. A new app load can show the same offer again. Check the release and the number of days before changing a shortcut.
+
+Use the partner recap and time change counts to see where an extra step earns its place. An opened recap may answer the whole question without an entry tap. Chart switches record deliberate changes between mornings and evenings. The automatic change at dinner adds no switch. The camera counters distinguish a request, a reported cancellation and a local save. Closing the app or a browser that skips the cancel event can leave a request without a matching result.
 
 ## What counts
 

@@ -1,18 +1,18 @@
 // Long-lived services: the shared log, the room, plans, notes, places, location.
-import { track } from "./activity.js?v=4.34";
-import { createCare } from "../care-view.js?v=4.34";
-import { createPlacesView } from "../places-view.js?v=4.34";
-import { createFridge } from "../fridge.js?v=4.34";
-import { createAutoPlace } from "../auto-place.js?v=4.34";
-import { createRoom } from "../room.js?v=4.34";
-import { WinnieSync } from "../sync.js?v=4.34";
-import { $, esc, person } from "./format.js?v=4.34";
-import { detail, entry, hydratePhotos } from "./entries.js?v=4.34";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.34";
-import { editForm } from "./forms.js?v=4.34";
-import { log, routineSheet } from "./logging.js?v=4.34";
-import { roomObject } from "./today.js?v=4.34";
-import { pantryNextHTML } from "./pantry-view.js?v=4.34";
+import { track } from "./activity.js?v=4.35";
+import { createCare } from "../care-view.js?v=4.35";
+import { createPlacesView } from "../places-view.js?v=4.35";
+import { createFridge } from "../fridge.js?v=4.35";
+import { createAutoPlace } from "../auto-place.js?v=4.35";
+import { createRoom } from "../room.js?v=4.35";
+import { WinnieSync } from "../sync.js?v=4.35";
+import { $, esc, person } from "./format.js?v=4.35";
+import { detail, entry, hydratePhotos } from "./entries.js?v=4.35";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.35";
+import { editForm } from "./forms.js?v=4.35";
+import { log, routineSheet } from "./logging.js?v=4.35";
+import { roomObject } from "./today.js?v=4.35";
+import { pantryNextHTML } from "./pantry-view.js?v=4.35";
 
 export const sync = new WinnieSync();
 sync.measure = track;
@@ -73,8 +73,7 @@ export const autoPlace = createAutoPlace({
     if (status?.dataset.event === id) status.textContent = message;
   },
 });
-export const photoURLs = new Map(),
-  photoLoading = new Set();
+export const photoURLs = new Map();
 // Live events, newest first. Recomputed only when the shared view changes.
 let factsOf = null,
   factsCache = [];
@@ -101,3 +100,32 @@ export const room = createRoom($("room"), {
   onObject: (what) => safe(roomObject)(what),
 });
 try { room.setLights(localStorage.getItem("winnie:room-lights") === "on"); } catch { /* Default to the natural room lighting. */ }
+
+// The confirmation belongs to the entry as saved. Only a pending location
+// from this phone may advance its revision without another review.
+export function undoCreated(id) {
+  const session = sync.session;
+  const saved = sync.view().events.find((e) => e.id === id);
+  const waiting = !!saved && !saved.placePin;
+  return async () => {
+    if (session !== sync.session) return false;
+    const live = sync.view().events.find((e) => e.id === id);
+    const located =
+      waiting &&
+      live?.placePin &&
+      live.revision === saved.revision + 1 &&
+      live.time === saved.time &&
+      (!live.editedBy || live.editedBy === session.person);
+    if (
+      !live ||
+      !saved ||
+      live.deletedAt ||
+      (live.revision !== saved.revision && !located)
+    ) {
+      if (live) detail(id);
+      throw Error("This entry changed. Check it before removing it.");
+    }
+    autoPlace.cancel(id);
+    await sync.enqueue("delete", id, {}, live.revision);
+  };
+}

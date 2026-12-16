@@ -402,7 +402,7 @@ Paper on the fridge.
 
 ### Status line
 One line under the room that states the room's state in words.
-- Idle: "**Awake**" (Pixelify 700 17px) plus "last log 12m ago · Kim" in muted Rubik.
+- When idle, show the latest log, its age and who saved it. In the compact layout align the elapsed time on the right and put the caregiver on the second line.
 - While a walk or sleep runs: a 30px care-colour icon square, "Out on a walk" / "Napping" / "Asleep for the night", duration and who, and a pixel button that ends it ("Finish walk", "End nap", "End sleep").
 - `aria-live="polite"`; the room canvas label mirrors it.
 
@@ -416,10 +416,10 @@ Their own Stardew-style portraits, restored to true pixel art (`scripts/clean-po
 - The weekly postcard puts both faces on the footer line with each person's count for the week.
 
 ### Food card (Plans) and Order food (Up next)
-- Each food is a row: meal-green icon square, name, "8 meals · eaten Tue", a 8px stock meter (green, amber when the total supply is low), then Reorder (the Amazon link, opens Amazon), "+ Bag" and Edit.
+- Each food row shows the meal-green icon, name, servings left and last meal on separate lines, an 8px stock meter, Reorder, + Bag and Edit. The meter turns amber when supplies run low.
 - Card head shows "about 6 days left". Footer: Add food and "Delivery: 3 days".
-- Up next gets "Order food · about 4 days left · Beef lowest" with Reorder and Ordered when the supply will not outlast delivery plus two days. Once ordered it reads "Food ordered" with the face and name of who ordered, and Arrived opens a sheet of "+ Bag" buttons.
-- The meal sheet orders foods by rotation (eaten longest ago first) and adds "3d ago · 8 left" under each.
+- When supplies will run out within the delivery window plus two days, Up next shows Order food with Reorder and Ordered. Place the days left and lowest food on separate lines. Once ordered it reads "Food ordered" with the face and name of who ordered, and Arrived opens a sheet of "+ Bag" buttons.
+- The meal sheet orders foods by rotation (eaten longest ago first). Last eaten and remaining servings each get their own line.
 
 ### Poop quality
 Right after a poop, a bar under the tiles: poop icon, the time, and Firm, Soft and Loose pixel buttons in poop colour. One tap tags the poop and the bar goes. It stays for 30 minutes, then gives up. The entry sheet carries the same three choices. Insights, on the Poop topic, shows "Poop by food": one bar per food (firm in poop brown, soft in amber, loose in sick green), from the first poop within a day after each meal.
@@ -503,7 +503,7 @@ All motion is stepped. CSS uses `steps()` timing only: button press `60ms steps(
 - **Do** draw pressable controls with the pixel edge, the 7px ledge and the 3px press; draw cards and lists flat with a 2px `edge` border.
 - **Do** keep every corner square.
 - **Do** set short labels, headings, times and counts in Pixelify Sans and sentences in Rubik; set inputs at 16px.
-- **Do** write copy like a label maker: nouns, verbs, times and names in sentence case ("Pee logged · 4:07 PM", "Finish walk", "None yet", "Nothing planned"). Buttons name exactly what they do.
+- **Do** use short sentence-case labels. In a confirmation, show “Pee logged” above a separate editable time. Buttons name exactly what they do.
 - **Do** let Winnie respond to a log with an action in the room while the toast offers Undo.
 - **Do** derive care behavior in the room from recorded facts: an active sleep, an active walk, a logged meal, pending changes, notes on the fridge, a plan due. Keep device-local lighting separate from care state and preserve the real sky.
 - **Do** use `steps()` timing and whole-pixel moves for any new motion, and give reduced motion a still, settled pose.
@@ -525,7 +525,9 @@ All motion is stepped. CSS uses `steps()` timing only: button press `60ms steps(
 
 ## Story, insights and reactions
 
-Do not flatten metadata into strings separated by bullets or middle dots.
+Keep each fact in its own field across Today, dialogs, charts, reports,
+exports and notifications. Never join metadata with bullets or middle dots.
+Preserve punctuation entered by the household in names and notes.
 Use placement and hierarchy: the row's useful result has its own line,
 timestamps have their own alignment, notes are prose, and portraits sit with
 author names. Consistency and place have separate sections in detail sheets,

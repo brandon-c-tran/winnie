@@ -1,4 +1,5 @@
-import { notificationState } from "./everyday.js?v=4.34";
+import { notificationState } from "./everyday.js?v=4.35";
+const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({
   snapshot: {
@@ -10,6 +11,119 @@ const empty = () => ({
   legacy: null,
   reviewed: [],
 });
+// Older builds could leave another caregiver's unsent changes under the
+// same home key. Preserve those rows on disk, but don't display, export,
+// review or upload them as the person currently using the phone.
+function forProfile(data, person) {
+  if (!data || !person) return data;
+  const other = data.queue.find((q) => q.person && q.person !== person);
+  return other
+    ? {
+        ...data,
+        heldBy: other.person,
+        queue: data.queue.filter((q) => !q.person || q.person === person),
+      }
+    : data;
+}
+function checkTarget(data, eventId, person) {
+  for (const q of data.queue) {
+    if (q.command.eventId !== eventId) continue;
+    if (q.person && q.person !== person)
+      throw Error(
+        "Switch to the person who saved the pending change to this entry first.",
+      );
+    if (q.error) throw Error("Review the pending change for this entry first.");
+  }
+}
+
+// Only a quick Undo may retract a new offline log. A normal deletion
+// needs a tombstone so the separate Restore action still works. Never
+// discard an attachment, another person's work or an uncertain delivery.
+function retractOffline(data, current, person) {
+  if (
+    !current.pending ||
+    current.loggedBy !== person ||
+    data.snapshot.events.some((e) => e.id === current.id)
+  )
+    return false;
+  const rows = data.queue.filter((q) => q.command.eventId === current.id);
+  const [first, ...later] = rows;
+  if (
+    !first?.neverSent ||
+    first.command.kind !== "create" ||
+    rows.some((q) => q.person !== person || q.error || q.upload)
+  )
+    return false;
+  const allowed = [
+    "placePin",
+    "tags",
+    "time",
+    "time_precision",
+    "retroactive",
+    "timezone",
+  ];
+  if (
+    later.some(
+      ({ command: c }) =>
+        c.kind !== "edit" ||
+        Object.keys(c.payload).some((key) => !allowed.includes(key)),
+    )
+  )
+    return false;
+  data.queue = data.queue.filter((q) => q.command.eventId !== current.id);
+  return true;
+}
+// Never send a later edit for a log with a conflict waiting for review.
+function nextChange(queue, person) {
+  const blocked = new Set();
+  for (const q of queue) {
+    if (q.error || (q.person && q.person !== person))
+      blocked.add(q.command.eventId);
+    else if (!blocked.has(q.command.eventId)) return q;
+  }
+}
+// A new care log can conflict with an entirely different entry. Only the
+// exact version reviewed can be acknowledged as a separate log on retry.
+export function separateCare(item) {
+  const { kind, eventId, payload } = item.command;
+  return (
+    kind === "create" &&
+    !!item.current?.id &&
+    item.current.id !== eventId &&
+    !!(payload?.repeatOf || Array.isArray(payload?.checkedNearby))
+  );
+}
+
+// Automatic location is a second write, often queued before a phone is
+// online. A pin shown with a new log can follow only that same new log.
+export function includesNewPin(parent, next) {
+  const c = next?.command;
+  return (
+    separateCare(parent) &&
+    !next?.error &&
+    next?.person === parent.person &&
+    c?.eventId === parent.command.eventId &&
+    c.kind === "edit" &&
+    c.expectedRevision === 1 &&
+    !!c.payload?.placePin &&
+    Object.keys(c.payload).length === 1
+  );
+}
+// A conflict response may have arrived after the last poll. Conversely,
+// polling while a review is open can bring a newer shared copy.
+export function reviewEntry(data, item) {
+  const { eventId, kind } = item.command;
+  if (separateCare(item)) {
+    const latest = data.snapshot.events.find(e => e.id === item.current.id);
+    return latest?.revision >= item.current.revision ? latest : item.current;
+  }
+  const shared = kind === "profile"
+    ? data.snapshot.profile
+    : data.snapshot.events.find(e => e.id === eventId);
+  return (shared?.revision || 0) >= (item.current?.revision || 0)
+    ? shared
+    : item.current;
+}
 const uid = () => crypto.randomUUID();
 const ordered = (v) =>
   Array.isArray(v)
@@ -40,6 +154,7 @@ export function project(data) {
     events: base.events.slice(),
     profile: structuredClone(base.profile),
   };
+  if (!data.queue.length) return snap;
   const index = new Map(snap.events.map((e, i) => [e.id, i]));
   const owned = new Set();
   const writable = (id) => {
@@ -51,9 +166,11 @@ export function project(data) {
     }
     return snap.events[i];
   };
+  const blocked = new Set();
   for (const item of data.queue) {
     const c = item.command;
-    if (item.error) continue;
+    if (item.error) blocked.add(c.eventId);
+    if (blocked.has(c.eventId)) continue;
     const e = ["create", "recover", "profile"].includes(c.kind)
       ? index.has(c.eventId)
       : writable(c.eventId);
@@ -90,6 +207,12 @@ export function project(data) {
       if (c.kind === "edit") Object.assign(e, c.payload);
       if (c.kind === "delete") e.deletedAt = Date.now();
       if (c.kind === "restore") delete e.deletedAt;
+      // A lost receipt can leave the same attachment in both the
+      // snapshot and the queue until the idempotent retry succeeds.
+      if (c.kind === "attach" && e.photos?.some(p => p.id === c.payload.photoId)) {
+        e.pending = true;
+        continue;
+      }
       if (c.kind === "attach")
         e.photos = [
           ...(e.photos || []),
@@ -124,9 +247,19 @@ export class WinnieSync extends EventTarget {
       req.onerror = () => reject(req.error);
     });
     try {
-      this.session = JSON.parse(localStorage.getItem("winnie:v4:session"));
+      this.sessionValue = localStorage.getItem(SESSION);
+      this.session = JSON.parse(this.sessionValue);
     } catch {}
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === SESSION || ev.key === null) this.currentTab();
+    });
+    window.addEventListener("pageshow", () => this.currentTab());
     if (this.session) this.data = (await this.read()) || empty();
+    if (!this.currentTab()) return;
+    window.addEventListener("offline", () => {
+      this.needsCheck = true;
+      this.emit();
+    });
     window.addEventListener("online", () => this.flush());
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) this.flush();
@@ -140,38 +273,93 @@ export class WinnieSync extends EventTarget {
         : null;
     if (this.channel)
       this.channel.onmessage = async () => {
-        if (this.session) {
-          this.data = (await this.read()) || empty();
+        const session = this.session;
+        if (session && this.currentTab()) {
+          const data = await this.read();
+          if (this.session !== session) return;
+          this.data = data || empty();
           this.emit();
         }
       };
     this.emit();
     if (this.session) this.flush();
   }
+  // An installed app and another tab may share storage. A suspended tab can
+  // miss the storage event, so also check synchronously before reads and saves.
+  currentTab() {
+    if (this.retired) return false;
+    if (this.sessionValue === undefined) return true;
+    try {
+      if (localStorage.getItem(SESSION) === this.sessionValue) return true;
+    } catch {
+      // If a previously readable profile disappeared, stop using its credentials.
+    }
+    this.retired = true;
+    this.channel?.close();
+    this.dispatchEvent(new Event("profile-changed"));
+    return false;
+  }
+  activate(session) {
+    if (!this.currentTab()) throw Error("The active profile changed. Reopen Winnie.");
+    const value = JSON.stringify(session);
+    localStorage.setItem(SESSION, value);
+    this.sessionValue = value;
+    this.session = session;
+  }
+  async disconnect() {
+    const from = this.session;
+    this.requireSession(from);
+    const stored = (await this.read()) || empty();
+    this.requireSession(from);
+    if (stored.queue.some(q => !q.person || q.person === from.person)) {
+      this.data = stored;
+      this.emit();
+      throw Error("Finish syncing or reviewing this phone's changes before switching person.");
+    }
+    localStorage.removeItem(SESSION);
+    this.sessionValue = null;
+    this.session = null;
+  }
   emit() {
-    this.dispatchEvent(new Event("change"));
+    if (this.retired) return;
+    // A save, a partner update or a session change needs the full care view.
+    // Progress and successful polls alone only affect the sync indicator.
+    const changed = this.lastView !== this.data || this.lastSession !== this.session;
+    this.lastView = this.data;
+    this.lastSession = this.session;
+    this.dispatchEvent(new Event(changed ? "change" : "status"));
   }
   read() {
+    const { home, person } = this.session;
     return new Promise((resolve, reject) => {
       const r = this.db
         .transaction("homes")
         .objectStore("homes")
-        .get(this.session.home);
-      r.onsuccess = () => resolve(r.result);
+        .get(home);
+      r.onsuccess = () => resolve(forProfile(r.result, person));
       r.onerror = () => reject(r.error);
     });
   }
-  async change(fn) {
+  // An IndexedDB callback can finish after Reconnect. Never copy a value
+  // read with one home key into another, or publish it to the new profile.
+  requireSession(session) {
+    if (!session || session !== this.session || !this.currentTab())
+      throw new Error("The active profile changed. Reopen this entry to continue.");
+  }
+  async change(fn, stores = ["homes"]) {
+    const session = this.session;
+    this.requireSession(session);
     const result = await new Promise((resolve, reject) => {
-      const tx = this.db.transaction("homes", "readwrite"),
+      const tx = this.db.transaction(stores, "readwrite"),
         store = tx.objectStore("homes"),
-        req = store.get(this.session.home);
+        req = store.get(session.home);
       let value;
       req.onsuccess = () => {
         value = req.result || empty();
         try {
-          fn(value);
-          store.put(value, this.session.home);
+          this.requireSession(session);
+          fn(value, tx);
+          store.put(value, session.home);
         } catch (err) {
           reject(err);
           tx.abort();
@@ -183,12 +371,14 @@ export class WinnieSync extends EventTarget {
       tx.onabort = () =>
         reject(tx.error || new Error("Could not save on this device."));
     });
-    this.data = result;
+    this.requireSession(session);
+    this.data = forProfile(result, session.person);
     this.channel?.postMessage({ changed: true });
     this.emit();
-    return result;
+    return this.data;
   }
   async request(action, { method = "GET", value, raw, extra = "" } = {}) {
+    if (!this.currentTab()) throw Error("The active profile changed. Reopen Winnie.");
     const headers = this.session
       ? {
           Authorization: `Bearer ${this.session.token}`,
@@ -238,8 +428,7 @@ export class WinnieSync extends EventTarget {
       localStorage.setItem("winnie:v4:pair", JSON.stringify(pending));
     }
     const data = await this.request("pair", { method: "POST", value: pending });
-    this.session = { home: data.home, token: data.token, person, code };
-    localStorage.setItem("winnie:v4:session", JSON.stringify(this.session));
+    this.activate({ home: data.home, token: data.token, person, code });
     localStorage.removeItem("winnie:v4:pair");
     await this.change((d) => {
       const { home, token, person, ...publicData } = data;
@@ -299,8 +488,7 @@ export class WinnieSync extends EventTarget {
       method: "POST",
       value: { ...pending, name: name ?? pending.name, code },
     });
-    this.session = { home: data.home, token: data.token, person };
-    localStorage.setItem("winnie:v4:session", JSON.stringify(this.session));
+    this.activate({ home: data.home, token: data.token, person });
     localStorage.removeItem("winnie:v4:join");
     await this.change((d) => {
       const { home, token, person, ...publicData } = data;
@@ -319,11 +507,11 @@ export class WinnieSync extends EventTarget {
   }
   // Count a save only after the local transaction succeeds. No payload,
   // identifier or server response is passed to the activity store.
-  async enqueue(kind, eventId, payload = {}, baseRevision) {
+  async enqueue(kind, eventId, payload = {}, baseRevision, options) {
     const start = Date.now();
     let result;
     try {
-      result = await this.queueCommand(kind, eventId, payload, baseRevision);
+      result = await this.queueCommand(kind, eventId, payload, baseRevision, options);
     } catch (error) {
       this.measure?.("local_failed");
       throw error;
@@ -358,16 +546,10 @@ export class WinnieSync extends EventTarget {
     }
     return result;
   }
-  async queueCommand(kind, eventId, payload, baseRevision) {
+  async queueCommand(kind, eventId, payload, baseRevision, options) {
     let id;
     await this.change((d) => {
-      const snap = project(d),
-        current =
-          kind === "profile"
-            ? snap.profile
-            : snap.events.find((e) => e.id === eventId);
-      if (d.queue.some((q) => q.error && q.command.eventId === eventId))
-        throw new Error("Review the pending change for this entry first.");
+      checkTarget(d, eventId, this.session.person);
       const command = {
         protocol: 4,
         operationId: uid(),
@@ -376,12 +558,22 @@ export class WinnieSync extends EventTarget {
         payload,
       };
       if (!["create", "recover"].includes(kind)) {
+        const snap = project(forProfile(d, this.session.person));
+        const current = kind === "profile" ? snap.profile : snap.events.find(e => e.id === eventId);
         if (!current) throw new Error("Entry not found.");
+        if (["delete", "removePhoto", "restore", "attach"].includes(kind) &&
+            baseRevision != null && current.revision !== baseRevision)
+          throw Error("This log changed. Check the latest entry before continuing.");
+        if (kind === "delete" && options?.quickUndo && baseRevision === current.revision &&
+            retractOffline(d, current, this.session.person)) return;
         command.expectedRevision = baseRevision ?? current.revision;
       }
       id = command.operationId;
+      const offline = kind === "create" && navigator.onLine === false &&
+        ["pee", "poop", "meal"].includes(payload.type);
       d.queue.push({
         command,
+        ...(offline ? {neverSent: true} : {}),
         person: this.session.person,
         queuedAt: Date.now(),
       });
@@ -389,113 +581,157 @@ export class WinnieSync extends EventTarget {
     this.flush();
     return id;
   }
-  async addPhoto(eventId, blob, metadata = null, id = uid()) {
-    if (this.view().events.find(e => e.id === eventId)?.photos?.some(p => p.id === id)) return id;
+  async addPhoto(eventId, blob, metadata = null, id = uid(), matches = null) {
+    if (
+      this.view()
+        .events.find((e) => e.id === eventId)
+        ?.photos?.some((p) => p.id === id)
+    )
+      return id;
+    const session = this.session;
     let attached = false;
     // Store bytes rather than a Blob: WebKit can abort IndexedDB writes of
     // canvas-created Blobs. Existing Blob records remain readable below.
     const stored = { bytes: await blob.arrayBuffer(), type: blob.type };
-    await new Promise((resolve, reject) => {
-      const t = this.db.transaction("photos", "readwrite");
-      t.objectStore("photos").put(stored, `${this.session.home}/${id}`);
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-    });
-    await this.change((d) => {
-      const event = project(d).events.find(
-        (e) => e.id === eventId && !e.deletedAt,
-      );
-      if (!event)
-        throw new Error(
-          "The entry was removed. Your photo remains on this device.",
+    this.requireSession(session);
+    // Verify the destination against the latest local queue. Store the
+    // photo and the command together or leave both stores untouched.
+    await this.change(
+      (d, tx) => {
+        checkTarget(d, eventId, session.person);
+        const event = project(forProfile(d, session.person)).events.find(
+          (e) => e.id === eventId && !e.deletedAt,
         );
-      if (event.photos?.some(p => p.id === id)) return;
-      attached = true;
-      d.queue.push({
-        command: {
-          protocol: 4,
-          operationId: uid(),
-          kind: "attach",
-          eventId,
-          expectedRevision: event.revision,
-          payload: { photoId: id, metadata },
-        },
-        person: this.session.person,
-        queuedAt: Date.now(),
-        upload: id,
-      });
-    });
+        if (!event)
+          throw new Error("The entry was removed. No photo was attached.");
+        if (event.photos?.some((p) => p.id === id)) return;
+        if (matches && !matches(event))
+          throw Error(
+            "The care entry changed. Check it before attaching a photo.",
+          );
+        tx.objectStore("photos").put(stored, `${session.home}/${id}`);
+        attached = true;
+        d.queue.push({
+          command: {
+            protocol: 4,
+            operationId: uid(),
+            kind: "attach",
+            eventId,
+            expectedRevision: event.revision,
+            payload: { photoId: id, metadata },
+          },
+          person: this.session.person,
+          queuedAt: Date.now(),
+          upload: id,
+        });
+      },
+      ["homes", "photos"],
+    );
     if (attached) this.measure?.("photo");
     this.flush();
     return id;
   }
   async photo(id) {
+    const session = this.session;
+    this.requireSession(session);
     const local = await new Promise((resolve, reject) => {
       const r = this.db
         .transaction("photos")
         .objectStore("photos")
-        .get(`${this.session.home}/${id}`);
+        .get(`${session.home}/${id}`);
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
     });
-    return (
-      (local?.bytes instanceof ArrayBuffer ? new Blob([local.bytes], { type: local.type }) : local) || this.request("photo", { extra: `&id=${encodeURIComponent(id)}` })
-    );
+    this.requireSession(session);
+    if (local?.bytes instanceof ArrayBuffer)
+      return new Blob([local.bytes], { type: local.type });
+    if (local) return local;
+    const remote = await this.request("photo", { extra: `&id=${encodeURIComponent(id)}` });
+    this.requireSession(session);
+    return remote;
   }
   async refresh() {
+    const session = this.session;
+    if (!session) return;
     const data = await this.request("snapshot", {
       extra: `&revision=${this.data.snapshot.revision}`,
     });
+    // A late poll must not copy one home's response into a newer session.
+    if (this.session !== session) return;
     if (!data.unchanged)
       await this.change((d) => {
         if (data.revision >= d.snapshot.revision) d.snapshot = data;
       });
     this.lastChecked = Date.now();
+    this.needsCheck = false;
     this.lastError = "";
     this.emit();
   }
   async flush() {
-    if (!this.session || this.busy) return;
+    if (!this.session || this.busy || !this.currentTab()) return;
     if (!navigator.onLine) {
-      this.lastError = "Offline · saved actions will sync when you reconnect";
+      this.lastError = "You’re offline. Saved actions will sync when you reconnect.";
       this.emit();
       return;
     }
+    const session = this.session;
     this.busy = true;
     this.emit();
     const run = async () => {
+      if (session !== this.session) return;
       await this.refresh();
-      this.data = await this.read();
+      if (session !== this.session) return;
+      // An unchanged poll with an empty outbox should leave the view intact.
+      // BroadcastChannel already delivers writes by the other tabs. Keep the
+      // disk check for browsers without it and re-read under the cross-tab
+      // lock whenever there is actual work to claim.
+      if (this.channel && !this.data.queue.length &&
+          (!this.data.legacy || this.data.legacy.archived)) return;
+      const stored = await this.read();
+      if (session !== this.session) return;
+      this.data = stored;
       if (this.data.legacy && !this.data.legacy.archived) {
         const legacy = this.data.legacy;
         await this.request("archive", {
           method: "POST",
           value: { events: legacy.events, capturedAt: legacy.capturedAt },
         });
+        if (session !== this.session) return;
         await this.change((d) => {
           d.legacy.archived = true;
         });
       }
       for (let count = 0; count < 40; count++) {
-        this.data = await this.read();
-        const blocked = new Set(
-          this.data.queue.filter((q) => q.error).map((q) => q.command.eventId),
-        );
-        const item = this.data.queue.find(
-          (q) => !q.error && !blocked.has(q.command.eventId),
-        );
+        if (session !== this.session) return;
+        // Both the initial read and every local transaction return the
+        // entire latest queue. Avoid cloning the snapshot again between items.
+        const item = nextChange(this.data.queue, session.person);
         if (!item) break;
+        if (item.neverSent) {
+          // Claim on disk before the first attempt. If another tab just
+          // undid it, the following iteration finds no command. Even a
+          // crash or a lost receipt can no longer look like a local undo.
+          await this.change(d => {
+            const first = nextChange(d.queue, session.person);
+            if (first?.neverSent) delete first.neverSent;
+          });
+          continue;
+        }
         try {
-          if (item.upload)
+          if (item.upload) {
+            const raw = await this.photo(item.upload);
+            if (session !== this.session) return;
             await this.request("photo", {
-              method: "PUT",
-              raw: await this.photo(item.upload),
+              method: "PUT", raw,
               extra: `&id=${item.upload}`,
             });
+          }
+          if (session !== this.session) return;
           const data = await this.request("command", {
             method: "POST",
             value: item.command,
           });
+          if (session !== this.session) return;
           if (
             !data.receipt ||
             data.receipt.operationId !== item.command.operationId
@@ -524,7 +760,9 @@ export class WinnieSync extends EventTarget {
           }
           this.lastError = "";
           this.lastChecked = Date.now();
+          this.needsCheck = false;
         } catch (err) {
+          if (session !== this.session) return;
           if ([400, 404, 409, 413, 415].includes(err.status)) {
             if (item.person === this.session.person)
               this.measure?.("sync_blocked");
@@ -542,54 +780,69 @@ export class WinnieSync extends EventTarget {
       }
     };
     try {
-      if (navigator.locks)
-        await navigator.locks.request(`winnie-sync-${this.session.home}`, run);
-      else await run();
+      // Release the lock between batches. A long offline queue, or a tap
+      // during the last request, should not wait for the next 15-second poll.
+      do {
+        if (navigator.locks)
+          await navigator.locks.request(`winnie-sync-${session.home}`, run);
+        else await run();
+        if (this.session !== session) return;
+      } while (navigator.onLine && nextChange(this.data.queue, session.person));
       if (this.syncInterrupted) this.measure?.("sync_recovery");
       this.syncInterrupted = false;
     } catch (err) {
+      if (this.session !== session) return;
       if (!this.syncInterrupted) this.measure?.("sync_failure");
       this.syncInterrupted = true;
       this.lastError = err.message;
     } finally {
       this.busy = false;
       this.emit();
+      if (this.session && this.session !== session) void this.flush();
     }
   }
-  async resolve(id, keepMine) {
+  async resolve(id, keepMine, seenRevision) {
     await this.change((d) => {
       const item = d.queue.find((q) => q.command.operationId === id);
-      if (!item) return;
-      const c = item.command,
-        current =
-          c.kind === "profile"
-            ? d.snapshot.profile
-            : d.snapshot.events.find((e) => e.id === c.eventId);
+      if (!item?.error) throw Error("This change was already reviewed.");
+      if (item.person && item.person !== this.session.person)
+        throw Error("Switch to the person who saved this change to review it.");
+      const c = item.command, current = reviewEntry(d, item);
+      const related = d.queue.filter(q => q.command.eventId === c.eventId);
+      if (related[0] !== item)
+        throw Error("Finish syncing the previous choice first.");
+      if (seenRevision != null && (current?.revision || 0) !== seenRevision)
+        throw Error("The shared version changed again. Check the latest entry.");
+      const pin = includesNewPin(item, related[1]) ? related[1] : null;
       if (keepMine) {
+        const separate = separateCare(item);
         if (
           !current ||
-          current.deletedAt ||
-          ["create", "recover"].includes(c.kind)
+          (current.deletedAt && c.kind !== "restore" && !separate) ||
+          (["create", "recover"].includes(c.kind) && !separate)
         )
           throw new Error(
             "Open the shared entry to decide how to keep this information.",
           );
         c.operationId = uid();
-        c.expectedRevision = current.revision;
+        if (separate) {
+          delete c.payload.repeatOf;
+          const seen = new Map(c.payload.checkedNearby || []);
+          seen.set(current.id, current.revision);
+          c.payload.checkedNearby = [...seen];
+        } else c.expectedRevision = current.revision;
         if (c.kind === "recollect")
           c.payload.previous = current.recollections?.[item.person]?.text || "";
         delete item.error;
         delete item.current;
-      } else d.queue = d.queue.filter((q) => q.command.operationId !== id);
-      // Rebase only later, never-transmitted dependents. An uncertain sent operation is never rewritten.
-      let revision = current?.revision || 0;
-      for (const q of d.queue.filter((q) => q.command.eventId === c.eventId)) {
-        if (q !== item) {
-          q.command.expectedRevision = revision;
-          q.command.operationId = uid();
-          delete q.error;
-        }
-        revision++;
+      } else d.queue = d.queue.filter((q) => q.command.operationId !== id && q !== pin);
+      // A choice covers exactly the change that was shown. In particular,
+      // "Keep shared version" can never authorize a later queued deletion.
+      const next = related[pin ? 2 : 1];
+      if (next && !next.error) {
+        next.error = "Check this follow-up against the latest shared version.";
+        next.followUp = true;
+        next.current = (c.kind === "profile" || current?.id === c.eventId) ? current || null : null;
       }
     });
     this.flush();

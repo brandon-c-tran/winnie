@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   rhythmInsights,
+  recentMealGaps,
   localParts,
   clockMinute,
   durationLabel,
@@ -147,4 +148,17 @@ test("no input records are changed and every evidence id is from an eligible rec
   assert.equal(empty.night.bed.median, null);
   assert.equal(empty.afterMeals.median, null);
   assert.equal(durationLabel(119.7), "2h");
+});
+
+test("the fast Today meal window agrees with the full insights calculation at both clock changes",()=>{
+  for (const day of ["2026-03-13T04:20:00-07:00","2026-11-15T23:55:00-08:00"]) {
+    const now=Date.parse(day);
+    const events=Array.from({length:1350},(_,i)=>({
+      id:"t"+i,time:now-(i-8)*72*60000,
+      type:["poop","meal","pee","poop","meal"][i%5],
+      time_precision:i%9===0?"date":"exact",deletedAt:i%11===0?now:null,
+      analysisExcluded:i%13===0,tags:i%7===0?["_diagnostic"]:[]
+    }));
+    assert.deepEqual(recentMealGaps(events,now),rhythmInsights(events,28,now).afterMeals);
+  }
 });

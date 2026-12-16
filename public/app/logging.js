@@ -1,21 +1,19 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { track } from "./activity.js?v=4.34";
-import { careStates, completionId } from "../care-plans.js?v=4.34";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.34";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.34";
-import { durationLabel } from "../insights.js?v=4.34";
-import {
-  sleepContext,
-  foodChoices,
-  normalizeFood,
-} from "../everyday.js?v=4.34";
+import { tileMark } from "./camera-option.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { careStates, completionId } from "../care-plans.js?v=4.35";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.35";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.35";
+import { durationLabel } from "../insights.js?v=4.35";
+import { sleepContext } from "../everyday.js?v=4.35";
 import {
   autoPlace,
   autoPlaceEnabled,
+  undoCreated,
   facts,
   room,
   sync,
-} from "./services.js?v=4.34";
+} from "./services.js?v=4.35";
 import {
   $,
   TYPES,
@@ -25,45 +23,111 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.34";
+} from "./format.js?v=4.35";
 import {
   closeDialog,
   retainDialogDraft,
   resumeDialogDraft,
+  renderedHTML,
   markDialogDirty,
   draftFields,
   applyDraftFields,
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.34";
-import { detail } from "./entries.js?v=4.34";
-import { editForm } from "./forms.js?v=4.34";
-import { render } from "./today.js?v=4.34";
-import { state } from "./state.js?v=4.34";
-import { rotation, lastEaten, QUALITY } from "../pantry.js?v=4.34";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.34";
+} from "./ui.js?v=4.35";
+import { detail } from "./entries.js?v=4.35";
+import { editForm } from "./forms.js?v=4.35";
+import { state } from "./state.js?v=4.35";
+import { QUALITY } from "../pantry.js?v=4.35";
+import { mealPicker } from "./meal.js?v=4.35";
+import { canUndoLog } from "../care-context.js?v=4.35";
+import { changeTime } from "./correction.js?v=4.35";
 
-let mealSubmitting = false;
-let pressTimer = 0;
+function loggedAt(time, approximate) {
+  const today = dayKey(time) === dayKey(Date.now());
+  const prefix = today ? "" : dateLabel(time) + " at ";
+  return prefix + (approximate ? (today ? "About " : "about ") : "") + clock(time);
+}
+function timeAction(id,type){
+  return ["pee","poop","meal"].includes(type) ? {
+    label:"Change "+type+" time",
+    run:()=>changeTime(id),
+  }:null;
+}
+async function undoLog(original) {
+  const e=sync.view().events.find(x=>x.id===original.id);
+  if(!canUndoLog(e,original,sync.session?.person)){
+    $("toast").hidden=true;
+    if(e){
+      detail(e.id);
+      const p=document.createElement("p");
+      p.className="changed-log";
+      p.setAttribute("role","alert");
+      p.textContent="This log changed. Review it before removing it.";
+      $("dialog-content").prepend(p);
+    }else toast("This entry is no longer available.");
+    track("undo_changed");
+    return false;
+  }
+  autoPlace.cancel(e.id);
+  await sync.enqueue("delete", e.id, {}, e.revision, { quickUndo: true });
+  clearQuickLock(e.id);
+  return true;
+}
+// A hold belongs to one gesture on one tile. A drag, cancelled touch, or
+// release after opening Earlier must never consume the next tap or keypress.
+let hold, suppressClick;
+function cancelHold() {
+  if (hold) clearTimeout(hold.timer);
+  hold = null;
+}
 document.addEventListener("pointerdown", (ev) => {
-  const b = ev.target.closest("#care-actions [data-log], #log-row [data-log]");
-  if (!b) return;
-  state.longPressed = false;
-  clearTimeout(pressTimer);
-  pressTimer = setTimeout(() => {
-    state.longPressed = true;
-    earlierSheet({ type: b.dataset.log });
+  cancelHold();
+  suppressClick = null;
+  if (!ev.isPrimary || ev.button !== 0) return;
+  const tile = ev.target.closest("#care-actions [data-log], #log-row [data-log]");
+  if (!tile) return;
+  hold = {tile, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY};
+  hold.timer = setTimeout(() => {
+    cancelHold();
+    if (!tile.isConnected || document.hidden || $("dialog").open) return;
+    suppressClick = tile;
+    earlierSheet({ type: tile.dataset.log });
   }, 480);
 });
+document.addEventListener("pointermove", (ev) => {
+  if (ev.pointerId !== hold?.pointer) return;
+  if (Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 12) {
+    suppressClick = hold.tile;
+    cancelHold();
+  }
+},{passive:true});
+document.addEventListener("click", (ev) => {
+  if (ev.detail && suppressClick?.contains(ev.target)) {
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  suppressClick = null;
+}, true);
 for (const name of ["pointerup", "pointercancel", "pointerleave"])
-  document.addEventListener(name, () => clearTimeout(pressTimer));
+  document.addEventListener(name, cancelHold);
+window.addEventListener("blur",cancelHold);
+document.addEventListener("visibilitychange",cancelHold);
 document.addEventListener("contextmenu", (ev) => {
   if (ev.target.closest("[data-log]")) ev.preventDefault();
 });
-export async function log(type, extra = {}) {
+function clearQuickLock(id) {
+  if (state.freshEntry !== id) return;
+  state.lastLogType = null;
+  state.actionLock = 0;
+  state.freshEntry = null;
+  if (state.flashEntry === id) state.flashEntry = null;
+}
+export async function log(type, extra = {}, capture = null) {
   if (type === "meal" && !extra.foods) return mealPicker();
-  if (type === state.lastLogType && Date.now() - state.actionLock < 600) return;
+  const elapsed = Date.now() - state.actionLock;
+  if (type === state.lastLogType && elapsed >= 0 && elapsed < 600) return;
   state.actionLock = Date.now();
   state.lastLogType = type;
   if (["walk", "sleep", "nap", "slumber"].includes(type)) {
@@ -76,9 +140,12 @@ export async function log(type, extra = {}) {
     if (type === "sleep") type = sleepContext().type;
   }
   const eventId = uid(),
-    time = Date.now();
+    time = extra.time ?? Date.now();
   state.freshEntry = eventId;
-  await sync.enqueue("create", eventId, {
+  const flash = type === "pee" || type === "poop";
+  // The local commit already triggers a render. Include the feedback in it.
+  if (flash) state.flashEntry = eventId;
+  const saved = sync.enqueue("create", eventId, {
     type,
     time,
     end_time: null,
@@ -89,37 +156,57 @@ export async function log(type, extra = {}) {
     time_precision: "exact",
     ...extra,
   });
+  // A file chooser needs the original tap. Start the local write before
+  // asking for a photo and let both paths finish independently.
+  if (capture && type === "poop" && !extra.retroactive) {
+    try {
+      capture(eventId, saved, {id:eventId, type, time, loggedBy:sync.session.person});
+    }
+    catch { /* The regular photo prompt below is still available. */ }
+  }
+  try {
+    await saved;
+  } catch (err) {
+    clearQuickLock(eventId);
+    throw err;
+  }
   const timer = ["nap", "slumber", "walk"].includes(type);
   if (!timer)
     room.react(["pee", "poop", "meal"].includes(type) ? type : "heart");
-  if (["pee", "poop"].includes(type)) {
-    state.flashEntry = eventId;
-    render();
+  if (flash) {
     setTimeout(() => {
       if (state.flashEntry !== eventId) return;
       state.flashEntry = null;
-      render();
+      const tile = $("care-actions").querySelector(".tile.logged");
+      if (!tile) return;
+      renderedHTML.delete("care-actions");
+      tile.classList.remove("logged");
+      tile.querySelector(".act").innerHTML = tileMark(type);
     }, 1100);
   }
-  const label = TYPES[type][1];
+  const label = extra.repeatOf ? extra.foods[0] : TYPES[type][1];
+  const original = {id:eventId,time,type,foods:extra.foods};
   toast(
-    `${timer ? label + " started" : label + " logged"} · ${clock(time)}`,
+    {
+      title: label + (timer ? " started" : " logged"),
+      detail: loggedAt(time, extra.time_precision === "approx"),
+    },
     async () => {
-      autoPlace.cancel(eventId);
-      await sync.enqueue("delete", eventId);
+      if(!await undoLog(original))return false;
       if (!timer) room.react("undo");
     },
     timer
       ? []
       : [
-          ["Add photo", () => pottyPhoto(eventId, type), "photo"],
+          ["Add photo", () => pottyPhoto(eventId, type, time), "photo"],
           ...(type === "poop"
             ? []
             : [["Add note", () => editForm(null, eventId), "note"]]),
         ],
+    timeAction(eventId,type),
   );
-  if (type === "poop" && !$("dialog").open) pottyPhoto(eventId, type);
-  void autoPlace.attach(eventId);
+  if (type === "poop" && !$("dialog").open) pottyPhoto(eventId, type,time);
+  if (!extra.retroactive) void autoPlace.attach(eventId);
   return eventId;
 }
 export function correctTimer(id) {
@@ -145,7 +232,7 @@ export function correctTimer(id) {
     try {
       await sync.enqueue("edit", id, { end_time: end }, entry.revision);
       closeDialog();
-      toast(`${label} corrected · ${clock(end)}`);
+      toast({ title: label + " corrected", detail: loggedAt(end) });
     } finally {
       button.disabled = false;
     }
@@ -162,7 +249,7 @@ export async function finishTimer(kind, id) {
   track("timer_end");
   const label = kind === "walk" ? "Walk finished" : TYPES[e.type][1] + " ended";
   toast(
-    `${label} · ${durationLabel(Math.max(1, Math.round((now - e.time) / 60000)))}`,
+    { title: label, detail: durationLabel(Math.max(1, Math.round((now - e.time) / 60000))) },
     () => sync.enqueue("edit", e.id, { end_time: null }, e.revision + 1),
   );
 }
@@ -183,8 +270,11 @@ export async function logCare(type, title, approx = false) {
     type !== "grooming" ? "heart" : /^bath$/i.test(title) ? "bath" : "groom",
   );
   toast(
-    `${type === "grooming" ? title : TYPES[type][1]} logged${approx ? " for today" : " · " + clock(Date.now())}`,
-    () => sync.enqueue("delete", eventId),
+    {
+      title: (type === "grooming" ? title : TYPES[type][1]) + (approx ? " logged for today" : " logged"),
+      detail: approx ? "" : clock(Date.now()),
+    },
+    undoCreated(eventId),
     [["Add photo", () => pottyPhoto(eventId, type), "photo"]],
   );
   if (!approx) void autoPlace.attach(eventId);
@@ -288,7 +378,7 @@ export function routineSheet(
       } else await sync.enqueue("create", id, payload);
       closeDialog();
       room.react(/^bath$/i.test(title) ? "bath" : "groom");
-      toast(title + " saved", () => sync.enqueue("delete", id));
+      toast(title + " saved", undoCreated(id));
       if (timing === "now") void autoPlace.attach(id);
     } finally {
       button.disabled = false;
@@ -312,7 +402,7 @@ export function earlierSheet(next = {}) {
     name = (t) =>
       t === "sleep" ? "Sleep" : t === "grooming" ? "Bath" : TYPES[t][1];
   openDialog(
-    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${t === "sleep" ? "var(--sleep)" : typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>Log ${name(state.early.type).toLowerCase()}${day} at ${clock(time)}</button><button class="text-button" data-early-form>Pick an exact time</button></div><p id="form-error" class="error" role="alert"></p>`,
+    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${t === "sleep" ? "var(--sleep)" : typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>${state.early.type === "meal" ? "Choose food for meal" : "Log " + name(state.early.type).toLowerCase()}${day} at ${clock(time)}</button><button class="text-button" data-early-form>Pick an exact time</button></div><p id="form-error" class="error" role="alert"></p>`,
   );
 }
 export async function saveEarlier() {
@@ -320,6 +410,7 @@ export async function saveEarlier() {
     eventId = uid(),
     type =
       state.early.type === "sleep" ? sleepContext(time).type : state.early.type;
+  if (type === "meal") return mealPicker({ time, precision: "approx" });
   if (type === "grooming") return routineSheet("Bath", null, time);
   if (["walk", "nap", "slumber"].includes(type) && openTimer(facts(), type))
     throw Error(
@@ -335,45 +426,46 @@ export async function saveEarlier() {
     note: "",
     time_precision: "approx",
     retroactive: true,
-    ...(type === "grooming" ? { careTitle: "Bath" } : {}),
-    ...(type === "meal" ? { foods: [] } : {}),
   });
   track("early_saved");
   closeDialog();
   room.react("heart");
   toast(
-    `${type === "grooming" ? "Bath" : TYPES[type][1]} logged for ${clock(time)}`,
-    () => sync.enqueue("delete", eventId),
+    { title: TYPES[type][1] + " logged for", detail: loggedAt(time, true) },
+    () => undoLog({id:eventId,type,time}),
+    ["pee","poop"].includes(type) ? [["Add photo", () => pottyPhoto(eventId,type,time), "photo"]] : [],
+    timeAction(eventId,type),
   );
 }
-function pottyPhoto(id, type) {
-  state.quickPhotoId = id;
-  const quick = type === "poop" && facts().find((e) => e.id === id);
+function pottyPhoto(id, type, originalTime) {
+  const row = facts().find((e) => e.id === id);
+  if (!row || row.type !== type)
+    return toast("This log changed. Check the shared entry.");
+  const quick = type === "poop" && row;
   openDialog(
-    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}Poop logged at ${clock(quick.time)}<button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
+    `<h2 id="dialog-title">${type === "grooming" ? "Photo" : TYPES[type][1] + " photo"}</h2>${quick ? `<p class="quick-saved">${icon("check", "ic sm")}<button id="quick-time" class="time-link" aria-label="Change poop time, ${clock(quick.time)}">Poop logged at <span>${quick.time_precision === "approx" ? "about " : ""}${clock(quick.time)}</span></button><button id="undo-quick" class="text-button">Undo log</button></p>` : ""}<p id="photo-progress" role="status" class="fine" hidden></p><div class="photo-choice"><button class="px" data-photo-camera="${id}">${icon("photo", "ic lg")}Take photo</button><button class="px" data-photo-library="${id}">${icon("photos", "ic lg")}Choose photo</button></div>${
       type === "poop"
         ? `<section class="detail-section"><h3>Consistency</h3><div class="signal-buttons">${QUALITY.map(
             (quality) =>
-              `<button data-quality="${quality}" data-id="${esc(id)}" aria-pressed="${
-                facts()
-                  .find((event) => event.id === id)
-                  ?.tags?.includes(quality) || false
-              }">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
+              `<button data-quality="${quality}" data-id="${esc(id)}" aria-pressed="${row.tags?.includes(quality) || false}" class="${row.tags?.includes(quality) ? "selected" : ""}">${quality[0].toUpperCase() + quality.slice(1)}</button>`,
           ).join("")}</div></section>`
         : ""
-    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
+    }<p class="fine" id="auto-place-status" data-event="${esc(id)}" role="status">${row.placePin ? "Location saved with this entry." : row.retroactive ? "No new location added for an earlier log." : autoPlaceEnabled() ? "Location is added when this phone allows it." : "Automatic location is off on this phone."}</p><button class="text-button" data-act="close">Not now</button><p id="form-error" class="error" role="alert"></p>`,
   );
+  state.quickPhoto = row;
   // The modal makes the toast inaccessible, and a photo decision can take
   // longer than the toast lasts. Bind this Undo to this specific entry.
   if (quick) {
+    $("quick-time").onclick = () => {
+      $("toast").hidden = true;
+      state.lastUndo = null;
+      changeTime(id, (time) => pottyPhoto(id, type, time));
+    };
     const undo = $("undo-quick");
     undo.onclick = safe(async () => {
       undo.disabled = true;
-      autoPlace.cancel(id);
       try {
-        const current = facts().find((e) => e.id === id);
-        if (!current || current.photos?.length) return detail(id);
-        await sync.enqueue("delete", id, {}, current.revision);
+        if (!(await undoLog({ id, type, time: originalTime }))) return;
         closeDialog();
         room.react("undo");
         track("undo");
@@ -382,118 +474,6 @@ function pottyPhoto(id, type) {
         undo.disabled = false;
       }
     });
-  }
-}
-// In-stock foods first, preserving rotation order (eaten longest ago first) within each group.
-function mealOptions() {
-  const events = facts(),
-    pantry = pantryNow(),
-    names = foodChoices(events, sync.view().profile.pantry || {});
-  const used = names.filter(
-    (n) =>
-      pantry.foods.some((f) => f.name.toLowerCase() === n.toLowerCase()) ||
-      lastEaten(n, events),
-  );
-  const rest = names.filter((n) => !used.includes(n));
-  const inStock = new Set(
-    pantry.foods.filter((f) => f.left > 0).map((f) => f.name.toLowerCase()),
-  );
-  const ordered = [...rotation(used, events), ...rest].sort(
-    (a, b) =>
-      Number(inStock.has(b.toLowerCase())) -
-      Number(inStock.has(a.toLowerCase())),
-  );
-  return ordered.map((food) => {
-    const t = lastEaten(food, events),
-      stock = pantry.foods.find(
-        (f) => f.name.toLowerCase() === food.toLowerCase(),
-      ),
-      d = t ? Math.floor((Date.now() - t) / 86400000) : null;
-    const parts = [
-      d === null ? "" : d === 0 ? "today" : `${d}d ago`,
-      stock ? `${Math.round(stock.left)} left` : "",
-    ].filter(Boolean);
-    return { food, notes: parts };
-  });
-}
-function mealPicker() {
-  track("meal_picker");
-  const options = mealOptions();
-  openDialog(
-    `<div class="card-head"><h2 id="dialog-title">Meal</h2><button class="text-button" id="manage-foods">Manage foods</button></div>${
-      options.length
-        ? `<div class="food-grid">${options
-            .map(
-              ({ food, notes }) =>
-                `<button class="px" style="--c:var(--meal)" data-food="${esc(food)}">${esc(food)}${notes.map((note) => `<small>${esc(note)}</small>`).join("")}</button>`,
-            )
-            .join("")}</div>`
-        : '<p class="fine">Foods you log will appear here for next time.</p>'
-    }<form id="custom-food"><label>${options.length ? "Other food" : "Food"}<input name="food" maxlength="40" required placeholder="Food name" autocomplete="off"></label><div class="button-row"><button class="px btn ink" type="submit">Log meal</button><button class="text-button" type="button" data-food-unknown>Log without a food</button></div></form><p id="form-error" class="error" role="alert"></p>`,
-  );
-  $("manage-foods").onclick = foodOptionsSheet;
-  $("custom-food").onsubmit = safe(async (ev) => {
-    ev.preventDefault();
-    const food = normalizeFood(new FormData(ev.target).get("food"));
-    if (!food) throw Error("Enter a food name.");
-    const button = ev.target.querySelector("button");
-    button.disabled = true;
-    try {
-      await saveMeal(food);
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-function foodOptionsSheet() {
-  const pantry = sync.view().profile.pantry || {},
-    hidden = new Set((pantry.hiddenFoods || []).map(normalizeFood)),
-    names = [
-      ...new Set([
-        ...foodChoices(facts(), { ...pantry, hiddenFoods: [] }),
-        ...hidden,
-      ]),
-    ].sort(
-      (a, b) =>
-        Number(hidden.has(a)) - Number(hidden.has(b)) || a.localeCompare(b),
-    );
-  openDialog(
-    `<h2 id="dialog-title">Manage foods</h2><p class="fine">Remove foods from the meal picker. Past meals and food stock stay saved.</p><div id="food-options-list">${names.map((name) => `<div class="food-row"><div class="food-main"><b>${esc(name)}</b>${hidden.has(name) ? "<small>Removed from picker</small>" : ""}</div><button class="text-button" data-food-option="${esc(name)}" aria-label="${hidden.has(name) ? "Restore" : "Remove"} ${esc(name)}">${hidden.has(name) ? "Restore" : "Remove"}</button></div>`).join("") || "<p>No saved food options yet.</p>"}</div><div class="button-row"><button class="secondary" id="food-options-done">Back to meal</button></div><p id="form-error" class="error" role="alert"></p>`,
-  );
-  $("food-options-done").onclick = mealPicker;
-  $("food-options-list").onclick = safe(async (event) => {
-    const button = event.target.closest("[data-food-option]");
-    if (!button) return;
-    button.disabled = true;
-    const name = button.dataset.foodOption,
-      restoring = hidden.has(name);
-    try {
-      await savePantry((p) => {
-        const next = new Set((p.hiddenFoods || []).map(normalizeFood));
-        if (restoring) next.delete(name);
-        else next.add(name);
-        p.hiddenFoods = [...next];
-      });
-      foodOptionsSheet();
-      const replacement = [
-        ...$("food-options-list").querySelectorAll("[data-food-option]"),
-      ].find((b) => b.dataset.foodOption === name);
-      replacement?.focus();
-      toast(`${name} ${restoring ? "restored" : "removed from picker"}`);
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-export async function saveMeal(food) {
-  if (mealSubmitting) return;
-  mealSubmitting = true;
-  try {
-    state.actionLock = 0;
-    const id = await log("meal", { foods: food ? [food] : [] });
-    if (id) closeDialog();
-  } finally {
-    mealSubmitting = false;
   }
 }
 const roomActionsHTML = `<details class="room-actions"><summary>Explore the room</summary><div class="button-row">${[

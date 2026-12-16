@@ -1,16 +1,17 @@
 // Entry, shared plan, and place forms.
-import { track } from "./activity.js?v=4.34";
-import { walkOverlaps } from "../nearby.js?v=4.34";
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.34";
+import { watchMedLog } from "./med-log.js?v=4.35";
+import { track } from "./activity.js?v=4.35";
+import { walkOverlaps } from "../nearby.js?v=4.35";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.35";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.34";
-import { GROOMING } from "../icons.js?v=4.34";
-import { normalizeFood } from "../everyday.js?v=4.34";
-import { autoPlace, facts, fridge, sync } from "./services.js?v=4.34";
+} from "../care-state.js?v=4.35";
+import { GROOMING } from "../icons.js?v=4.35";
+import { normalizeFood } from "../everyday.js?v=4.35";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.35";
 import {
   $,
   TYPES,
@@ -19,7 +20,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.34";
+} from "./format.js?v=4.35";
 import {
   closeDialog,
   openDialog,
@@ -30,10 +31,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.34";
-import { render } from "./today.js?v=4.34";
-import { detail, eventLabel } from "./entries.js?v=4.34";
-import { state } from "./state.js?v=4.34";
+} from "./ui.js?v=4.35";
+import { render } from "./today.js?v=4.35";
+import { detail, eventLabel } from "./entries.js?v=4.35";
+import { state } from "./state.js?v=4.35";
 
 export function editForm(
   type = "note",
@@ -76,12 +77,14 @@ export function editForm(
       )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const f = $("event-form");
+  const reviewMedication = !id && !entrySaved ? watchMedLog(f) : null;
+  const originalFields = draftFields(f);
   track("entry_form");
   if (e.suggestedFrom) {
     $("dialog-title").textContent = "Review walk";
     f.insertAdjacentHTML("afterbegin", '<p class="fine">Times are estimates from two potty logs. Edit them to match the walk.</p>');
   }
-  retainDialogDraft(draftKey, undefined, undefined, () => ({
+  retainDialogDraft(draftKey, reviewMedication?.resume, undefined, () => ({
     kind: "entry",
     type,
     id,
@@ -184,6 +187,25 @@ export function editForm(
         !e.photos?.length
       )
         throw new Error("Choose a photo or add a few words for this moment.");
+      if (!entrySaved && reviewMedication && payload.type === "medication") {
+        const checked = reviewMedication.review(payload.time);
+        if (!checked) return;
+        payload.checkedNearby = checked;
+      }
+      // Send only the fields actually edited. Choosing to keep an offline
+      // note must not put back an older meal, time or place from the form.
+      if (id && !entrySaved) {
+        for (const field of Object.keys(payload)) {
+          if (!Object.hasOwn(originalFields, field)) continue;
+          if (field === "end_time" && payload.end_time === null && e.end_time &&
+              input.get("type") !== e.type) continue;
+          if (originalFields[field] === input.get(field)) delete payload[field];
+        }
+        if (!Object.keys(payload).length) {
+          closeDialog();
+          return;
+        }
+      }
       await sync.enqueue(
         id || entrySaved ? "edit" : "create",
         eventId,
@@ -198,6 +220,7 @@ export function editForm(
         !id &&
         !entrySaved &&
         !e.suggestedFrom &&
+        !e.retroactive &&
         payload.time === new Date(dateTime(e.time)).getTime() &&
         payload.time_precision === "exact"
       )
@@ -222,7 +245,7 @@ export function editForm(
         persistDialogDraft();
       }
       closeDialog();
-      toast("Saved", id ? null : () => sync.enqueue("delete", eventId));
+      toast("Saved", id ? null : undoCreated(eventId));
       if (
         ["pee", "poop"].includes(payload.type) &&
         !id &&
@@ -273,8 +296,14 @@ export function nextCareForm() {
 export function placeSummary(e) {
   const url = mapURL(e);
   return url
-    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Phone location · accuracy about ${Math.round(e.placePin.accuracy)} m</p>` : ""}</div>`
+    ? `<div class="place-summary"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">⌖ ${esc(placeLabel(e))} ↗</a>${validPin(e.placePin) ? `<p class="fine">Your phone placed this pin within about ${Math.round(e.placePin.accuracy)} m.</p>` : ""}</div>`
     : "";
+}
+function pinDetails(entry, pin) {
+  const accuracy = Number.isFinite(pin.accuracy)
+    ? `<br>Accurate to about ${Math.round(pin.accuracy)} m`
+    : "";
+  return esc(placeLabel(entry)) + accuracy;
 }
 export function placePicker(id) {
   autoPlace.cancel(id);
@@ -288,7 +317,7 @@ export function placePicker(id) {
     12,
   );
   openDialog(
-    `<h2 id="dialog-title">Place</h2><p class="fine">${esc(eventLabel(e))} · ${dateLabel(e.time)} · ${clock(e.time)}</p><form id="place-form"><label>Place name<input name="place" maxlength="500" list="recent-places" placeholder="Home, the park, the beach" value="${esc(placeName(e))}"></label><datalist id="recent-places">${recent.map((p) => `<option value="${esc(p)}"></option>`).join("")}</datalist>${canCaptureHere(e) ? '<button type="button" class="secondary small" id="capture-place">Use current location</button>' : ""}<p id="pin-status" class="fine" role="status">${pin ? `${placeLabel(e)}${Number.isFinite(pin.accuracy) ? ` · accuracy about ${Math.round(pin.accuracy)} m` : ""}` : "No map pin attached."}</p><button type="button" class="text-button" id="remove-pin" ${pin ? "" : "hidden"}>Remove map pin</button><div class="button-row"><button class="primary" id="save-place">Save place</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
+    `<h2 id="dialog-title">Place</h2><p class="fine"><b>${esc(eventLabel(e))}</b><br>${dateLabel(e.time)} at ${clock(e.time)}</p><form id="place-form"><label>Place name<input name="place" maxlength="500" list="recent-places" placeholder="Home, the park, the beach" value="${esc(placeName(e))}"></label><datalist id="recent-places">${recent.map((p) => `<option value="${esc(p)}"></option>`).join("")}</datalist>${canCaptureHere(e) ? '<button type="button" class="secondary small" id="capture-place">Use current location</button>' : ""}<p id="pin-status" class="fine" role="status">${pin ? pinDetails(e, pin) : "No map pin attached."}</p><button type="button" class="text-button" id="remove-pin" ${pin ? "" : "hidden"}>Remove map pin</button><div class="button-row"><button class="primary" id="save-place">Save place</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
   );
   const form = $("place-form"),
     status = $("pin-status"),
@@ -311,7 +340,7 @@ export function placePicker(id) {
           );
         pin = found;
         pinChanged = true;
-        status.textContent = `${placeLabel({ placePin: pin })} · accuracy about ${Math.round(pin.accuracy)} m`;
+        status.innerHTML = pinDetails({ placePin: pin }, pin);
         remove.hidden = false;
       } catch (err) {
         if (form.isConnected) status.textContent = err.message;

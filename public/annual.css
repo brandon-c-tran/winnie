@@ -1,0 +1,319 @@
+/* Wrapped lives in its own reader, with the story and the index on
+   opposite panels when spanned. Reuse the embedded story controls. */
+#wrapped #wrap-expand {
+  width: 100%;
+  padding: 0 12px;
+  border-top: 2px solid var(--edge);
+  font: 600 16px var(--px);
+  gap: 9px;
+  background: var(--sunk);
+}
+#wrap-expand span:last-child {
+  margin-left: auto;
+}
+#wrapped-view #wrapped #wrap-expand {
+  display: none;
+}
+#wrapped-view {
+  background: var(--ground);
+  min-height: 65dvh;
+}
+#year-stage,
+#annual-index {
+  min-width: 0;
+  min-height: 0;
+}
+#annual-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  background: var(--ground);
+  padding: env(safe-area-inset-top, 0px) var(--gut) 0;
+}
+#annual-top button,
+#annual-links button,
+#annual-cover,
+#year-print button {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+#annual-top button,
+#annual-links button,
+#annual-cover,
+.annual-actions > *,
+.annual-palettes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font: 600 17px var(--px);
+  padding: 0;
+}
+#annual-top #annual-return {
+  justify-content: flex-start;
+}
+#annual-top #annual-card {
+  justify-content: flex-end;
+}
+#annual-top .ic {
+  width: 15px;
+  height: 15px;
+}
+#annual-top button:active,
+#annual-cover:active,
+#annual-links button:active,
+.annual-actions > *:active {
+  opacity: 0.7;
+}
+#annual-slot #wrapped {
+  margin: 4px var(--gut) 20px;
+}
+#annual-index {
+  padding: 2px var(--gut) 22px;
+}
+#annual-cover {
+  width: 100%;
+  text-align: left;
+  gap: 18px;
+  border: 3px solid var(--ink);
+  background: #28224e;
+  color: #fff3e5;
+  box-shadow: 0 4px var(--drop);
+  padding: 14px 12px;
+}
+#annual-cover canvas {
+  width: min(38%, 132px);
+  height: auto;
+  display: block;
+  box-shadow: 0 4px #15142b;
+}
+#annual-cover > span {
+  display: grid;
+  gap: 6px;
+  font: 500 14px var(--ui);
+}
+#annual-cover strong {
+  font: 700 clamp(20px, 5.5vw, 25px)/1.1 var(--px);
+  color: #ffdc70;
+  text-wrap: balance;
+}
+#annual-cover b {
+  font-weight: 500;
+}
+#annual-cover > span span {
+  font: 600 16px var(--px);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#annual-directory h2 {
+  font: 700 23px var(--px);
+  margin: 18px 0 8px;
+  scroll-margin: 64px;
+}
+#annual-links {
+  border: 2px solid var(--edge);
+  background: var(--surface);
+  box-shadow: 0 3px var(--drop);
+}
+#annual-links button {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 12px;
+}
+#annual-links button + button {
+  border-top: 1px solid var(--line);
+}
+#annual-links button[aria-pressed="true"] {
+  background: var(--sunk);
+  box-shadow: inset 4px 0 var(--text);
+}
+.annual-icon {
+  width: 26px;
+  display: grid;
+  place-items: center;
+}
+#annual-links button[aria-pressed="true"]::after {
+  content: "";
+  margin-left: auto;
+  width: 10px;
+  height: 10px;
+  background: var(--pee);
+  border: 2px solid var(--edge);
+}
+#year-print {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.annual-print {
+  width: min(100%, 39dvh, 392px);
+  aspect-ratio: 4/5;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  color: #ffdc70;
+  background: #18193b;
+}
+.annual-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-touch-callout: default;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+.annual-palettes,
+.annual-actions {
+  display: flex;
+  gap: 8px;
+}
+#year-print .annual-palettes button,
+#year-print .annual-actions > * {
+  flex: 1;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+}
+#year-print .annual-palettes button[aria-pressed="true"] {
+  background: var(--sunk);
+  box-shadow: inset 0 -3px var(--text);
+}
+#year-print p {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+#year-print #form-error:empty {
+  display: none;
+}
+#year-print #save-year-card {
+  color: var(--ink);
+  background: var(--pee);
+  text-decoration: none;
+  box-shadow: 0 3px var(--drop);
+}
+#save-year-card:not([href]) {
+  opacity: 0.5;
+}
+@media (min-width: 568px) and (orientation: landscape),
+  (min-width: 600px) and (orientation: portrait) {
+  #wrapped-view {
+    display: grid;
+    height: 100dvh;
+  }
+  #year-stage,
+  #annual-index {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #annual-top #annual-jump {
+    display: none;
+  }
+  #annual-index {
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+}
+@media (min-width: 568px) and (orientation: landscape) {
+  #wrapped-view {
+    grid-template-columns: calc(50% - var(--rail-w) / 2) minmax(0, 1fr);
+  }
+  #year-stage {
+    border-right: 3px solid var(--edge);
+    padding-bottom: var(--bottom);
+  }
+  #annual-index {
+    padding-right: calc(var(--gut) + var(--safe-r));
+    padding-bottom: calc(22px + var(--bottom));
+  }
+}
+@media (min-width: 600px) and (orientation: portrait) {
+  #wrapped-view {
+    height: calc(100dvh - 76px - var(--bottom));
+    grid-template-rows: 50dvh 1fr;
+  }
+  #year-stage {
+    border-bottom: 2px solid var(--edge);
+  }
+  #annual-index {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+    padding-top: 16px;
+  }
+  #annual-directory h2 {
+    margin-top: 0;
+  }
+  #annual-cover {
+    flex-direction: column;
+    text-align: center;
+  }
+  #annual-cover canvas {
+    width: min(25vw, 17dvh);
+  }
+  .annual-print {
+    width: min(100%, 18dvh);
+  }
+  #year-print {
+    grid-template-columns: 40% 1fr;
+    align-items: center;
+  }
+  .annual-print {
+    grid-row: 1/5;
+  }
+}
+@container (max-width:265px) {
+  #wrapped header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  #wrapped header h2 {
+    width: 100%;
+    text-align: center;
+    margin: 6px 0 0;
+  }
+  #wrapped #wrap-page {
+    position: static;
+    clip-path: none;
+  }
+  #wrapped .wrap-hero {
+    padding: 5px 8px 65px;
+    text-align: center;
+  }
+  #wrapped .wrap-dog {
+    width: 56px;
+    height: 56px;
+    right: 50%;
+    bottom: 2px;
+    transform: translateX(50%);
+  }
+  #wrapped .wrap-sequence {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  #wrapped .wrap-sequence b {
+    font-size: 15px;
+  }
+  #wrapped .wrap-tabs {
+    margin: 6px 3px 0;
+    gap: 1px;
+  }
+  #wrapped .wrap-tabs button {
+    display: grid;
+    gap: 0;
+    font-size: 13px;
+  }
+  #wrapped .together-entries {
+    grid-template-columns: 1fr;
+  }
+  #wrapped .together-pick {
+    padding-inline: 3px;
+  }
+}

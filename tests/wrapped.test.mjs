@@ -192,3 +192,107 @@ test("Replay preserves SF dates through DST, orders untimed entries last and nev
   assert.equal(illustration(records[2]).walk, true);
   assert.equal(records[1].end_time, undefined);
 });
+
+test("shared days require a named manual log from each caregiver in the same SF day and edition", () => {
+  const at = Date.parse("2026-01-03T22:30:00-08:00");
+  const row = (id, i, who, extra = {}) => ({
+    type: "meal",
+    id,
+    time: at - i * 86400000,
+    loggedBy: who,
+    source: "manual",
+    ...extra,
+  });
+  const rows = [0, 1, 2, 3].flatMap((i) => [
+    row("a" + i, i, "brandon"),
+    row("b" + i, i, "kim", {
+      type: "pee",
+      time: at - i * 86400000 + 40 * 60000,
+    }),
+  ]);
+  const end = at + 6 * 86400000;
+  const more = [
+    row("A", -1, "brandon"),
+    row("una", -1, null),
+    row("pending", -1, "kim", { pending: true }),
+    row("deleted", -1, "kim", { deletedAt: end }),
+    row("old", -1, "kim", { historical: true }),
+    row("excluded", -1, "kim", { analysisExcluded: true }),
+    row("other", -1, "kim", { type: "walk" }),
+    row("moment", -2, "kim", { type: "moment" }),
+    row("bad-kind", -1, "kim", { source: "imported_notes" }),
+    row("other-person", -1, "trainer"),
+    row("tie", 1, "brandon", { type: "poop" }),
+  ];
+  const data = wrapped([...rows, ...more], end, "2026");
+  assert.ok(data.chapters.includes("together"));
+  assert.equal(data.together.named, 4);
+  assert.deepEqual(
+    data.together.days.map((x) => x.day),
+    ["2026-01-01", "2026-01-02", "2026-01-03"],
+  );
+  assert.equal(data.together.days[1].brandon.id, "a1");
+  assert.equal(data.together.days[0].kim.id, "b2");
+  assert.deepEqual(
+    wrapped([...rows, ...more].reverse(), end, "2026").together,
+    data.together,
+  );
+  assert.equal(wrapped(rows, end, "2025").together, null);
+  assert.equal(wrapped(rows.slice(2), end, "2026").together, null);
+});
+
+test("evening shows first food, first poop and last pee, keeping tonight out of the median", () => {
+  const rows = series(7, (d) => [
+    ...morning(d),
+    entry(d, "pee", 959),
+    entry(d, "pee", 966),
+    entry(d, "pee", d === 0 ? 1100 : 1260 + d),
+    entry(d, "poop", 1075),
+    entry(d, "poop", 1111),
+    entry(d, "meal", 960 + d),
+    entry(d, "meal", 1190),
+    entry(d, "pee", 1354, { time_precision: "approx" }),
+    entry(d, "pee", 1365, { time_precision: "day" }),
+    entry(d, "pee", 1370, { analysisExcluded: true }),
+    entry(d, "pee", 1374, { deletedAt: now }),
+  ]);
+  rows.push(entry(0, "pee", 1399), entry(7, "pee", 1333));
+  const before = structuredClone(rows);
+  const [pee, poop, meal] = weekRhythm(rows.slice().reverse(), now, "evening");
+  assert.equal(pee.points.length, 7);
+  assert.equal(pee.points.at(-1).id, "0-pee-1100");
+  assert.ok(pee.points.at(-1).live);
+  assert.equal(pee.minute, 1264);
+  assert.equal(pee.n, 6);
+  assert.equal(poop.minute, 1075);
+  assert.equal(meal.minute, 964);
+  assert.equal(meal.points.at(-1).minute, 960);
+  assert.equal(weekRhythm(rows, now)[0].minute, 400);
+  assert.deepEqual(rows, before);
+  const prior = weekRhythm(rows, entry(0, "meal", 959).time, "evening")[0];
+  assert.equal(prior.n, 7);
+  assert.ok(prior.points.every((p) => !p.live));
+  assert.equal(prior.points.at(-1).id, "1-pee-1261");
+  assert.equal(prior.points[0].id, "7-pee-1333");
+});
+test("today alone never becomes an evening median and evening dates follow SF even across DST", () => {
+  const rows = series(3, (d) => entry(d, "pee", 1300));
+  const pee = weekRhythm(rows, now, "evening")[0];
+  assert.equal(pee.n, 2);
+  assert.equal(pee.minute, null);
+  const end = Date.parse("2026-11-03T00:15:00-08:00");
+  const change = [
+    "10-31T21:00:00-07:00",
+    "11-01T21:15:00-08:00",
+    "11-02T21:30:00-08:00",
+  ].map((day, i) => ({
+    type: "pee",
+    id: "night" + i,
+    time: Date.parse("2026-" + day),
+  }));
+  const nights = weekRhythm(change, end, "evening")[0];
+  assert.equal(nights.minute, 1275);
+  assert.equal(nights.points.at(-1).day, "2026-11-02");
+  assert.equal(nights.points.at(-1).live, false);
+  assert.equal(weekRhythm(change, end)[0].n, 0);
+});

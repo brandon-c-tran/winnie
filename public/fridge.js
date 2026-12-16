@@ -1,5 +1,5 @@
-import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.34";
-import { icon } from "./icons.js?v=4.34";
+import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.35";
+import { icon } from "./icons.js?v=4.35";
 const face = (id, size = "sm") =>
   id === "brandon" || id === "kim"
     ? `<img class="face ${size}" src="/photos/${id}-pixel.png" alt="" aria-hidden="true">`
@@ -87,10 +87,10 @@ export function createFridge({
       );
     const due = careDueHTML() + extraNext();
     const nextRow = n
-      ? `<div class="row"><span class="sq" style="--c:var(--pee)">${icon("plans", "ic sm")}</span><div><b>${esc(n.label)}</b><small>${n.dueAt ? `${day(n.dueAt)} · ${time(n.dueAt)}` : "No time set"} · <span class="owner">${n.claimedBy ? `${face(n.claimedBy)}${esc(person(n.claimedBy))} has it` : "Nobody yet"}</span></small></div><span class="button-row">${n.claimedBy ? "" : '<button class="px btn" data-fridge="claim">I\'ll do it</button>'}<button class="px btn" data-fridge="done">Done</button></span></div>`
+      ? `<div class="row"><span class="sq" style="--c:var(--pee)">${icon("plans", "ic sm")}</span><div><b>${esc(n.label)}</b><small>${n.dueAt ? `${day(n.dueAt)} at ${time(n.dueAt)}` : "No time set"}</small><small><span class="owner">${n.claimedBy ? `${face(n.claimedBy)}${esc(person(n.claimedBy))} has it` : "Nobody yet"}</span></small></div><span class="button-row">${n.claimedBy ? "" : '<button class="px btn" data-fridge="claim">I\'ll do it</button>'}<button class="px btn" data-fridge="done">Done</button></span></div>`
       : "";
     const visitRow = visits[0]
-      ? `<div class="row"><span class="sq" style="--c:var(--care)">${icon("star", "ic sm")}</span><div><b>${esc(visits[0].title)}</b><small>${visitConfirmed ? "Confirmed" : "Planned"} · ${time(visits[0].start)}</small></div><button class="text-button" data-act="trainer-schedule">Open</button></div>`
+      ? `<div class="row"><span class="sq" style="--c:var(--care)">${icon("star", "ic sm")}</span><div><b>${esc(visits[0].title)}</b><small>${visitConfirmed ? "Confirmed" : "Planned"} for ${time(visits[0].start)}</small></div><button class="text-button" data-act="trainer-schedule">Open</button></div>`
       : "";
     const nextContent = `<div class="card-head"><h2 id="up-next-title">Up next</h2><button class="text-button small" data-care-nav="upcoming">All plans</button></div>${due}${nextRow}${visitRow}${!due && !nextRow && !visitRow ? '<div class="row"><span class="sq">' + icon("plans", "ic sm") + '</span><div><b>Nothing planned</b></div><button class="px btn" data-care-action="new">Add plan</button></div>' : ""}`;
     if (nextRoot && nextContent !== lastNext) {
@@ -187,7 +187,7 @@ export function createFridge({
       .notes.filter((n) => !onFridge(n))
       .reverse();
     openDialog(
-      `<h2 id="dialog-title">Saved notes</h2><div class="fridge-saved">${list.map((n) => `<article class="saved-paper ${n.color}"><p class="detail-notes">${esc(n.text)}</p><small>${n.by ? esc(person(n.by)) + " · " : ""}${n.createdAt ? day(n.createdAt) : "Earlier note"}</small><button class="text-button" data-fridge="restore" data-id="${esc(n.id)}">Pin again ↗</button></article>`).join("") || "<p>No notes put away yet.</p>"}</div><p id="form-error" class="error" role="alert"></p>`,
+      `<h2 id="dialog-title">Saved notes</h2><div class="fridge-saved">${list.map((n) => `<article class="saved-paper ${n.color}"><p class="detail-notes">${esc(n.text)}</p><small>${n.by ? `Saved by ${esc(person(n.by))}<br>` : ""}${n.createdAt ? day(n.createdAt) : "Earlier note"}</small><button class="text-button" data-fridge="restore" data-id="${esc(n.id)}">Pin again ↗</button></article>`).join("") || "<p>No notes put away yet.</p>"}</div><p id="form-error" class="error" role="alert"></p>`,
     );
   }
   function photoPicker() {
@@ -212,7 +212,7 @@ export function createFridge({
         .slice(selected.shown, end)
         .map(
           ({ e, photo }, i) =>
-            `<button data-fridge="pick-photo" data-index="${selected.shown + i}" aria-label="Pin photo from ${esc(day(e.time))}"><img data-photo="${esc(photo.id)}" alt="Winnie · ${esc(day(e.time))}" loading="lazy"></button>`,
+            `<button data-fridge="pick-photo" data-index="${selected.shown + i}" aria-label="Pin photo from ${esc(day(e.time))}"><img data-photo="${esc(photo.id)}" alt="Winnie on ${esc(day(e.time))}" loading="lazy"></button>`,
         )
         .join(""),
     );
@@ -249,7 +249,7 @@ export function createFridge({
       n = p.nextCare;
     b.notes.push({
       id: crypto.randomUUID(),
-      text: `Plan: ${n.label}${n.dueAt ? "\nPlanned for " + day(n.dueAt) + " · " + time(n.dueAt) : ""}${n.claimedBy ? "\n" + person(n.claimedBy) + " had this" : ""}`,
+      text: `Plan: ${n.label}${n.dueAt ? "\nPlanned for " + day(n.dueAt) + " at " + time(n.dueAt) : ""}${n.claimedBy ? "\n" + person(n.claimedBy) + " had this" : ""}`,
       by: sync.session.person,
       createdAt: Date.now(),
       until: null,

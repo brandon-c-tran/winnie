@@ -6,8 +6,7 @@ export const state = {
   tab: "today",
   filter: "moments",
   limit: 60,
-  quickPhotoId: null,
-  photoTarget: null,
+  quickPhoto: null,
   lastUndo: null,
   actionLock: 0,
   lastLogType: null,
@@ -17,6 +16,5 @@ export const state = {
   dialogReturn: null,
   freshEntry: null,
   flashEntry: null,
-  longPressed: false,
   early: { type: "pee", ago: 15 },
 };

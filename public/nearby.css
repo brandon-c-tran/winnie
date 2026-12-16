@@ -15,6 +15,7 @@
 .spot-row {border:1px solid var(--line)}
 .detail-place .spot-row {margin-top:10px;background:var(--sunk)}
 .spot-row > span:nth-child(2),.spot-log > span,.spot-pair b {flex:1;min-width:0}
+.spot-log .spot-photo {flex:none;display:flex;color:var(--muted)}
 .spot-row b,.spot-log b,.spot-pair b {font:600 17px/1.1 var(--px)}
 .spot-row small,.spot-log small {display:block;color:var(--muted);font:400 13px/1.35 var(--ui);margin-top:3px}
 .spot-glyph {width:36px;height:36px;display:grid;place-items:center;background:var(--walk);color:var(--ink)}

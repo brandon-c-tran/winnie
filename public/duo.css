@@ -41,6 +41,10 @@
 .timing-comparison {display:block;color:var(--muted);font:400 12px/1.4 var(--ui)}
 .status-entry:has(.timing-comparison) {padding-block:4px}
 .room-stage {container-type:inline-size}
+@container (max-width:400px) {
+  .day-tools .day-jump {gap:6px}
+  .day-jump strong {white-space:nowrap}
+}
 @container (max-width:385px) {
   #hud-time {font-size:12px}
   .hud-pill:not(.me) {padding-inline:4px;font-size:12px}
@@ -186,6 +190,30 @@
 .wrap-tabs .ic {width:16px;height:16px}
 #wrapped button[aria-pressed=true] {background:var(--sunk);box-shadow:inset 0 -3px var(--text)}
 .wrap-line {padding:10px 14px 4px}
+.wrap-line b, #wrapped .month-median small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.wrap-line span:last-child {text-align:right}
+#wrapped .month-median {
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding-block: 8px;
+}
+#wrapped .month-median b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#wrapped .month-median small, #wrap-choice small {
+  color: var(--muted);
+  font: 500 12px/1.4 var(--ui);
+}
+#wrap-choice .wrap-example {
+  flex-wrap: wrap;
+  padding: 8px;
+  row-gap: 2px;
+}
 .wrap-line svg {width:100%;display:block;max-height:128px}
 .wrap-line div,.wrap-key {display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:6px}
 .wrap-calendar {
@@ -275,7 +303,7 @@ html:has(#day-replay[open]) {overflow:hidden}
 .scene-copy small:empty {display:none}
 .scene-time {font-size:13px;max-width:26%;text-align:right;font-variant-numeric:tabular-nums}
 #replay-source {display:flex;align-items:center;gap:8px;justify-content:center;border-top:1px solid var(--line);font-size:16px}
-@media(min-width:620px) and (orientation:landscape) {
+@media(min-width:568px) and (orientation:landscape) {
   #day-replay[open] {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%}
   .film {padding-left:env(safe-area-inset-left,0px);padding-bottom:var(--bottom)}
   .reel {padding-right:env(safe-area-inset-right,0px);padding-top:env(safe-area-inset-top,0px)}
@@ -287,8 +315,7 @@ html:has(#day-replay[open]) {overflow:hidden}
   .film #play-pause {min-width:76px;font-size:14px}
 }
 
-@media(min-width:840px) and (orientation:landscape),
-       (min-width:640px) and (max-height:519px) and (orientation:landscape) {
+@media(min-width:568px) and (orientation:landscape) {
   .quick-actions {margin-top:auto}
   #story-frame {display:block}
   .is-insights #wrapped {margin-block:14px 6px}
@@ -299,7 +326,7 @@ html:has(#day-replay[open]) {overflow:hidden}
 @media (min-width:600px) and (orientation:portrait) {
   .room-stage .room {
     --fit-room:1;
-    height:clamp(calc(43vw + var(--room-hud-height)),50dvh - 47px,calc(59vw + var(--room-hud-height)));
+    height:clamp(calc(43cqw + var(--room-hud-height)),50dvh - 47px,calc(59cqw + var(--room-hud-height)));
   }
   .quick-actions {display:grid;grid-template-columns:54% 46%;padding:14px var(--gut) 4px;gap:0}
   .quick-actions .log-big {padding:0 12px 0 0;grid-area:2/1}
@@ -349,7 +376,8 @@ html:has(#day-replay[open]) {overflow:hidden}
 }
 /* Folded sideways. Keep the room visible on the left with all the daily
    controls at the top of the right page, including on a short screen. */
-@media(min-width:640px) and (max-height:519px) and (orientation:landscape) {
+@media(min-width:568px) and (max-height:519px) and (orientation:landscape),
+      (min-width:568px) and (max-width:639px) and (orientation:landscape) {
   :root {--rail-w:calc(54px + env(safe-area-inset-left,0px));--gut:12px}
   .tabbar {gap:3px;padding-block:0 var(--bottom)}
   .tabbar button {min-height:52px;font-size:11px}
@@ -372,7 +400,7 @@ html:has(#day-replay[open]) {overflow:hidden}
   .day-tools {margin-top:8px}
   #wrapped {margin-top:10px}
 }
-@media(min-width:840px) and (min-height:520px) and (max-height:625px) and (orientation:landscape) {
+@media(min-width:640px) and (min-height:520px) and (max-height:625px) and (orientation:landscape) {
   .today-console {padding-bottom:8px}
   .today-console .log-big {padding-top:10px}
   .today-console .tile {padding:6px 8px;min-height:96px}
@@ -381,5 +409,5 @@ html:has(#day-replay[open]) {overflow:hidden}
   .today-console .chip {gap:1px;padding-block:4px}
   .today-console .chip small {font-size:11px}
   .today-console .log-row {gap:8px;padding-inline:10px}
-  .today-console .room {--fit-room:1;height:calc(100dvh - 282px - var(--bottom))}
+  .today-console .room {--fit-room:1;height:min(calc(59cqw + var(--room-hud-height)),100dvh - 280px - var(--bottom))}
 }

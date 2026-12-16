@@ -173,6 +173,10 @@ export const FRAMES = {
   toyA: [0, 9, 0, 0],
   toyB: [1, 9, 0, 0],
 };
+// The striped happy cell includes a few stray pixels from the previous
+// pose. Its tail starts at column 13. Use the same crop in the year print.
+export const stripeHappyInset = 12;
+
 // Small hand-drawn objects. Each character is one art pixel; "." is clear.
 const BITMAPS = {
   puppy: [
@@ -1113,6 +1117,12 @@ export function createRoom(canvas, opts = {}) {
       const cy = Math.round(dog.y);
       R(c, x + 32 - spread, cy - 1, spread * 2, 4, "#602d233b");
       R(c, x + 30 - spread, cy, spread * 2 + 4, 2, "#602d2328");
+    }
+    if (sheet === shirtSprite && name === "happy") {
+      // Keep the same source frame and anchor when Winnie turns around.
+      c.beginPath();
+      c.rect(dog.face < 0 ? x - dx : x + dx + stripeHappyInset, y, 64 - stripeHappyInset, 64);
+      c.clip();
     }
     const draw = (sx, sy, sw, sh, ox, oy) => {
       if (dog.face < 0) {

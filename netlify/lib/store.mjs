@@ -20,13 +20,19 @@ export function checkedFetch(fetcher = globalThis.fetch) {
     return res;
   };
 }
+export function storeSuffix(req, env = process.env) {
+  const hostname = req && new URL(req.url).hostname;
+  const preview = hostname
+    ? hostname !== "winniecavapoo.netlify.app"
+    : env.CONTEXT && env.CONTEXT !== "production";
+  if (!preview) return "";
+  // Functions can run without the build's DEPLOY_ID. Keep each pull request's
+  // sample log and device allowance separate even in that runtime.
+  const pr = /^deploy-preview-(\d+)--winniecavapoo\.netlify\.app$/.exec(hostname);
+  return `-${env.DEPLOY_ID || (pr ? `pr-${pr[1]}` : "local")}`;
+}
 export function stores(req) {
-  const context = process.env.CONTEXT;
-  // A branch/preview must never use the production household namespace.
-  const preview = req
-    ? new URL(req.url).hostname !== "winniecavapoo.netlify.app"
-    : context && context !== "production";
-  const suffix = preview ? `-${process.env.DEPLOY_ID || "local"}` : "";
+  const suffix = storeSuffix(req);
   const open = (name) =>
     getStore({
       name: name + suffix,
