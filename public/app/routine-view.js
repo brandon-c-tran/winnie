@@ -1,11 +1,11 @@
-import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.38";
-import { clockMinute, durationLabel } from "../insights.js?v=4.38";
-import { icon } from "../icons.js?v=4.38";
-import { $, esc, person } from "./format.js?v=4.38";
-import { openReplay } from "./replay.js?v=4.38";
-import { html, openDialog } from "./ui.js?v=4.38";
-import { facts } from "./services.js?v=4.38";
-import { detail } from "./entries.js?v=4.38";
+import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.39";
+import { clockMinute, durationLabel } from "../insights.js?v=4.39";
+import { icon } from "../icons.js?v=4.39";
+import { $, esc, person } from "./format.js?v=4.39";
+import { openReplay } from "./replay.js?v=4.39";
+import { html, openDialog } from "./ui.js?v=4.39";
+import { facts } from "./services.js?v=4.39";
+import { detail } from "./entries.js?v=4.39";
 
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",

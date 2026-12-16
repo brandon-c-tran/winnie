@@ -1,6 +1,6 @@
 // Keep the evidence in the picker, one disclosure away from a new log.
-import { icon } from "../icons.js?v=4.38";
-import { careClock, esc, person } from "./format.js?v=4.38";
+import { icon } from "../icons.js?v=4.39";
+import { careClock, esc, person } from "./format.js?v=4.39";
 
 function clock(minute) {
   const h = Math.floor(minute / 60);

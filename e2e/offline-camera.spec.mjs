@@ -8,7 +8,7 @@ import { code, join } from "./helpers.mjs";
 
 const records = (page) =>
   page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.38");
+    const { facts } = await import("/app/services.js?v=4.39");
     return facts()
       .filter((e) => e.type === "poop")
       .map((e) => ({

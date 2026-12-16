@@ -1,12 +1,12 @@
 // The annual reader reuses Wrapped from Insights and Timeline. It never
 // changes the date or the selected chart in This week.
-import { $ } from "./format.js?v=4.38";
-import { setTab } from "./nav.js?v=4.38";
-import { icon } from "../icons.js?v=4.38";
-import { state } from "./state.js?v=4.38";
-import { sync } from "./services.js?v=4.38";
-import { previewCard, openCard } from "./year-card.js?v=4.38";
-import { html } from "./ui.js?v=4.38";
+import { $ } from "./format.js?v=4.39";
+import { setTab } from "./nav.js?v=4.39";
+import { icon } from "../icons.js?v=4.39";
+import { state } from "./state.js?v=4.39";
+import { sync } from "./services.js?v=4.39";
+import { previewCard, openCard } from "./year-card.js?v=4.39";
+import { html } from "./ui.js?v=4.39";
 
 const stories = {
   ritual: ["earlier", "Morning order"],

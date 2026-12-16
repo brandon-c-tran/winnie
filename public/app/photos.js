@@ -1,8 +1,8 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.38';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.38';
+import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.39';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.39';
 // Photo picking, resizing, and saving.
-import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.38";
-import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.38";
+import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.39";
+import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.39";
 import {
   closeDialog,
   openDialog,
@@ -14,18 +14,18 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.38";
-import { isCarePhoto } from "../keepsakes.js?v=4.38";
-import { entryHistory } from "../entry-history.js?v=4.38";
-import { compareLog } from "./photo-history-view.js?v=4.38";
-import { cachePhoto } from "./photo-display.js?v=4.38";
-import { cameraOption } from "./camera-option.js?v=4.38";
-import { track } from "./activity.js?v=4.38";
-import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.38";
-import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.38";
-import { icon } from "../icons.js?v=4.38";
-import { render } from "./today.js?v=4.38";
-import { state } from "./state.js?v=4.38";
+} from "./ui.js?v=4.39";
+import { isCarePhoto } from "../keepsakes.js?v=4.39";
+import { entryHistory } from "../entry-history.js?v=4.39";
+import { compareLog } from "./photo-history-view.js?v=4.39";
+import { cachePhoto } from "./photo-display.js?v=4.39";
+import { cameraOption } from "./camera-option.js?v=4.39";
+import { track } from "./activity.js?v=4.39";
+import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.39";
+import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.39";
+import { icon } from "../icons.js?v=4.39";
+import { render } from "./today.js?v=4.39";
+import { state } from "./state.js?v=4.39";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;

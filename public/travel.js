@@ -4,9 +4,9 @@ import {
   placeName,
   placeDirectory,
   distanceKm,
-} from "./places.js?v=4.38";
-import { ageAt, recordDay, selectedPhotos, usable } from "./lifetime.js?v=4.38";
-import { winniePhotos } from "./keepsakes.js?v=4.38";
+} from "./places.js?v=4.39";
+import { ageAt, recordDay, selectedPhotos, usable } from "./lifetime.js?v=4.39";
+import { winniePhotos } from "./keepsakes.js?v=4.39";
 
 export const regionName = (g) =>
   g.country === "US"

@@ -4,7 +4,7 @@ import { code, join, goMemories, goPhotos } from "./helpers.mjs";
 async function seed(page, info) {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     const photo = await (await fetch("/photos/winnie-wall.jpg")).blob();
     const base = Date.parse("2025-12-25T07:30:00-08:00");
     sync.photo = async () => photo;
@@ -118,7 +118,7 @@ test("compare exact care pictures, navigate the associated meal, then return to 
     "care-2",
   );
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.change((d) => {
       d.snapshot.events.find((e) => e.id === "walk").photos.pop();
     });

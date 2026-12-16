@@ -63,7 +63,7 @@ test("resuming an unfinished entry restores live status and a partner's most rec
     await expect(kim.locator("#dialog")).toBeHidden();
     await expect(kim.locator("#sync-status")).toHaveText("Up to date");
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.38");
+      const { sync } = await import("/app/services.js?v=4.39");
       await sync.refresh();
     });
     await resume(page).click();
@@ -97,7 +97,7 @@ test("switching in another tab retires the old profile, protects its draft and r
     .fill("Brandon’s unfinished note");
   await switchTo(page, shared, "kim");
   const result = await peer.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     try {
       await sync.enqueue("create", "late-tap", {
         type: "pee",
@@ -133,7 +133,7 @@ test("switching in another tab retires the old profile, protects its draft and r
   await expect(peer.locator("#today-view")).toBeVisible();
   await expect(peer.locator("#unfinished-drafts")).toBeHidden();
   const session = await peer.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.refresh();
     return [
       sync.session.person,
@@ -158,7 +158,7 @@ test("switch checks the offline queue on disk even if a second tab’s update wa
   await peer.goto("/");
   await expect(peer.locator("#sync-status")).toHaveText("Up to date");
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     if (sync.channel) sync.channel.onmessage = null;
   });
   await page.context().setOffline(true);
@@ -181,7 +181,7 @@ test("an interrupted old switch releases a queued change only when its caregiver
   const shared = code(info);
   const errors = await join(page, shared);
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.change((data) =>
       data.queue.push({
         person: "kim",
@@ -213,7 +213,7 @@ test("an interrupted old switch releases a queued change only when its caregiver
   await page.locator("#dialog-close").click();
   await switchTo(page, shared, "kim");
   const saved = await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.refresh();
     return sync.data.snapshot.events.filter((e) => e.id === "offline-kim");
   });

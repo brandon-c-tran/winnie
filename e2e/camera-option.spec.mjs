@@ -6,7 +6,7 @@ const choice = (page) =>
   page.getByRole("switch", { name: "Open camera on Poop" });
 const entries = (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     return sync.view().events.filter((e) => e.type === "poop" && !e.deletedAt);
   });
 const upToDate = (page) =>
@@ -249,7 +249,7 @@ test("a partner's correction during direct capture makes the photo wait for a ne
     const changed = row.time - 20 * 60000;
     await kim.evaluate(
       async ({ id, time }) => {
-        const { sync } = await import("/app/services.js?v=4.38");
+        const { sync } = await import("/app/services.js?v=4.39");
         await sync.refresh();
         await sync.enqueue("edit", id, { time });
       },
@@ -257,7 +257,7 @@ test("a partner's correction during direct capture makes the photo wait for a ne
     );
     await upToDate(kim);
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.38");
+      const { sync } = await import("/app/services.js?v=4.39");
       await sync.refresh();
     });
     expect((await entries(page))[0].time).toBe(changed);
@@ -289,7 +289,7 @@ test("a quick photo sheet reflects changed tags and retires its controls on remo
   await upToDate(page);
   const [row] = await entries(page);
   await page.evaluate(async (id) => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.enqueue("edit", id, { tags: ["soft"] });
   }, row.id);
   await upToDate(page);
@@ -298,7 +298,7 @@ test("a quick photo sheet reflects changed tags and retires its controls on remo
     "true",
   );
   await page.evaluate(async (id) => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     await sync.enqueue("delete", id);
   }, row.id);
   await upToDate(page);

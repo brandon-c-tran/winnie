@@ -13,7 +13,7 @@ test("Earlier’s exact meal path keeps familiar food, overlap checks and the ch
     await partner.clock.setFixedTime(at);
     await join(partner, shared, "kim");
     await partner.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.38");
+      const { sync } = await import("/app/services.js?v=4.39");
       await sync.enqueue("create", "test-dinner", {
         type: "meal",
         time: Date.now() - 27 * 60000,
@@ -45,7 +45,7 @@ test("Earlier’s exact meal path keeps familiar food, overlap checks and the ch
     await expect(toast(page)).toContainText("6:04 PM");
     await expect(page.locator("#sync-status")).toHaveText("Up to date");
     const mine = await page.evaluate(async () => {
-      const { facts } = await import("/app/services.js?v=4.38");
+      const { facts } = await import("/app/services.js?v=4.39");
       return facts().filter(
         (e) => e.type === "meal" && e.loggedBy === "brandon",
       );
@@ -135,7 +135,7 @@ test("a record without a clock never gives a made-up time or age on Today", asyn
   await page.clock.setFixedTime(new Date("2026-12-10T17:30:00-08:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     for (const type of ["pee", "meal"])
       await sync.enqueue("create", crypto.randomUUID(), {
         type,
@@ -161,7 +161,7 @@ test("at breakfast yesterday's clocks and people stay visible without filling to
   await page.clock.setFixedTime(new Date("2026-12-12T07:00:00-08:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     for (const [type, stamp] of [
       ["meal", "18:35"],
       ["poop", "19:00"],
