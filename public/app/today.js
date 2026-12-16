@@ -1,55 +1,55 @@
-import { sharedStatus } from "../sync-status.js?v=4.35";
+import { sharedStatus } from "../sync-status.js?v=4.36";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.35";
-import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.35";
-import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.35";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.35";
+import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.36";
+import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.36";
+import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.36";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.36";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.35";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.35";
+} from "../care-state.js?v=4.36";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.36";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.35";
+import { weatherKind } from "../room.js?v=4.36";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.35";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.35";
+} from "./weather.js?v=4.36";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.36";
 import {
   recentMealGaps,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.35";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.35";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.35";
-import { pantryHTML } from "./pantry-view.js?v=4.35";
-import { QUALITY } from "../pantry.js?v=4.35";
-import { finishTimer, log } from "./logging.js?v=4.35";
-import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.35";
-import { html, renderedHTML, toast } from "./ui.js?v=4.35";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.35";
-import { legacyDiff } from "./settings.js?v=4.35";
-import { renderLastTimes, renderStory } from "./library.js?v=4.35";
-import { state } from "./state.js?v=4.35";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.35";
-import { suppliesHTML } from "./supplies-view.js?v=4.35";
-import { trainingHTML } from "./trainer.js?v=4.35";
-import { openGraduation } from "./room-memory-view.js?v=4.35";
-import { openCloset } from "./room-closet.js?v=4.35";
-import { weekOf } from "../replay.js?v=4.35";
-import { refreshReplay } from "./replay.js?v=4.35";
-import { renderWrapped } from "./wrapped.js?v=4.35";
-import { timingComparison } from "../wrapped.js?v=4.35";
-import { refreshCards } from "./activity.js?v=4.35";
-import { renderNearby } from "./nearby.js?v=4.35";
-import { syncNavigation } from "./menu.js?v=4.35";
-import { updateRecap } from "./recap.js?v=4.35";
-import { careStamp, hasClock } from "../care-context.js?v=4.35";
+} from "../insights.js?v=4.36";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.36";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.36";
+import { pantryHTML } from "./pantry-view.js?v=4.36";
+import { QUALITY } from "../pantry.js?v=4.36";
+import { finishTimer, log } from "./logging.js?v=4.36";
+import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.36";
+import { html, renderedHTML, toast } from "./ui.js?v=4.36";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.36";
+import { legacyDiff } from "./settings.js?v=4.36";
+import { renderLastTimes, renderStory } from "./library.js?v=4.36";
+import { state } from "./state.js?v=4.36";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.36";
+import { suppliesHTML } from "./supplies-view.js?v=4.36";
+import { trainingHTML } from "./trainer.js?v=4.36";
+import { openGraduation } from "./room-memory-view.js?v=4.36";
+import { openCloset } from "./room-closet.js?v=4.36";
+import { weekOf } from "../replay.js?v=4.36";
+import { refreshReplay } from "./replay.js?v=4.36";
+import { renderWrapped } from "./wrapped.js?v=4.36";
+import { timingComparison } from "../wrapped.js?v=4.36";
+import { refreshCards } from "./activity.js?v=4.36";
+import { renderNearby } from "./nearby.js?v=4.36";
+import { syncNavigation } from "./menu.js?v=4.36";
+import { updateRecap } from "./recap.js?v=4.36";
+import { careStamp, hasClock } from "../care-context.js?v=4.36";
 
 const sfDate = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",

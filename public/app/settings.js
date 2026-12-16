@@ -1,13 +1,13 @@
-import { sharedStatus } from "../sync-status.js?v=4.35";
+import { sharedStatus } from "../sync-status.js?v=4.36";
 // Settings, sync status, review of conflicting or older changes, and joining.
-import { changeReview, watchReview } from "./change-review.js?v=4.35";
-import { cameraOption } from "./camera-option.js?v=4.35";
-import { placeLabel } from "../places.js?v=4.35";
-import { autoPlaceEnabled, sync } from "./services.js?v=4.35";
-import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.35";
-import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.35";
-import { eventLabel } from "./entries.js?v=4.35";
-import { render } from "./today.js?v=4.35";
+import { changeReview, watchReview } from "./change-review.js?v=4.36";
+import { cameraOption } from "./camera-option.js?v=4.36";
+import { placeLabel } from "../places.js?v=4.36";
+import { autoPlaceEnabled, sync } from "./services.js?v=4.36";
+import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.36";
+import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.36";
+import { eventLabel } from "./entries.js?v=4.36";
+import { render } from "./today.js?v=4.36";
 
 function syncSheet() {
   openDialog(

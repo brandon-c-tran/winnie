@@ -1,10 +1,11 @@
-import { lifeTimeline } from "../life-timeline.js?v=4.35";
-import { ageAt, HOMECOMING } from "../lifetime.js?v=4.35";
-import { facts } from "./services.js?v=4.35";
-import { $, esc } from "./format.js?v=4.35";
-import { hydratePhotos } from "./entries.js?v=4.35";
-import { recollectionsHTML } from "./recollections.js?v=4.35";
-import { state } from "./state.js?v=4.35";
+import { lifeTimeline } from "../life-timeline.js?v=4.36";
+import { timelinePhotos } from "./photo-history-view.js?v=4.36";
+import { ageAt, HOMECOMING } from "../lifetime.js?v=4.36";
+import { facts } from "./services.js?v=4.36";
+import { $, esc } from "./format.js?v=4.36";
+import { hydratePhotos } from "./entries.js?v=4.36";
+import { recollectionsHTML } from "./recollections.js?v=4.36";
+import { state } from "./state.js?v=4.36";
 
 const BATCH = 8;
 let start = 0,
@@ -37,7 +38,7 @@ function dayHTML(g, previous) {
   return `${!previous || previous.age !== g.age ? `<h2 class="life-age" id="life-age-${g.age}">${age(g.age)}</h2>` : ""}<article class="life-day" id="life-day-${g.day}" data-life-memory="${g.day}" aria-label="Memories from ${date(g.day)}">
     <header class="life-date"><time datetime="${g.day}">${date(g.day)}</time><span>${esc(ageAt(g.day))}</span></header>
     ${g.landmarks.map((l) => `<div class="life-landmark${l.origin ? (g.day === HOMECOMING ? " origin homecoming" : " origin") : ""}">${l.id ? `<button class="text-button" ${l.trip ? "data-trip" : "data-open"}="${esc(l.id)}">${esc(l.title)}</button>` : `<h3>${esc(l.title)}</h3>`}${l.trip ? `<p class="fine">${date(g.day)} to ${date(l.end)}</p>` : ""}</div>`).join("")}
-    ${photos.length ? `<div class="life-photos ${photos.length === 1 ? "single" : ""}">${photos.map((p, i) => `<button class="life-photo ${i === 0 ? "lead" : ""}" data-open="${esc(p.event.id)}" aria-label="Open photo from ${date(p.day)}${p.location ? ", " + esc(p.location) : ""}"><img data-photo="${esc(p.photo.id)}" loading="lazy" alt="Winnie, ${esc(ageAt(p.day))}${p.location ? " in " + esc(p.location) : ""}"></button>`).join("")}</div>${[...new Set(photos.map((p) => p.location).filter(Boolean))].map((place) => `<p class="life-place">${esc(place)}</p>`).join("")}` : ""}
+    ${photos.length ? `<div class="life-photos ${photos.length === 1 ? "single" : ""}">${photos.map((p, i) => `<button class="life-photo ${i === 0 ? "lead" : ""}" data-browse-photo="${esc(p.photo.id)}" aria-label="Open photo from ${date(p.day)}${p.location ? ", " + esc(p.location) : ""}"><img data-photo="${esc(p.photo.id)}" loading="lazy" alt="Winnie, ${esc(ageAt(p.day))}${p.location ? " in " + esc(p.location) : ""}"></button>`).join("")}</div>${[...new Set(photos.map((p) => p.location).filter(Boolean))].map((place) => `<p class="life-place">${esc(place)}</p>`).join("")}` : ""}
     ${g.photos.length > photos.length ? `<button class="text-button life-more-photos" data-life-photos="${g.day}">Show ${Math.min(12, g.photos.length - photos.length)} more photos from this day</button>` : ""}
     ${voices.map((e) => `${e.type === "moment" && e.note && !e.tags?.includes("trip-collection") && !e.milestone ? `<p class="life-caption">${esc(e.note)}</p>` : ""}${recollectionsHTML(e)}`).join("")}
     ${g.moments.map((e) => `<button class="life-note" data-open="${esc(e.id)}">${esc(e.note)}</button>${recollectionsHTML(e)}`).join("")}
@@ -65,6 +66,7 @@ export function lifeTimelineHTML() {
     }
     end = Math.max(start + BATCH, end);
   }
+  timelinePhotos(rows);
   const ageDays = new Map();
   for (const g of rows) if (!ageDays.has(g.age)) ageDays.set(g.age, g.day);
   ages = [...ageDays.entries()];

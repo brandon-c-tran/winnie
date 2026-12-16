@@ -1,7 +1,7 @@
 // A long album can have years of full-size images. Native loading="lazy"
 // only defers decoding after src is assigned. Our IndexedDB and network
 // reads happen earlier, so schedule them around the viewport too.
-import { photoURLs, sync } from "./services.js?v=4.35";
+import { photoURLs, sync } from "./services.js?v=4.36";
 
 const windowSize = 32,
   parallel = 4;
@@ -110,14 +110,17 @@ export function hydratePhotos() {
   if (!owner) return;
   // Keep the first care photos ready on Today, even below the fold.
   let timeline = 0,
+    memories = 0,
     detail = 0;
   for (const img of document.querySelectorAll("img[data-photo]")) {
     const id = img.dataset.photo;
     const priority = img.closest("#timeline")
       ? ++timeline <= 3
-      : img.closest("dialog[open]")
-        ? ++detail <= 3
-        : false;
+      : img.closest(".life-photo.lead")
+        ? ++memories === 1
+        : img.closest("dialog[open]")
+          ? ++detail <= 3
+          : false;
     const prior = watched.get(img);
     if (prior?.id === id) {
       prior.priority = priority;

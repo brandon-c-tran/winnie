@@ -1,6 +1,6 @@
 // Formatting helpers and type metadata. No app imports: evaluated first.
-import { careTime } from "../care-context.js?v=4.35";
-import { TYPES as TYPE_META } from "../icons.js?v=4.35";
+import { careTime } from "../care-context.js?v=4.36";
+import { TYPES as TYPE_META } from "../icons.js?v=4.36";
 
 export const $ = (id) => document.getElementById(id);
 export const TYPES = TYPE_META;

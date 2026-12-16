@@ -1,16 +1,26 @@
 // Tabs and day navigation.
-import { icon } from "../icons.js?v=4.35";
-import { careDay, advanceDay } from "../care-plans.js?v=4.35";
-import { $ } from "./format.js?v=4.35";
-import { render } from "./today.js?v=4.35";
-import { state } from "./state.js?v=4.35";
-import {bindMenu,opened} from "./menu.js?v=4.35";
+import { icon } from "../icons.js?v=4.36";
+import { careDay, advanceDay } from "../care-plans.js?v=4.36";
+import { $ } from "./format.js?v=4.36";
+import { render } from "./today.js?v=4.36";
+import { state } from "./state.js?v=4.36";
+import {bindMenu,opened} from "./menu.js?v=4.36";
 
 let selectedDay = null;
 let historySection = "care",
   photosSection = "memories",
   photoCollection = "moments";
 let insightReturn = null;
+// Keep the chart and the selected period together on a phone. With two
+// pages, the year reader can stay on the left beside the current chart.
+const spread = matchMedia("(min-width:568px) and (orientation:landscape)");
+function placeYear() {
+  const frame = $("story-frame");
+  const host = state.tab === "insights" && !spread.matches
+    ? $("history-view") : $("journal-index").parentElement;
+  if (frame.parentElement !== host) host.append(frame);
+}
+spread.addEventListener("change", placeYear);
 document.addEventListener("winnie:calendar", () => {
   setTab("calendar");
 });
@@ -46,7 +56,9 @@ export function setTab(next) {
   $("history-index").hidden = $("history-view").hidden;
   $("photos-index").hidden = $("photos-view").hidden;
   $("timeline-index").hidden = !(next === "photos" && photosSection === "memories");
+  $("journal-index").hidden = $("timeline-index").hidden;
   $("story-view").classList.toggle("is-insights", next === "insights");
+  placeYear();
   if (state.tab === "history")
     state.filter = calendar ? "calendar" : historySection;
   if (state.tab === "photos") state.filter = photosSection;

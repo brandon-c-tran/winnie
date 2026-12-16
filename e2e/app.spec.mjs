@@ -180,7 +180,10 @@ test("a bath makes Winnie shake off, and Memories counts it", async ({
   await expect(page.locator("#week-title")).toHaveText("Postcard");
   await expect(page.locator("#photo-items")).toContainText("First bath logged");
   await expect(page.locator("#postcard")).toBeHidden();
-  // the postcard canvas is prepared even when no eligible photo exists
+  // Opening a timeline must not draw a hidden postcard. The postcard tool
+  // still prepares the canvas on demand, even without an eligible photo.
+  await expect(page.locator("#postcard")).not.toHaveAttribute("data-ready", /./);
+  await page.locator(".postcard-tool > summary").click();
   await expect
     .poll(() =>
       page

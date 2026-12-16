@@ -10,7 +10,8 @@ jobs:
     # Playwright 1.55 has no WebKit build for Ubuntu 26.04, which ubuntu-latest now means.
     # Move back to ubuntu-latest when @playwright/test is upgraded to a release that supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Allow both mobile engines to finish on a cold runner.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

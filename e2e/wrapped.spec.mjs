@@ -212,7 +212,7 @@ test("evening follows dinner and the latest pee without counting tonight as a co
   const errors = await join(page, code(info));
   const add = async (rows) =>
     page.evaluate(async (rows) => {
-      const { sync } = await import("/app/services.js?v=4.35");
+      const { sync } = await import("/app/services.js?v=4.36");
       for (const [day, clock, type, id] of rows) {
         const time = Date.parse(
           "2026-12-" + String(day).padStart(2, "0") + "T" + clock + ":00-08:00",

@@ -121,6 +121,7 @@ Redesign priorities confirmed October 12, 2026: optimize for delight and intuiti
 2. Ground care state, trends, places, and memories in actual saved records.
 3. Keep recording care, coordinating plans, and revisiting memories connected to the same shared log.
 4. Preserve explicit attribution and each device's notification and location choices.
+5. Help both caregivers trace a chart, a comparison or a photo back to an actual log. Keep care pictures out of memory views unless someone explicitly chooses to keep them.
 
 ## Accessibility & Inclusion
 

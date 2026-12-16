@@ -9,7 +9,7 @@ const repeat = (page) =>
 const regular = (page) => page.locator("#log-row [data-log=meal]");
 const mealCount = (page) =>
   page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.35");
+    const { facts } = await import("/app/services.js?v=4.36");
     return facts().filter((e) => e.type === "meal" && e.id !== "demo-meal")
       .length;
   });
@@ -17,7 +17,7 @@ async function fill(page, shared, food = "Chicken") {
   await page.clock.setFixedTime(time);
   const errors = await join(page, shared);
   await page.evaluate(async (dish) => {
-    const { sync } = await import("/app/services.js?v=4.35");
+    const { sync } = await import("/app/services.js?v=4.36");
     localStorage.setItem("winnie:auto-place", "off");
     const meal = async (id, ago) =>
       sync.request("command", {
@@ -159,7 +159,7 @@ for (const separate of [false, true]) {
         await ready(loser);
         for (const p of [page, kim]) {
           await p.evaluate(async () => {
-            const { sync } = await import("/app/services.js?v=4.35");
+            const { sync } = await import("/app/services.js?v=4.36");
             await sync.refresh();
           });
           expect(await mealCount(p)).toEqual(before + (separate ? 2 : 1));
@@ -216,7 +216,7 @@ test("the activity report distinguishes one visible offer from its tap without s
   const errors = await fill(page, code(info));
   const usage = () =>
     page.evaluate(async () => {
-      const { readActivity } = await import("/app/activity.js?v=4.35");
+      const { readActivity } = await import("/app/activity.js?v=4.36");
       const { rows } = await readActivity();
       const counts = {};
       for (const row of rows)

@@ -4,14 +4,14 @@ import {
   suggestedPairs,
   suggestedCollections,
   pairKey,
-} from "../photo-discovery.js?v=4.35";
-import { selectedPhotos, ageAt } from "../lifetime.js?v=4.35";
-import { $, esc, uid } from "./format.js?v=4.35";
-import { facts, sync } from "./services.js?v=4.35";
-import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.35";
-import { hydratePhotos } from "./entries.js?v=4.35";
-import { renderStory } from "./library.js?v=4.35";
-import { showPhotos } from "./nav.js?v=4.35";
+} from "../photo-discovery.js?v=4.36";
+import { selectedPhotos, ageAt } from "../lifetime.js?v=4.36";
+import { $, esc, uid } from "./format.js?v=4.36";
+import { facts, sync } from "./services.js?v=4.36";
+import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.36";
+import { hydratePhotos } from "./entries.js?v=4.36";
+import { renderStory } from "./library.js?v=4.36";
+import { showPhotos } from "./nav.js?v=4.36";
 
 const library = () =>
   sync.view().profile.memoryLibrary || { collections: [], pairs: {} };

@@ -1,6 +1,6 @@
 // Only these counters, SF days, app releases and coarse layouts can be stored
 // or exported. No arbitrary properties and no individual event stream.
-import { advanceDay, validDay } from "./care-plans.js?v=4.35";
+import { advanceDay, validDay } from "./care-plans.js?v=4.36";
 
 export const retention = 180;
 export const layoutNames = {
@@ -97,6 +97,14 @@ export const groups = {
     logbook_detail: "Logbook results opened",
     day: "Day selections",
     photo_search: "Photo searches",
+    album_browse: "Album photos opened",
+    album_compare: "Photo comparisons started",
+    album_source: "Original entries opened from photos",
+    journal_month: "Calendar month changes",
+    journal_day: "Timeline days opened",
+    journal_source: "Timeline entries opened",
+    time_window: "Morning or evening selected in Insights",
+    time_source: "Logs opened from time charts",
     place_detail: "Destination selections",
     insight_change: "Analysis view changes",
     evidence: "Evidence opened",
@@ -279,6 +287,7 @@ export function createActivityStore(factory, { home, person }) {
   let db,
     available = true,
     latest,
+    pending,
     serial = Promise.resolve();
   const fallback = new Map();
   const ready = new Promise((resolve) => {
@@ -352,21 +361,32 @@ export function createActivityStore(factory, { home, person }) {
     if (!keys.length) return;
     prune(day);
     const key = [day, release, layout].join("/");
-    function bump(row) {
+    function bump(row, metrics) {
       const counts = cleanCounts(row?.counts);
-      for (const metric of keys)
+      for (const metric of metrics)
         counts[metric] = Math.min(1000000, (counts[metric] || 0) + 1);
       return { day, release, layout, counts };
     }
-    fallback.set(key, bump(fallback.get(key)));
-    run(() =>
-      tx("readwrite", (store) => {
+    fallback.set(key, bump(fallback.get(key),keys));
+    if (!available) return;
+    // A single tap emits interaction, navigation and feature counts. Write
+    // them together so a quick reload doesn't lose the tail of the queue.
+    if (pending?.key === key && pending.metrics.length < 256) {
+      pending.metrics.push(...keys);
+      return;
+    }
+    const batch = {key,metrics:keys};
+    pending = batch;
+    run(() => {
+      if (pending === batch) pending = null;
+      return tx("readwrite", (store) => {
         const req = store.get(key);
-        req.onsuccess = () => store.put(bump(req.result), key);
-      }),
-    );
+        req.onsuccess = () => store.put(bump(req.result,batch.metrics), key);
+      });
+    });
   }
   async function read(today) {
+    pending = null;
     prune(today);
     let rows;
     await run(() =>
@@ -380,6 +400,7 @@ export function createActivityStore(factory, { home, person }) {
     return { available, rows: cleanRows(rows || fallback.values(), today) };
   }
   async function clear() {
+    pending = null;
     fallback.clear();
     await run(() => tx("readwrite", (store) => store.clear()));
     return available;

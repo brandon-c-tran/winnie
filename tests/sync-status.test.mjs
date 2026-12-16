@@ -1,8 +1,41 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sharedStatus } from "../public/sync-status.js";
+import { WinnieSync } from "../public/sync.js";
 const now = Date.now();
 const sync = { data: { queue: [] }, lastChecked: now - 15000 };
+test("in-flight local writes cannot show Up to date or mask sync problems", () => {
+  const writing = { ...sync, localWrites: 2 };
+  assert.equal(sharedStatus(writing, true, now).summary, "Saving");
+  assert.equal(sharedStatus(writing, false, now).title, "Offline");
+  const blocked = { ...writing, data: { queue: [{ error: "Review" }] } };
+  assert.equal(sharedStatus(blocked, true, now).flag, "review");
+});
+test("a delayed entry and a failed photo write share one saving interval", async () => {
+  const client = new WinnieSync();
+  client.lastChecked = now;
+  const states = [];
+  client.addEventListener("status", () => {
+    states.push(sharedStatus(client, true, now).summary);
+  });
+  let release;
+  client.queueCommand = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  client.storeAttachment = async () => {
+    throw new Error("Full");
+  };
+  const log = client.enqueue("create", "test", { type: "pee" });
+  assert.deepEqual(states, ["Saving"]);
+  await assert.rejects(client.addPhoto("test", null, null, "photo"), /Full/);
+  assert.equal(client.localWrites, 1);
+  assert.deepEqual(states, ["Saving"]);
+  release("saved");
+  assert.equal(await log, "saved");
+  assert.equal(client.localWrites, 0);
+  assert.deepEqual(states, ["Saving", "Up to date"]);
+});
 test("the shared log is current for at most two polls, including during a slow request", () => {
   const good = sharedStatus(sync, true, now);
   assert.ok(good.current);

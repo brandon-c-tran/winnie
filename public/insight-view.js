@@ -1,7 +1,7 @@
 import {
   clockMinute as time,
   durationLabel as duration,
-} from "./insights.js?v=4.35";
+} from "./insights.js?v=4.36";
 const date = (day) =>
   new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "short",
@@ -83,9 +83,10 @@ function nightView(d) {
 }
 
 export function insightsView(d, topic, summary = "") {
-  return `<div class="rhythm-toolbar"><label>Activity<select id="insight-activity">${[["poop","Poop"],["pee","Pee"],["nights","Nights"]].map(([key,label]) => `<option value="${key}" ${topic === key ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Period<select id="pattern-window">${[7,28,90].map(n => `<option value="${n}" ${n === d.days ? "selected" : ""}>Last ${n} days</option>`).join("")}</select></label></div>
+  return `<div class="rhythm-toolbar"><label>Activity<select id="insight-activity">${[["poop","Poop"],["pee","Pee"],["meal","Meals"],["nights","Nights"]].map(([key,label]) => `<option value="${key}" ${topic === key ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Period<select id="pattern-window">${[7,28,90].map(n => `<option value="${n}" ${n === d.days ? "selected" : ""}>${n} days</option>`).join("")}</select></label></div>
     <p class="rhythm-period"><span>${span(d.start,d.end)}</span><span>San Francisco time</span></p>
-    <div class="rhythm-content">${topic === "nights" ? nightView(d) : pottyView(d,topic)}</div>${summary}
+    ${topic === "nights" ? "" : '<div id="routine-times"></div>'}
+    <div class="rhythm-content">${topic === "nights" ? nightView(d) : topic === "meal" ? "" : pottyView(d,topic)}</div>${summary}
     <details class="rhythm-method"><summary>What goes into these insights</summary><p>${d.total} entries across ${d.activeDays} of ${d.days} days in this period. Missing logs never count as missed care. Future and deleted entries are excluded.</p><p>${topic === "nights" ? `${d.night.omitted} night entries were excluded because they are unfinished, have uncertain times, or have an invalid interval. Naps are excluded. No gaps are filled in.` : "Clock patterns use timed entries. Daytime spacing compares consecutive entries on the same day between 6am and 10pm, excluding gaps under 15 minutes or over 8 hours."}</p>${topic === "poop" ? `<p>Meal pairing uses the first poop after the most recent meal, within four hours, once per meal. Meals from the last four hours wait until their full window has passed (${d.afterMeals.waiting} waiting). An unmatched meal does not mean he didn’t poop.</p>` : ""}</details>
     <div class="rhythm-footer"><span>${d.allCount.toLocaleString()} entries in his history</span><button class="text-button" data-act="all-history">All entries ↗</button></div>`;
 }

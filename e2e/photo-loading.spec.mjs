@@ -6,7 +6,7 @@ import { code, join, goPhotos } from "./helpers.mjs";
 async function gallery(page, info, unavailable = false) {
   const errors = await join(page, code(info));
   await page.evaluate(async (unavailable) => {
-    const { sync } = await import("/app/services.js?v=4.35");
+    const { sync } = await import("/app/services.js?v=4.36");
     const picture = await (await fetch("/photos/winnie-smile.png")).blob();
     const stats = (window.reads = {
       peak: 0,
@@ -62,7 +62,7 @@ test("opening an album bounds reads, scrolls through long histories and reloads 
   await ready(photos.last());
   await expect.poll(() => page.evaluate(() => window.reads.current)).toBe(0);
   const stats = await page.evaluate(async () => {
-    const { photoURLs } = await import("/app/services.js?v=4.35");
+    const { photoURLs } = await import("/app/services.js?v=4.36");
     return { ...window.reads, kept: photoURLs.size };
   });
   expect(stats.total).toBeGreaterThan(32);
@@ -84,7 +84,7 @@ test("the visible photo recovers when a connection returns, without leaving the 
   await expect(first).toHaveAttribute("alt", /unavailable/);
   await expect.poll(() => page.evaluate(() => window.reads.current)).toBe(0);
   const attempts = await page.evaluate(async () => {
-    const { hydratePhotos } = await import("/app/entries.js?v=4.35");
+    const { hydratePhotos } = await import("/app/entries.js?v=4.36");
     const before = window.reads.total;
     for (let i = 0; i < 5; i++) hydratePhotos();
     return window.reads.total - before;

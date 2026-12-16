@@ -1,4 +1,4 @@
-import { notificationState } from "./everyday.js?v=4.35";
+import { notificationState } from "./everyday.js?v=4.36";
 const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({
@@ -234,6 +234,7 @@ export class WinnieSync extends EventTarget {
   data = empty();
   session = null;
   busy = false;
+  localWrites = 0;
   lastError = "";
   lastChecked = 0;
   async init() {
@@ -505,13 +506,25 @@ export class WinnieSync extends EventTarget {
     }
     return this.viewCache;
   }
+  // A user action can still be waiting for IndexedDB before it appears
+  // in the send queue. Keep overlapping saves visible until the last one ends.
+  async saving(action) {
+    if (++this.localWrites === 1) this.dispatchEvent(new Event("status"));
+    try {
+      return await action();
+    } finally {
+      if (--this.localWrites === 0) this.dispatchEvent(new Event("status"));
+    }
+  }
   // Count a save only after the local transaction succeeds. No payload,
   // identifier or server response is passed to the activity store.
   async enqueue(kind, eventId, payload = {}, baseRevision, options) {
     const start = Date.now();
     let result;
     try {
-      result = await this.queueCommand(kind, eventId, payload, baseRevision, options);
+      result = await this.saving(() =>
+        this.queueCommand(kind, eventId, payload, baseRevision, options),
+      );
     } catch (error) {
       this.measure?.("local_failed");
       throw error;
@@ -582,6 +595,9 @@ export class WinnieSync extends EventTarget {
     return id;
   }
   async addPhoto(eventId, blob, metadata = null, id = uid(), matches = null) {
+    return this.saving(() => this.storeAttachment(eventId, blob, metadata, id, matches));
+  }
+  async storeAttachment(eventId, blob, metadata, id, matches) {
     if (
       this.view()
         .events.find((e) => e.id === eventId)

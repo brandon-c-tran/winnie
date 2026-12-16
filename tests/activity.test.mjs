@@ -129,6 +129,18 @@ test("export revalidates stored data, removing coordinates, text, identifiers an
     "day,release,layout,metric,count\r\n2026-01-03,4.34,phone,interaction,2\r\n",
   );
 });
+test("a batch preserves repeated taps, read order and clearing across an in-flight write", async () => {
+  const store = createActivityStore(new IDBFactory(), session);
+  store.record(today, "4.36", "phone", "interaction");
+  store.record(today, "4.36", "phone", "open_insights", "interaction");
+  const before = store.read(today);
+  const cleared = store.clear();
+  store.record(today, "4.36", "phone", "journal_day");
+  assert.deepEqual((await before).rows[0].counts, {interaction:2,open_insights:1});
+  assert.equal(await cleared,true);
+  assert.deepEqual((await store.read(today)).rows[0].counts,{journal_day:1});
+  await store.close();
+});
 test("missing activity storage cannot block a save or break the report", async () => {
   const store = createActivityStore(null, session);
   store.record(today, "4.34", "phone", "created");
