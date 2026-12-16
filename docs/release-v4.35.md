@@ -1,6 +1,6 @@
-# Winnie 4.35 · Daily care
+# Daily care in Winnie 4.35
 
-Local candidate for Brandon and Kim, based on 4.34 (`9e2214d`). The shared app is still on 4.34. These changes include the client, the offline shell and server checks for new meals and medication entries. No household migration or backfill is required.
+This release builds on 4.34 (`9e2214d`). It updates the app, its offline shell and the server checks for new meals and medication entries. No household migration or backfill is required.
 
 ## Why these changes
 
@@ -40,4 +40,4 @@ On each participating phone, compare days the meal shortcut appeared with days i
 
 ### Still to verify on hardware
 
-The real camera and photo picker, device GPS, notifications, native image sharing, safe areas and the physical Duo fold need a device check. The tests use fixtures and emulated viewports. No public release, external notifications or changes to the household log were made.
+The real camera and photo picker, device GPS, notifications, native image sharing, safe areas and the physical Duo fold need a device check. The tests use fixtures and emulated viewports. The preview uses synthetic records and leaves the household log untouched.
