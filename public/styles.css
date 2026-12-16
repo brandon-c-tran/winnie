@@ -2682,7 +2682,10 @@ details {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* A nonzero duration turns the default transition-property: all
+       into a transition even on plain elements. The canvas and its
+       controls must move together on the first frame of a resize. */
+    transition: none !important;
   }
 }
 

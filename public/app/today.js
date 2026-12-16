@@ -1,57 +1,57 @@
-import { sharedStatus } from "../sync-status.js?v=4.38";
+import { sharedStatus } from "../sync-status.js?v=4.39";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.38";
-import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.38";
-import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.38";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.38";
+import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.39";
+import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.39";
+import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.39";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.39";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.38";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.38";
+} from "../care-state.js?v=4.39";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.39";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.38";
+import { weatherKind } from "../room.js?v=4.39";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.38";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.38";
+} from "./weather.js?v=4.39";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.39";
 import {
   recentMealGaps,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.38";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.38";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.38";
-import { pantryHTML } from "./pantry-view.js?v=4.38";
-import { QUALITY } from "../pantry.js?v=4.38";
-import { finishTimer, log } from "./logging.js?v=4.38";
-import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.38";
-import { html, renderedHTML, toast } from "./ui.js?v=4.38";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.38";
-import { legacyDiff } from "./settings.js?v=4.38";
-import { renderLastTimes, renderStory } from "./library.js?v=4.38";
-import { state } from "./state.js?v=4.38";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.38";
-import { suppliesHTML } from "./supplies-view.js?v=4.38";
-import { trainingHTML } from "./trainer.js?v=4.38";
-import { openGraduation } from "./room-memory-view.js?v=4.38";
-import { openCloset } from "./room-closet.js?v=4.38";
-import { chooseRoom, roomChoice } from "./room-design.js?v=4.38";
-import { track } from "./activity.js?v=4.38";
-import { weekOf } from "../replay.js?v=4.38";
-import { refreshReplay } from "./replay.js?v=4.38";
-import { renderWrapped } from "./wrapped.js?v=4.38";
-import { timingComparison } from "../wrapped.js?v=4.38";
-import { refreshCards } from "./activity.js?v=4.38";
-import { renderNearby } from "./nearby.js?v=4.38";
-import { syncNavigation } from "./menu.js?v=4.38";
-import { updateRecap } from "./recap.js?v=4.38";
-import { careStamp, hasClock } from "../care-context.js?v=4.38";
+} from "../insights.js?v=4.39";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.39";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.39";
+import { pantryHTML } from "./pantry-view.js?v=4.39";
+import { QUALITY } from "../pantry.js?v=4.39";
+import { finishTimer, log } from "./logging.js?v=4.39";
+import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.39";
+import { html, renderedHTML, toast } from "./ui.js?v=4.39";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.39";
+import { legacyDiff } from "./settings.js?v=4.39";
+import { renderLastTimes, renderStory } from "./library.js?v=4.39";
+import { state } from "./state.js?v=4.39";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.39";
+import { suppliesHTML } from "./supplies-view.js?v=4.39";
+import { trainingHTML } from "./trainer.js?v=4.39";
+import { openGraduation } from "./room-memory-view.js?v=4.39";
+import { openCloset } from "./room-closet.js?v=4.39";
+import { chooseRoom, roomChoice } from "./room-design.js?v=4.39";
+import { track } from "./activity.js?v=4.39";
+import { weekOf } from "../replay.js?v=4.39";
+import { refreshReplay } from "./replay.js?v=4.39";
+import { renderWrapped } from "./wrapped.js?v=4.39";
+import { timingComparison } from "../wrapped.js?v=4.39";
+import { refreshCards } from "./activity.js?v=4.39";
+import { renderNearby } from "./nearby.js?v=4.39";
+import { syncNavigation } from "./menu.js?v=4.39";
+import { updateRecap } from "./recap.js?v=4.39";
+import { careStamp, hasClock } from "../care-context.js?v=4.39";
 
 const sfDate = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",

@@ -3,31 +3,31 @@ import {
   dateMatches,
   photoPeriod,
   previousMeal,
-} from "../photo-history.js?v=4.38";
-import { ageAt, recordDay, usable } from "../lifetime.js?v=4.38";
-import { isCarePhoto } from "../keepsakes.js?v=4.38";
-import { localParts } from "../insights.js?v=4.38";
-import { placeLabel } from "../places.js?v=4.38";
-import { QUALITY } from "../pantry.js?v=4.38";
-import { icon } from "../icons.js?v=4.38";
-import { $, dateLabel, esc, face, person } from "./format.js?v=4.38";
+} from "../photo-history.js?v=4.39";
+import { ageAt, recordDay, usable } from "../lifetime.js?v=4.39";
+import { isCarePhoto } from "../keepsakes.js?v=4.39";
+import { localParts } from "../insights.js?v=4.39";
+import { placeLabel } from "../places.js?v=4.39";
+import { QUALITY } from "../pantry.js?v=4.39";
+import { icon } from "../icons.js?v=4.39";
+import { $, dateLabel, esc, face, person } from "./format.js?v=4.39";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.38";
-import { openReplay } from "./replay.js?v=4.38";
-import { dayPage } from "./journal-view.js?v=4.38";
-import { facts, sync } from "./services.js?v=4.38";
-import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.38";
-import { entryFrames } from "../entry-history.js?v=4.38";
-import { track } from "./activity.js?v=4.38";
-import { state } from "./state.js?v=4.38";
+} from "./entries.js?v=4.39";
+import { openReplay } from "./replay.js?v=4.39";
+import { dayPage } from "./journal-view.js?v=4.39";
+import { facts, sync } from "./services.js?v=4.39";
+import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.39";
+import { entryFrames } from "../entry-history.js?v=4.39";
+import { track } from "./activity.js?v=4.39";
+import { state } from "./state.js?v=4.39";
 import {
   discoveryMatch,
   collectionPhotoIds,
-} from "./photo-discovery-view.js?v=4.38";
+} from "./photo-discovery-view.js?v=4.39";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",

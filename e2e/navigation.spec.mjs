@@ -89,7 +89,7 @@ test("Logbook combines care type, search and photo evidence, then clears them to
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.38");
+    const { sync } = await import("/app/services.js?v=4.39");
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 160;
     const blob = await new Promise((resolve) =>

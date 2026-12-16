@@ -5,13 +5,13 @@ import {
   wovenRug,
   wallpaper,
   outlook,
-} from "./room-art.js?v=4.38";
+} from "./room-art.js?v=4.39";
 import {
   caterpillar,
   fetchFrame,
   playLength,
   toyRest,
-} from "./fetch-play.js?v=4.38";
+} from "./fetch-play.js?v=4.39";
 import {
   getPosition,
   getTimes,

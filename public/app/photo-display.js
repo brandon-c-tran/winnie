@@ -1,7 +1,8 @@
 // A long album can have years of full-size images. Native loading="lazy"
 // only defers decoding after src is assigned. Our IndexedDB and network
 // reads happen earlier, so schedule them around the viewport too.
-import { photoURLs, sync } from "./services.js?v=4.38";
+import { photoURLs, sync } from "./services.js?v=4.39";
+import { makeExpandable } from "./photo-viewer.js?v=4.39";
 
 const windowSize = 32,
   parallel = 4;
@@ -24,7 +25,10 @@ const observer =
     : null;
 
 function show(img, item, url) {
-  if (img.getAttribute("src") !== url) img.src = url;
+  if (img.getAttribute("src") !== url) {
+    item.status?.("loading");
+    img.src = url;
+  }
   if (img.alt !== item.alt) img.alt = item.alt;
 }
 function trim() {
@@ -95,6 +99,7 @@ function pump() {
     } else if (loading.has(id)) continue;
     else if (failed.has(id) && Date.now() - failed.get(id) < 30000) {
       img.alt = "Photo unavailable. Reconnect to load it.";
+      item.status?.("failed");
     } else todo.add(id);
   }
   trim();
@@ -126,7 +131,22 @@ export function hydratePhotos() {
       prior.priority = priority;
       continue;
     }
-    watched.set(img, { id, alt: img.alt, priority, near: !observer });
+    const status = makeExpandable(img, () => {
+      if (
+        owner !== sync.session ||
+        !img.isConnected ||
+        watched.get(img)?.id !== id
+      )
+        return;
+      failed.delete(id);
+      const url = photoURLs.get(id);
+      if (url && url === img.src && img.complete && !img.naturalWidth) {
+        photoURLs.delete(id);
+        URL.revokeObjectURL(url);
+      }
+      pump();
+    });
+    watched.set(img, { id, alt: img.alt, priority, near: !observer, status });
     observer?.observe(img);
   }
   pump();

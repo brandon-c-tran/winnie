@@ -1,8 +1,8 @@
 // The medication form reviews entries, never schedules or recommends care.
-import { sharedStatus } from "../sync-status.js?v=4.38";
-import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.38";
-import { sync, facts } from "./services.js?v=4.38";
-import { medRows } from "./meal-history.js?v=4.38";
+import { sharedStatus } from "../sync-status.js?v=4.39";
+import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.39";
+import { sync, facts } from "./services.js?v=4.39";
+import { medRows } from "./meal-history.js?v=4.39";
 
 const away =
   Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";

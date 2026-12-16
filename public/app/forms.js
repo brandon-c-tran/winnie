@@ -1,17 +1,17 @@
 // Entry, shared plan, and place forms.
-import { watchMedLog } from "./med-log.js?v=4.38";
-import { track } from "./activity.js?v=4.38";
-import { walkOverlaps } from "../nearby.js?v=4.38";
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.38";
+import { watchMedLog } from "./med-log.js?v=4.39";
+import { track } from "./activity.js?v=4.39";
+import { walkOverlaps } from "../nearby.js?v=4.39";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.39";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.38";
-import { GROOMING } from "../icons.js?v=4.38";
-import { normalizeFood } from "../everyday.js?v=4.38";
-import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.38";
+} from "../care-state.js?v=4.39";
+import { GROOMING } from "../icons.js?v=4.39";
+import { normalizeFood } from "../everyday.js?v=4.39";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.39";
 import {
   $,
   TYPES,
@@ -20,7 +20,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.38";
+} from "./format.js?v=4.39";
 import {
   closeDialog,
   openDialog,
@@ -31,10 +31,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.38";
-import { render } from "./today.js?v=4.38";
-import { detail, eventLabel } from "./entries.js?v=4.38";
-import { state } from "./state.js?v=4.38";
+} from "./ui.js?v=4.39";
+import { render } from "./today.js?v=4.39";
+import { detail, eventLabel } from "./entries.js?v=4.39";
+import { state } from "./state.js?v=4.39";
 
 export function editForm(
   type = "note",

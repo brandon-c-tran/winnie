@@ -1,6 +1,6 @@
 // Only these counters, SF days, app releases and coarse layouts can be stored
 // or exported. No arbitrary properties and no individual event stream.
-import { advanceDay, validDay } from "./care-plans.js?v=4.38";
+import { advanceDay, validDay } from "./care-plans.js?v=4.39";
 
 export const retention = 180;
 export const layoutNames = {
@@ -141,6 +141,7 @@ export const groups = {
     log_neighbor: "Earlier or later logs opened from entries",
     log_replay: "Day replays opened from entries",
     log_compare: "Photo comparisons started from logs",
+    photo_zoom: "Photos opened full screen",
     recap_open: "Caregiver recaps opened",
     recap_detail: "Entries opened from a recap",
     week_evening: "Evening charts selected",

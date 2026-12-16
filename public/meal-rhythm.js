@@ -1,8 +1,8 @@
 // All periods use the same San Francisco care days as Today. Unknown
 // and incomplete days never stand for a skipped meal.
-import { localParts, quantile } from "./insights.js?v=4.38";
-import { advanceDay } from "./care-plans.js?v=4.38";
-import { normalizeFood } from "./everyday.js?v=4.38";
+import { localParts, quantile } from "./insights.js?v=4.39";
+import { advanceDay } from "./care-plans.js?v=4.39";
+import { normalizeFood } from "./everyday.js?v=4.39";
 
 const hour = 3600000;
 const period = (minute) =>

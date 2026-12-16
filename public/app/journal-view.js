@@ -1,17 +1,17 @@
-import { journalGrid, journalMonths } from "../journal.js?v=4.38";
-import { ageAt } from "../lifetime.js?v=4.38";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.38";
-import { bay } from "./bay.js?v=4.38";
-import { facts } from "./services.js?v=4.38";
+import { journalGrid, journalMonths } from "../journal.js?v=4.39";
+import { ageAt } from "../lifetime.js?v=4.39";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.39";
+import { bay } from "./bay.js?v=4.39";
+import { facts } from "./services.js?v=4.39";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.38";
-import { openReplay } from "./replay.js?v=4.38";
-import { html, openDialog } from "./ui.js?v=4.38";
-import { $, esc, dateLabel, person } from "./format.js?v=4.38";
+} from "./entries.js?v=4.39";
+import { openReplay } from "./replay.js?v=4.39";
+import { html, openDialog } from "./ui.js?v=4.39";
+import { $, esc, dateLabel, person } from "./format.js?v=4.39";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",

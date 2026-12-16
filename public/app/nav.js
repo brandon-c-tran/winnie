@@ -1,10 +1,10 @@
 // Tabs and day navigation.
-import { icon } from "../icons.js?v=4.38";
-import { careDay, advanceDay } from "../care-plans.js?v=4.38";
-import { $ } from "./format.js?v=4.38";
-import { render } from "./today.js?v=4.38";
-import { state } from "./state.js?v=4.38";
-import {bindMenu,opened} from "./menu.js?v=4.38";
+import { icon } from "../icons.js?v=4.39";
+import { careDay, advanceDay } from "../care-plans.js?v=4.39";
+import { $ } from "./format.js?v=4.39";
+import { render } from "./today.js?v=4.39";
+import { state } from "./state.js?v=4.39";
+import {bindMenu,opened} from "./menu.js?v=4.39";
 
 let selectedDay = null;
 let historySection = "care",

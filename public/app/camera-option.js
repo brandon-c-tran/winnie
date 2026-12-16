@@ -1,7 +1,7 @@
 // Choosing to open a camera applies only to this caregiver on this device.
 // Never prompt on startup, on the other phone, or on a link to an entry.
-import { icon } from "../icons.js?v=4.38";
-import { sync } from "./services.js?v=4.38";
+import { icon } from "../icons.js?v=4.39";
+import { sync } from "./services.js?v=4.39";
 
 function optionKey() {
   const { home, person } = sync.session;

@@ -1,4 +1,4 @@
-import { notificationState } from "./everyday.js?v=4.38";
+import { notificationState } from "./everyday.js?v=4.39";
 const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({
