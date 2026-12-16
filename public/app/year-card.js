@@ -1,10 +1,10 @@
 // A local 4:5 print. Its only inputs are the calendar year, number of
 // recorded days, selected outfit and palette. No event, photo or pin data.
-import { FRAMES, stripeHappyInset } from "../room.js?v=4.36";
-import { $ } from "./format.js?v=4.36";
-import { openDialog, safe } from "./ui.js?v=4.36";
-import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.36";
-import { track } from "./activity.js?v=4.36";
+import { FRAMES, stripeHappyInset } from "../room.js?v=4.37";
+import { $ } from "./format.js?v=4.37";
+import { openDialog, safe } from "./ui.js?v=4.37";
+import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.37";
+import { track } from "./activity.js?v=4.37";
 
 const paintJobs = new WeakMap();
 function random(seed) {

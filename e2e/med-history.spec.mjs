@@ -3,7 +3,7 @@ import { code, join } from "./helpers.mjs";
 const now = new Date("2026-12-11T18:30:00-08:00");
 async function add(page, rows) {
   await page.evaluate(async (rows) => {
-    const { sync } = await import("/app/services.js?v=4.36");
+    const { sync } = await import("/app/services.js?v=4.37");
     for (const [type, minutes, note = ""] of rows) {
       await sync.enqueue("create", crypto.randomUUID(), {
         type,
@@ -19,12 +19,12 @@ async function add(page, rows) {
 }
 const update = (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.36");
+    const { sync } = await import("/app/services.js?v=4.37");
     await sync.refresh();
   });
 const meds = (page) =>
   page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.36");
+    const { facts } = await import("/app/services.js?v=4.37");
     return facts()
       .filter((e) => e.type === "medication")
       .map((e) => [e.id, e.revision]);
@@ -89,7 +89,7 @@ test("medication checks respect a second caregiver arriving, a changed record an
     await expect(page.locator(".med-matches")).toContainText("6:27 PM");
     const before = await meds(page);
     await kim.evaluate(async () => {
-      const { sync, facts } = await import("/app/services.js?v=4.36");
+      const { sync, facts } = await import("/app/services.js?v=4.37");
       const log = facts().find((e) => e.type === "medication");
       await sync.enqueue(
         "edit",

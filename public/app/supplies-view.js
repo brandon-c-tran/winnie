@@ -1,8 +1,8 @@
-import { SUPPLIES, STOCK, validateSupplies } from "../routine.js?v=4.36";
-import { careStates } from "../care-plans.js?v=4.36";
-import { sync } from "./services.js?v=4.36";
-import { $, esc, dateLabel } from "./format.js?v=4.36";
-import { openDialog, closeDialog, safe, toast } from "./ui.js?v=4.36";
+import { SUPPLIES, STOCK, validateSupplies } from "../routine.js?v=4.37";
+import { careStates } from "../care-plans.js?v=4.37";
+import { sync } from "./services.js?v=4.37";
+import { $, esc, dateLabel } from "./format.js?v=4.37";
+import { openDialog, closeDialog, safe, toast } from "./ui.js?v=4.37";
 
 export function suppliesHTML() {
   const profile = sync.view().profile,

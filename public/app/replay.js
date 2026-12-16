@@ -1,25 +1,25 @@
-import { pairedStops, gapLabel } from "../paired-care.js?v=4.36";
-import { suspendForReplay } from "./ui.js?v=4.36";
-import { track } from "./activity.js?v=4.36";
-import { placeLabel } from "../places.js?v=4.36";
-import { $, esc, face, person } from "./format.js?v=4.36";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.36";
-import { createRoom } from "../room.js?v=4.36";
+import { pairedStops, gapLabel } from "../paired-care.js?v=4.37";
+import { suspendForReplay } from "./ui.js?v=4.37";
+import { track } from "./activity.js?v=4.37";
+import { placeLabel } from "../places.js?v=4.37";
+import { $, esc, face, person } from "./format.js?v=4.37";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.37";
+import { createRoom } from "../room.js?v=4.37";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.36";
+} from "../replay.js?v=4.37";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.36";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.36";
+} from "./services.js?v=4.37";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.37";
 
 const clock = new Intl.DateTimeFormat([], {
   timeZone: "America/Los_Angeles",
@@ -117,7 +117,7 @@ function select(i) {
     box = selected.getBoundingClientRect();
   if (box.top < area.top || box.bottom > area.bottom)
     list.scrollTop += box.top - area.top - (area.height - box.height) / 2;
-  stage.set(illustration(e), { instant: true });
+  stage.set({ ...illustration(e), room: room.theme }, { instant: true });
   const photo = $("replay-photo"),
     id = replayPhoto(e, trigger?.dataset?.framePhoto);
   photo.hidden = true;

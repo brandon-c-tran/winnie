@@ -1,6 +1,6 @@
 // Care prompts use recorded events already visible on this device. A second
 // nearby log may be intentional, so it must always remain possible to save it.
-import { careDay, advanceDay } from "./care-plans.js?v=4.36";
+import { careDay, advanceDay } from "./care-plans.js?v=4.37";
 
 const minute = 60000;
 const sfClock = new Intl.DateTimeFormat("en-US", {

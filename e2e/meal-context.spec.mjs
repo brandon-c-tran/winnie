@@ -4,12 +4,12 @@ import { join, code, toast } from "./helpers.mjs";
 const openMeal = (page) => page.locator('#log-row [data-log="meal"]').click();
 const syncPage = async (page) =>
   page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.36");
+    const { sync } = await import("/app/services.js?v=4.37");
     await sync.refresh();
   });
 async function meals(page) {
   return page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.36");
+    const { facts } = await import("/app/services.js?v=4.37");
     return facts().filter((e) => e.type === "meal" && e.id !== "demo-meal");
   });
 }

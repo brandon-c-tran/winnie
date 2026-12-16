@@ -1,19 +1,19 @@
-import { gapLabel } from "../paired-care.js?v=4.36";
-import { quantile } from "../insights.js?v=4.36";
-import { track } from "./activity.js?v=4.36";
-import { openReplay } from "./replay.js?v=4.36";
+import { gapLabel } from "../paired-care.js?v=4.37";
+import { quantile } from "../insights.js?v=4.37";
+import { track } from "./activity.js?v=4.37";
+import { openReplay } from "./replay.js?v=4.37";
 import {
   morningNearby,
   nearSpot,
   possibleWalk,
   radius,
-} from "../nearby.js?v=4.36";
-import { icon } from "../icons.js?v=4.36";
-import { $, TYPES, clock, esc } from "./format.js?v=4.36";
-import { facts, sync } from "./services.js?v=4.36";
-import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.36";
-import { editForm } from "./forms.js?v=4.36";
-import { detail } from "./entries.js?v=4.36";
+} from "../nearby.js?v=4.37";
+import { icon } from "../icons.js?v=4.37";
+import { $, TYPES, clock, esc } from "./format.js?v=4.37";
+import { facts, sync } from "./services.js?v=4.37";
+import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.37";
+import { editForm } from "./forms.js?v=4.37";
+import { detail } from "./entries.js?v=4.37";
 
 const typeLabel = (e) => TYPES[e.type][1];
 const labelDate = new Intl.DateTimeFormat("en-US", {

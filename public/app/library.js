@@ -1,32 +1,32 @@
-import { track } from "./activity.js?v=4.36";
-import { renderRoutineTimes } from "./routine-view.js?v=4.36";
-import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.36';
-import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.36';
-import { recordDay } from '../lifetime.js?v=4.36';
-import { clearPhotoMonth, renderPhotoHistory } from "./photo-history-view.js?v=4.36";
-import { renderMemories } from "./memories-view.js?v=4.36";
-import { foodPoopStats } from "../pantry.js?v=4.36";
+import { track } from "./activity.js?v=4.37";
+import { renderRoutineTimes } from "./routine-view.js?v=4.37";
+import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.37';
+import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.37';
+import { recordDay } from '../lifetime.js?v=4.37';
+import { clearPhotoMonth, renderPhotoHistory } from "./photo-history-view.js?v=4.37";
+import { renderMemories } from "./memories-view.js?v=4.37";
+import { foodPoopStats } from "../pantry.js?v=4.37";
 // History, Trends, and Photos: search, filters, counters, charts, evidence.
-import { placeLabel } from "../places.js?v=4.36";
-import { advanceDay } from "../care-plans.js?v=4.36";
-import { elapsed } from "../care-state.js?v=4.36";
-import { icon } from "../icons.js?v=4.36";
+import { placeLabel } from "../places.js?v=4.37";
+import { advanceDay } from "../care-plans.js?v=4.37";
+import { elapsed } from "../care-state.js?v=4.37";
+import { icon } from "../icons.js?v=4.37";
 import {
   rhythmInsights,
   clockMinute,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.36";
-import { insightsView } from "../insight-view.js?v=4.36";
-import { html, openDialog } from "./ui.js?v=4.36";
-import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.36";
-import { facts, places } from "./services.js?v=4.36";
-import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.36";
-import { addPhotos } from "./photos.js?v=4.36";
-import { earlierSheet } from "./logging.js?v=4.36";
-import { state } from "./state.js?v=4.36";
-import { renderCalendarHistory } from './calendar-view.js?v=4.36';
-import { renderPhotoDiscovery } from './photo-discovery-view.js?v=4.36';
+} from "../insights.js?v=4.37";
+import { insightsView } from "../insight-view.js?v=4.37";
+import { html, openDialog } from "./ui.js?v=4.37";
+import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.37";
+import { facts, places } from "./services.js?v=4.37";
+import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.37";
+import { addPhotos } from "./photos.js?v=4.37";
+import { earlierSheet } from "./logging.js?v=4.37";
+import { state } from "./state.js?v=4.37";
+import { renderCalendarHistory } from './calendar-view.js?v=4.37';
+import { renderPhotoDiscovery } from './photo-discovery-view.js?v=4.37';
 
 let patternDays = 28,
   insightData = null,
