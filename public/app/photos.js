@@ -1,8 +1,8 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.36';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.36';
+import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.37';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.37';
 // Photo picking, resizing, and saving.
-import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.36";
-import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.36";
+import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.37";
+import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.37";
 import {
   closeDialog,
   openDialog,
@@ -14,16 +14,16 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.36";
-import { isCarePhoto } from "../keepsakes.js?v=4.36";
-import { cachePhoto } from "./photo-display.js?v=4.36";
-import { cameraOption } from "./camera-option.js?v=4.36";
-import { track } from "./activity.js?v=4.36";
-import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.36";
-import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.36";
-import { icon } from "../icons.js?v=4.36";
-import { render } from "./today.js?v=4.36";
-import { state } from "./state.js?v=4.36";
+} from "./ui.js?v=4.37";
+import { isCarePhoto } from "../keepsakes.js?v=4.37";
+import { cachePhoto } from "./photo-display.js?v=4.37";
+import { cameraOption } from "./camera-option.js?v=4.37";
+import { track } from "./activity.js?v=4.37";
+import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.37";
+import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.37";
+import { icon } from "../icons.js?v=4.37";
+import { render } from "./today.js?v=4.37";
+import { state } from "./state.js?v=4.37";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;

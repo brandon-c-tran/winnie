@@ -1,26 +1,26 @@
-import { sharedStatus } from "../sync-status.js?v=4.36";
+import { sharedStatus } from "../sync-status.js?v=4.37";
 import {
   careStamp,
   foodAge,
   hasClock,
   mealContext,
   mealMedLogs,
-} from "../care-context.js?v=4.36";
-import { elapsed } from "../care-state.js?v=4.36";
-import { mealHistory } from "./meal-history.js?v=4.36";
-import { mealRhythm } from "../meal-rhythm.js?v=4.36";
-import { normalizeFood, foodChoices } from "../everyday.js?v=4.36";
-import { rotation, lastEaten } from "../pantry.js?v=4.36";
-import { icon } from "../icons.js?v=4.36";
-import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.36";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.36";
-import { facts, sync } from "./services.js?v=4.36";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.36";
-import { state } from "./state.js?v=4.36";
-import { track } from "./activity.js?v=4.36";
-import { log } from "./logging.js?v=4.36";
-import { detail } from "./entries.js?v=4.36";
-import { review as reviewChanges } from "./settings.js?v=4.36";
+} from "../care-context.js?v=4.37";
+import { elapsed } from "../care-state.js?v=4.37";
+import { mealHistory } from "./meal-history.js?v=4.37";
+import { mealRhythm } from "../meal-rhythm.js?v=4.37";
+import { normalizeFood, foodChoices } from "../everyday.js?v=4.37";
+import { rotation, lastEaten } from "../pantry.js?v=4.37";
+import { icon } from "../icons.js?v=4.37";
+import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.37";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.37";
+import { facts, sync } from "./services.js?v=4.37";
+import { pantryNow, savePantry } from "./pantry-view.js?v=4.37";
+import { state } from "./state.js?v=4.37";
+import { track } from "./activity.js?v=4.37";
+import { log } from "./logging.js?v=4.37";
+import { detail } from "./entries.js?v=4.37";
+import { review as reviewChanges } from "./settings.js?v=4.37";
 
 const away =
   Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";

@@ -1,4 +1,18 @@
 import {
+  palette,
+  roomName,
+  furnishings,
+  wovenRug,
+  wallpaper,
+  outlook,
+} from "./room-art.js?v=4.37";
+import {
+  caterpillar,
+  fetchFrame,
+  playLength,
+  toyRest,
+} from "./fetch-play.js?v=4.37";
+import {
   getPosition,
   getTimes,
   getMoonIllumination,
@@ -48,7 +62,7 @@ const TINT = [
   [9, "#fff3e6"],
   [15, "#ffffff"],
 ].map(([k, c]) => [k, hx(c)]);
-const C = {
+const HOME = {
   ink: "#22264a",
   wall1: "#f8e9cd",
   wall2: "#ecd9ba",
@@ -88,6 +102,7 @@ const C = {
   sofaHi: "#e2d8c8",
   sofaLo: "#a99b88",
   cover: "#ecd59e",
+  coverLo: "#ab763b",
   coverHi: "#fff3d6",
   bedRim: "#d9aca7",
   bedHi: "#f4d4cd",
@@ -96,8 +111,6 @@ const C = {
   g2: "#9fb5f0",
   g3: "#5c7ad6",
   kib: "#7a4426",
-  cat1: "#7fd07a",
-  cat2: "#4fa85a",
   sconce: "#ffe9a8",
   sconceLo: "#e3bf55",
   mat: "#c4c19a",
@@ -205,11 +218,26 @@ const BITMAPS = {
   ],
   ribbon: [
     [
-      "b.b.b.b.b", "bBBBBBBBb", "bBBBBBBBb", "bBByyyBBb",
-      "bByBBByBb", "bByByByBb", "bBByyyBBb", "bBBBBBBBb",
-      "bByyyyyBb", "bBBBBBBBb", "bBByyyBBb", "bBBBBBBBb",
-      "bByyyyyBb", "bBBBBBBBb", "bBByyyBBb", "bByBBByBb",
-      "bBByyyBBb", "bBBBBBBBb", "bBBBBBBBb", "b.b.b.b.b",
+      "b.b.b.b.b",
+      "bBBBBBBBb",
+      "bBBBBBBBb",
+      "bBByyyBBb",
+      "bByBBByBb",
+      "bByByByBb",
+      "bBByyyBBb",
+      "bBBBBBBBb",
+      "bByyyyyBb",
+      "bBBBBBBBb",
+      "bBByyyBBb",
+      "bBBBBBBBb",
+      "bByyyyyBb",
+      "bBBBBBBBb",
+      "bBByyyBBb",
+      "bByBBByBb",
+      "bBByyyBBb",
+      "bBBBBBBBb",
+      "bBBBBBBBb",
+      "b.b.b.b.b",
     ],
     { b: "#193e80", B: "#2458a0", y: "#d5b66b" },
   ],
@@ -295,9 +323,16 @@ export function sfEpoch(minute, base = Date.now()) {
 }
 
 export function createRoom(canvas, opts = {}) {
-  const { sprite, harnessSprite, shirtSprite, onObject = () => {}, still = false } = opts;
+  const {
+    sprite,
+    harnessSprite,
+    shirtSprite,
+    onObject = () => {},
+    still = false,
+  } = opts;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = opts.reduced ?? motion.matches;
+  let C = HOME;
   const view = canvas.getContext("2d");
   const scene = document.createElement("canvas"),
     s = scene.getContext("2d");
@@ -337,7 +372,8 @@ export function createRoom(canvas, opts = {}) {
     error: false,
     due: false,
     lights: false,
-    outfit: 'bandanna',
+    room: "home",
+    outfit: "bandanna",
   };
   const dog = {
     x: 64,
@@ -358,6 +394,7 @@ export function createRoom(canvas, opts = {}) {
     kibble = 0,
     doorOpen = 0,
     leash = true,
+    plush = toyRest,
     paws = [];
   let flash = 0,
     calFlash = 0,
@@ -374,8 +411,8 @@ export function createRoom(canvas, opts = {}) {
     sky = null,
     hasPhoto = false,
     wallPhoto = null;
-  const wallSample = document.createElement('canvas');
-  let wallSampleKey = '';
+  const wallSample = document.createElement("canvas");
+  let wallSampleKey = "";
   if (still) tick = 60;
 
   function layout() {
@@ -390,7 +427,12 @@ export function createRoom(canvas, opts = {}) {
       archLamp: { x: 101, y: 80 },
       win: { x: 36, y: 12, w: 37, h: 30 },
       cal: { x: W - 23, y: 14, w: 13, h: 16 },
-      frame: { x: Math.floor((80 + door.x - 4 - frameWidth) / 2), y: 13, w: frameWidth, h: 32 },
+      frame: {
+        x: Math.floor((80 + door.x - 4 - frameWidth) / 2),
+        y: 13,
+        w: frameWidth,
+        h: 32,
+      },
       door,
       hook,
       lightSwitch: { x: W - 19, y: 45, w: 6, h: 9 },
@@ -425,10 +467,23 @@ export function createRoom(canvas, opts = {}) {
     const host = canvas.parentElement;
     const style = getComputedStyle(host);
     const available = style.getPropertyValue("--fit-room")
-      ? host.clientHeight - parseFloat(style.paddingTop) : 0;
-    const columns = Math.min(262, Math.max(190, available > 0
-      ? Math.ceil(cssW * ROOM_H / available) : Math.floor(pixels / scale)));
-    if (L && (!host.clientWidth || (lastWidth === cssW && k === scale && W === columns))) return;
+      ? host.clientHeight - parseFloat(style.paddingTop)
+      : 0;
+    const columns = Math.min(
+      262,
+      Math.max(
+        190,
+        available > 0
+          ? Math.ceil((cssW * ROOM_H) / available)
+          : Math.floor(pixels / scale),
+      ),
+    );
+    if (
+      L &&
+      (!host.clientWidth ||
+        (lastWidth === cssW && k === scale && W === columns))
+    )
+      return;
     lastWidth = cssW;
     k = scale;
     W = columns;
@@ -445,9 +500,19 @@ export function createRoom(canvas, opts = {}) {
     canvas.style.height = "auto";
     layout();
     const unit = cssW / W;
-    for (const [name, box] of [["switch", L.lightSwitch], ["ribbon", L.ribbon], ["closet", L.closet]]) {
-      canvas.parentElement.style.setProperty(`--${name}-x`, `${(box.x + box.w / 2) * unit}px`);
-      canvas.parentElement.style.setProperty(`--${name}-y`, `${(box.y + box.h / 2) * unit}px`);
+    for (const [name, box] of [
+      ["switch", L.lightSwitch],
+      ["ribbon", L.ribbon],
+      ["closet", L.closet],
+    ]) {
+      canvas.parentElement.style.setProperty(
+        `--${name}-x`,
+        `${(box.x + box.w / 2) * unit}px`,
+      );
+      canvas.parentElement.style.setProperty(
+        `--${name}-y`,
+        `${(box.y + box.h / 2) * unit}px`,
+      );
     }
     paintMask();
     dog.x = L.spot.home;
@@ -465,7 +530,8 @@ export function createRoom(canvas, opts = {}) {
         const lamp = pool((x - 54) / 58, (y - 59) / 52);
         const floor = pool((x - W / 2) / (W * 0.64), (y - 83) / 75);
         const level = Math.min(1, 1.25 * door + lamp + 0.67 * floor);
-        pixels.data[(y * W + x) * 4 + 3] = Math.floor(level * 16 + bay(x, y)) * 255 / 16;
+        pixels.data[(y * W + x) * 4 + 3] =
+          (Math.floor(level * 16 + bay(x, y)) * 255) / 16;
       }
     }
     mk.putImageData(pixels, 0, 0);
@@ -479,12 +545,14 @@ export function createRoom(canvas, opts = {}) {
   function paintRoom(c) {
     R(c, 0, 0, W, 73, C.wall1);
     // Linen wallpaper, low oak panelling and a stepped picture rail.
-    for (let x = 5; x < W; x += 12) {
-      for (let y = 11 + (x % 24 === 5 ? 6 : 0); y < 49; y += 12) {
-        R(c, x, y, 1, 3, C.wall3);
-        R(c, x - 1, y + 1, 3, 1, C.wall3);
+    if (st.room !== "home") wallpaper(c, st.room, W, C);
+    else
+      for (let x = 5; x < W; x += 12) {
+        for (let y = 11 + (x % 24 === 5 ? 6 : 0); y < 49; y += 12) {
+          R(c, x, y, 1, 3, C.wall3);
+          R(c, x - 1, y + 1, 3, 1, C.wall3);
+        }
       }
-    }
     R(c, 0, 0, W, 2, C.wall2);
     R(c, 0, 50, W, 23, C.wain);
     for (let x = 0; x < W; x += 9) {
@@ -510,22 +578,25 @@ export function createRoom(canvas, opts = {}) {
     // Woven cream rug with ochre leaves, a double border and fringe.
     const right = L.crate.x - 4;
     R(c, 30, 84, right - 30, 26, C.seam);
-    for (let y = 84; y < 109; y += 2) {
-      R(c, 27, y, 5, 1, "#eed5a0");
-      R(c, right - 1, y, 4, 1, "#eed5a0");
-    }
-    R(c, 30, 82, right - 30, 27, "#f5dda8");
-    R(c, 32, 83, right - 34, 25, "#be884b");
-    R(c, 33, 84, right - 36, 23, "#ffedbf");
-    for (let x = 36; x < right - 12; x += 18) {
-      for (const y of [86, 99]) {
-        for (let i = 0; i < 5; i++) {
-          R(c, x + i, y + i, 2, 2, "#deae60");
-          R(c, x + 11 - i, y + i, 2, 2, "#deae60");
+    if (st.room !== "home") wovenRug(c, st.room, right);
+    else {
+      for (let y = 84; y < 109; y += 2) {
+        R(c, 27, y, 5, 1, "#eed5a0");
+        R(c, right - 1, y, 4, 1, "#eed5a0");
+      }
+      R(c, 30, 82, right - 30, 27, "#f5dda8");
+      R(c, 32, 83, right - 34, 25, "#be884b");
+      R(c, 33, 84, right - 36, 23, "#ffedbf");
+      for (let x = 36; x < right - 12; x += 18) {
+        for (const y of [86, 99]) {
+          for (let i = 0; i < 5; i++) {
+            R(c, x + i, y + i, 2, 2, "#deae60");
+            R(c, x + 11 - i, y + i, 2, 2, "#deae60");
+          }
+          R(c, x + 5, y + 5, 3, 2, "#c48c4c");
+          R(c, x + 6, y, 1, 3, "#ca9759");
+          R(c, x + 5, y + 1, 3, 1, "#ca9759");
         }
-        R(c, x + 5, y + 5, 3, 2, "#c48c4c");
-        R(c, x + 6, y, 1, 3, "#ca9759");
-        R(c, x + 5, y + 1, 3, 1, "#ca9759");
       }
     }
     R(c, 4, 77, 37, 2, "#87543e");
@@ -576,15 +647,16 @@ export function createRoom(canvas, opts = {}) {
       R(c, p.x + x, p.y + y, 1, 1, C.greenHi);
     });
     // Trailing vine.
-    for (let y=32;y<44;y+=3) {
-      R(c,32,y,1,4,C.greenLo);R(c,30+(y%2),y,3,2,C.green);
+    for (let y = 32; y < 44; y += 3) {
+      R(c, 32, y, 1, 4, C.greenLo);
+      R(c, 30 + (y % 2), y, 3, 2, C.green);
     }
-    const closet=L.closet;
-    R(c,closet.x,closet.y,closet.w,closet.h,C.frameLo);
-    R(c,closet.x+1,closet.y+1,closet.w-2,closet.h-2,'#b89169');
-    R(c,closet.x+2,closet.y+2,5,closet.h-5,'#cba77f');
-    R(c,closet.x+9,closet.y+2,5,closet.h-5,'#cba77f');
-    R(c,closet.x+7,closet.y+1,1,closet.h-2,C.frameLo);
+    const closet = L.closet;
+    R(c, closet.x, closet.y, closet.w, closet.h, C.frameLo);
+    R(c, closet.x + 1, closet.y + 1, closet.w - 2, closet.h - 2, "#b89169");
+    R(c, closet.x + 2, closet.y + 2, 5, closet.h - 5, "#cba77f");
+    R(c, closet.x + 9, closet.y + 2, 5, closet.h - 5, "#cba77f");
+    R(c, closet.x + 7, closet.y + 1, 1, closet.h - 2, C.frameLo);
     R(c, closet.x - 1, closet.y - 1, 18, 2, C.frameLo);
     R(c, closet.x, closet.y - 1, 16, 1, "#e6b776");
     for (const x of [closet.x + 2, closet.x + 9]) {
@@ -599,7 +671,17 @@ export function createRoom(canvas, opts = {}) {
     // A light enamel hanger sign stands out from the dark wood at night.
     R(c, closet.x + 2, closet.y + 3, 12, 10, C.frameLo);
     R(c, closet.x + 2, closet.y + 2, 12, 10, "#ffebc3");
-    for (const [x, y, w] of [[7,3,2],[9,4,1],[8,5,1],[7,6,2],[5,7,2],[9,7,2],[3,8,2],[11,8,2],[3,9,10]])
+    for (const [x, y, w] of [
+      [7, 3, 2],
+      [9, 4, 1],
+      [8, 5, 1],
+      [7, 6, 2],
+      [5, 7, 2],
+      [9, 7, 2],
+      [3, 8, 2],
+      [11, 8, 2],
+      [3, 9, 10],
+    ])
       R(c, closet.x + x, closet.y + y, w, 1, "#704435");
     // window frame (glass painted per frame)
     const wn = L.win;
@@ -631,25 +713,28 @@ export function createRoom(canvas, opts = {}) {
     R(c, sofa.x + 29, sofa.y + 14, sofa.w - 33, 5, C.sofaHi);
     R(c, sofa.x + 2, sofa.y + 22, 2, 4, C.frameLo);
     R(c, sofa.x + sofa.w - 5, sofa.y + 22, 2, 4, C.frameLo);
-    // The rust throw and sage pillow are small, familiar points of color.
-    R(c, sofa.x + 7, sofa.y + 8, 12, 14, "#bf8069");
-    R(c, sofa.x + 9, sofa.y + 8, 1, 14, "#d49b81");
-    R(c, sofa.x + 46, sofa.y + 4, 11, 9, "#91aa90");
-    R(c, sofa.x + 47, sofa.y + 4, 9, 1, "#b0c2a6");
-    // Folded edge, fringing and cushion piping.
-    R(c, 44, 59, 51, 1, "#fff3db");
-    R(c, 43, 70, 52, 1, "#f4e6d0");
-    R(c, 40, 67, 5, 12, "#b5a692");
-    R(c, 41, 67, 4, 2, "#f4e6d0");
-    R(c, 46, 65, 14, 2, "#a55748");
-    R(c, 47, 67, 12, 1, "#db9671");
-    R(c, 55, 67, 2, 13, "#ae624d");
-    R(c, 47, 76, 12, 1, "#f7ba86");
-    for (let x = 47; x < 59; x += 2) R(c, x, 80, 1, 2, "#9a4d41");
-    R(c, 70, 62, 11, 9, "#658773");
-    R(c, 71, 61, 9, 9, "#90b097");
-    R(c, 71, 62, 7, 1, "#ccdbb5");
-    R(c, 75, 65, 2, 2, "#71947d");
+    if (st.room !== "home") furnishings(c, st.room, L, C);
+    else {
+      // The rust throw and sage pillow are small, familiar points of color.
+      R(c, sofa.x + 7, sofa.y + 8, 12, 14, "#bf8069");
+      R(c, sofa.x + 9, sofa.y + 8, 1, 14, "#d49b81");
+      R(c, sofa.x + 46, sofa.y + 4, 11, 9, "#91aa90");
+      R(c, sofa.x + 47, sofa.y + 4, 9, 1, "#b0c2a6");
+      // Folded edge, fringing and cushion piping.
+      R(c, 44, 59, 51, 1, "#fff3db");
+      R(c, 43, 70, 52, 1, "#f4e6d0");
+      R(c, 40, 67, 5, 12, "#b5a692");
+      R(c, 41, 67, 4, 2, "#f4e6d0");
+      R(c, 46, 65, 14, 2, "#a55748");
+      R(c, 47, 67, 12, 1, "#db9671");
+      R(c, 55, 67, 2, 13, "#ae624d");
+      R(c, 47, 76, 12, 1, "#f7ba86");
+      for (let x = 47; x < 59; x += 2) R(c, x, 80, 1, 2, "#9a4d41");
+      R(c, 70, 62, 11, 9, "#658773");
+      R(c, 71, 61, 9, 9, "#90b097");
+      R(c, 71, 62, 7, 1, "#ccdbb5");
+      R(c, 75, 65, 2, 2, "#71947d");
+    }
     // Arc lamp with a tiered wood shade hanging above the throw.
     const lamp = L.archLamp;
     R(c, lamp.x - 3, lamp.y, 8, 2, "#48413b");
@@ -660,7 +745,13 @@ export function createRoom(canvas, opts = {}) {
       R(c, x, Math.min(y, previous), 1, Math.abs(y - previous) + 1, "#48413b");
       previous = y;
     }
-    for (const [y,w] of [[54,9],[56,13],[58,17],[60,15],[62,11]]) {
+    for (const [y, w] of [
+      [54, 9],
+      [56, 13],
+      [58, 17],
+      [60, 15],
+      [62, 11],
+    ]) {
       const x = 51 - Math.floor(w / 2);
       R(c, x, y, w, 2, "#a66c41");
       R(c, x, y, w, 1, "#dfa363");
@@ -690,7 +781,8 @@ export function createRoom(canvas, opts = {}) {
     R(c, fr.x, fr.y, fr.w, fr.h, C.frame);
     R(c, fr.x, fr.y + fr.h - 1, fr.w, 1, C.frameLo);
     R(c, fr.x + 2, fr.y + 2, fr.w - 4, fr.h - 4, C.whiteLo);
-    if (!hasPhoto) glyphs(c, "*", fr.x + Math.floor(fr.w / 2) - 2, fr.y + 12, C.red);
+    if (!hasPhoto)
+      glyphs(c, "*", fr.x + Math.floor(fr.w / 2) - 2, fr.y + 12, C.red);
     R(c, fr.x + 1, fr.y + 1, fr.w - 2, 1, C.ink);
     R(c, fr.x + 1, fr.y + fr.h - 2, fr.w - 2, 1, C.ink);
     R(c, fr.x + 1, fr.y + 1, 1, fr.h - 2, C.ink);
@@ -706,21 +798,6 @@ export function createRoom(canvas, opts = {}) {
     R(c, d.x - 4, 78, d.w + 8, 5, C.ink);
     R(c, d.x - 3, 79, d.w + 6, 3, C.mat);
     for (let x = d.x - 2; x < d.x + d.w + 3; x += 3) R(c, x, 80, 1, 1, C.matLo);
-    // His green caterpillar, with little yellow feet and antennae.
-    const t = L.toy;
-    R(c, t.x, t.y + 5, 15, 1, C.seam);
-    for (let i = 0; i < 4; i++) {
-      const x = t.x + i * 3, y = t.y + i % 2;
-      R(c, x, y + 1, 4, 4, "#356a53");
-      R(c, x, y, 3, 4, i % 2 ? C.cat2 : C.cat1);
-      R(c, x + 1, y, 2, 1, "#b3eb83");
-      R(c, x + 1, y + 4, 2, 1, C.knob);
-    }
-    R(c, t.x + 11, t.y - 1, 5, 5, "#acd867");
-    for (const x of [t.x + 12, t.x + 15]) {
-      R(c, x, t.y, 1, 2, C.ink);
-      R(c, x, t.y - 3, 1, 2, "#955642");
-    }
     // his Canine Good Citizen ribbon, under the picture
     bitmap(c, "ribbon", L.ribbon.x, L.ribbon.y);
     // a shelf of trophies, one per recent milestone (up to three)
@@ -749,7 +826,7 @@ export function createRoom(canvas, opts = {}) {
   }
   function wireY(x) {
     const spans = Math.round(W / 48);
-    return 1 + Math.round(4 * Math.abs(Math.sin(Math.PI * x * spans / W)));
+    return 1 + Math.round(4 * Math.abs(Math.sin((Math.PI * x * spans) / W)));
   }
   // bright things drawn after the room is lit for the time of day
   function paintGlow(c, night) {
@@ -757,7 +834,8 @@ export function createRoom(canvas, opts = {}) {
     if (sn === "lights") {
       const colors = ["#ff7568", "#93ecbc", "#ffe588", "#9dbbff"];
       for (let x = 4, i = 0; x < W; x += 9, i++) {
-        const y = wireY(x), col = colors[i % 4];
+        const y = wireY(x),
+          col = colors[i % 4];
         const bright = night && (i + (tick >> 4)) % 5 !== 0;
         R(c, x, y, 2, 2, "#655450");
         if (bright) {
@@ -769,7 +847,8 @@ export function createRoom(canvas, opts = {}) {
       }
     }
     if (sn === "halloween" && night) {
-      const px = L.crate.x + 17, py = L.crate.y - 8;
+      const px = L.crate.x + 17,
+        py = L.crate.y - 8;
       R(c, px + 2, py + 3, 2, 1, "#ffe066");
       R(c, px + 6, py + 3, 2, 1, "#ffe066");
       R(c, px + 3, py + 5, 4, 1, "#ffe066");
@@ -824,8 +903,8 @@ export function createRoom(canvas, opts = {}) {
     for (let x = b.x + 6; x < b.x + b.w - 4; x += 7)
       R(c, x, b.y + 7, 1, 22, "#b08c78");
     // Yellow cover with a stepped cream lattice, open across the front.
-    R(c, b.x - 1, b.y - 1, b.w + 2, 8, "#ab763b");
-    R(c, b.x - 1, b.y, b.w + 2, 6, "#efbd5d");
+    R(c, b.x - 1, b.y - 1, b.w + 2, 8, C.coverLo);
+    R(c, b.x - 1, b.y, b.w + 2, 6, st.room === "home" ? "#efbd5d" : C.cover);
     R(c, b.x + b.w - 3, b.y + 5, 4, b.h - 5, C.cover);
     for (let x = b.x; x < b.x + b.w - 5; x += 10) {
       R(c, x, b.y + 1, 3, 1, C.coverHi);
@@ -845,7 +924,14 @@ export function createRoom(canvas, opts = {}) {
       R(c, b.x + 2, b.y, b.w - 4, 13, C.bedLo);
       R(c, b.x + 3, b.y + 1, b.w - 6, 4, C.bedHi);
       R(c, b.x, b.y + 3, b.w, 11, C.bedRim);
-      R(c, b.x + 5, b.y + 5, b.w - 10, 8, "#ebc2b9");
+      R(
+        c,
+        b.x + 5,
+        b.y + 5,
+        b.w - 10,
+        8,
+        st.room === "home" ? "#ebc2b9" : C.bedHi,
+      );
       R(c, b.x + 1, b.y + 4, 3, 9, C.bedHi);
       R(c, b.x + b.w - 4, b.y + 4, 3, 9, C.bedHi);
     } else {
@@ -993,21 +1079,31 @@ export function createRoom(canvas, opts = {}) {
     const hz = gy + gh - 5,
       dark = css(mix(bottom, hx(C.ink), 0.55)),
       lit = alt < -3;
-    for (let x = 0; x < gw; x++) {
-      const hgt = [3, 3, 5, 5, 2, 4, 4, 4, 6, 6, 3, 2, 2, 5, 5, 5, 3, 3, 4, 2][
-        x % 20
-      ];
-      R(c, gx + x, hz + 5 - hgt, 1, hgt, dark);
+    if (st.room !== "home") outlook(c, st.room, gx, gy, lit, tick);
+    else {
+      for (let x = 0; x < gw; x++) {
+        const hgt = [
+          3, 3, 5, 5, 2, 4, 4, 4, 6, 6, 3, 2, 2, 5, 5, 5, 3, 3, 4, 2,
+        ][x % 20];
+        R(c, gx + x, hz + 5 - hgt, 1, hgt, dark);
+      }
+      const tx = gx + gw - 9;
+      R(c, tx, hz - 9, 1, 10, dark);
+      R(c, tx + 3, hz - 10, 1, 11, dark);
+      R(c, tx + 6, hz - 9, 1, 10, dark);
+      R(c, tx, hz - 6, 7, 1, dark);
+      R(c, tx + 1, hz - 3, 5, 1, dark);
+      if (lit)
+        for (let i = 0; i < 6; i++)
+          R(
+            c,
+            gx + ((i * 7 + 3) % (gw - 10)),
+            hz + 2 + (i % 2),
+            1,
+            1,
+            "#ffd96a",
+          );
     }
-    const tx = gx + gw - 9;
-    R(c, tx, hz - 9, 1, 10, dark);
-    R(c, tx + 3, hz - 10, 1, 11, dark);
-    R(c, tx + 6, hz - 9, 1, 10, dark);
-    R(c, tx, hz - 6, 7, 1, dark);
-    R(c, tx + 1, hz - 3, 5, 1, dark);
-    if (lit)
-      for (let i = 0; i < 6; i++)
-        R(c, gx + ((i * 7 + 3) % (gw - 10)), hz + 2 + (i % 2), 1, 1, "#ffd96a");
     if (wk === "fog") {
       // the fog rolls in over the skyline and Sutro Tower
       const fog = alt > 0 ? "#e3e7f0" : "#4b5384",
@@ -1042,7 +1138,17 @@ export function createRoom(canvas, opts = {}) {
         px = reduced ? 0 : ((tick * 0.35) % span) - 14;
       tc.clearRect(0, 0, 14, 14);
       tc.imageSmoothingEnabled = false;
-      tc.drawImage(dogSheet(), (tick >> 2) % 2 ? 64 : 0, 64, 64, 64, 0, 0, 14, 14);
+      tc.drawImage(
+        dogSheet(),
+        (tick >> 2) % 2 ? 64 : 0,
+        64,
+        64,
+        64,
+        0,
+        0,
+        14,
+        14,
+      );
       c.save();
       c.beginPath();
       c.rect(gx, gy, gw, gh);
@@ -1097,10 +1203,18 @@ export function createRoom(canvas, opts = {}) {
     return p;
   }
   function dogSheet() {
-    const clothing = dog.harness || st.outfit === 'harness' ? harnessSprite : st.outfit === 'stripes' ? shirtSprite : null;
+    const clothing =
+      dog.harness || st.outfit === "harness"
+        ? harnessSprite
+        : st.outfit === "stripes"
+          ? shirtSprite
+          : null;
     // Every outfit has the same complete pose grid. A failed/incomplete sheet
     // falls back to the original animation, never to an unrelated sitting pose.
-    const dressed = clothing?.complete && clothing.naturalWidth === 192 && clothing.naturalHeight === 640;
+    const dressed =
+      clothing?.complete &&
+      clothing.naturalWidth === 192 &&
+      clothing.naturalHeight === 640;
     return dressed ? clothing : sprite;
   }
   function paintDog(c) {
@@ -1121,7 +1235,12 @@ export function createRoom(canvas, opts = {}) {
     if (sheet === shirtSprite && name === "happy") {
       // Keep the same source frame and anchor when Winnie turns around.
       c.beginPath();
-      c.rect(dog.face < 0 ? x - dx : x + dx + stripeHappyInset, y, 64 - stripeHappyInset, 64);
+      c.rect(
+        dog.face < 0 ? x - dx : x + dx + stripeHappyInset,
+        y,
+        64 - stripeHappyInset,
+        64,
+      );
       c.clip();
     }
     const draw = (sx, sy, sw, sh, ox, oy) => {
@@ -1191,9 +1310,16 @@ export function createRoom(canvas, opts = {}) {
       if (p.k === "heart")
         glyphs(c, "*", x, y, p.life > 6 || tick % 2 ? C.red : C.redHi);
       else if (p.k === "z") glyphs(c, "z", x, y, "#ffffff");
-      else if (p.k === "spark") {
+      else if (p.k === "flake") {
+        R(c, x, y, 2, 2, p.hue);
+        R(c, x + (p.life % 6 < 3 ? -1 : 1), y - 1, 1, 2, p.hue);
+        R(c, x, y, 1, 1, "#fff7b2");
+      } else if (p.k === "spark") {
         R(c, x, y - 1, 1, 3, "#fff3a0");
         R(c, x - 1, y, 3, 1, "#fff3a0");
+      } else if (p.k === "food") {
+        R(c, x, y, 3, 3, "#683225");
+        R(c, x, y, 2, 2, "#efae57");
       } else if (p.k === "crumb") R(c, x, y, 1, 1, C.kib);
       else if (p.k === "drop") {
         R(c, x, y, 1, 1, "#d8ecff");
@@ -1219,6 +1345,7 @@ export function createRoom(canvas, opts = {}) {
     if (!L || !sprite.complete) return;
     const key = [
       W,
+      st.room,
       st.notes,
       st.due,
       hasPhoto,
@@ -1229,6 +1356,7 @@ export function createRoom(canvas, opts = {}) {
     ].join();
     if (key !== roomKey) {
       roomKey = key;
+      C = palette(HOME, st.room);
       rc.clearRect(0, 0, W, ROOM_H);
       paintRoom(rc);
     }
@@ -1257,7 +1385,13 @@ export function createRoom(canvas, opts = {}) {
     // Paint the shade behind Winnie so the slats never cross his face.
     lampOn = st.lights || (alt < -2.5 && st.sleep !== "slumber");
     if (lampOn) {
-      for (const [x, y, w] of [[48,56,7], [47,58,9], [46,60,11], [48,62,7], [48,64,7]]) {
+      for (const [x, y, w] of [
+        [48, 56, 7],
+        [47, 58, 9],
+        [46, 60, 11],
+        [48, 62, 7],
+        [48, 64, 7],
+      ]) {
         R(s, x, y, w, 1, y === 64 ? "#fffbd3" : "#ffdc85");
       }
     }
@@ -1266,6 +1400,7 @@ export function createRoom(canvas, opts = {}) {
     if (!dog.bed) paintBed(s, true);
     if (!dog.bed && !dog.toy) bitmap(s, "puppy", L.bed.x + 9, L.bed.y - 3);
     paintEnvelope(s);
+    if (plush === toyRest) caterpillar(s, plush, tick);
     if (!dog.bed) {
       paintDog(s);
       if (dog.pose !== "eat") paintBowl(s);
@@ -1313,6 +1448,15 @@ export function createRoom(canvas, opts = {}) {
       o.drawImage(scene, 0, 0);
       o.globalAlpha = 1;
     }
+    // Keep a warm highlight on his curls between the two lights.
+    if (!dog.bed && !dog.hidden && !st.lights && alt < -2) {
+      s.clearRect(0, 0, W, ROOM_H);
+      paintDog(s);
+      if (dog.pose !== "eat") paintBowl(s);
+      o.globalAlpha = Math.min(0.34, (-alt - 2) / 20);
+      o.drawImage(scene, 0, 0);
+      o.globalAlpha = 1;
+    }
     // The sky already has its own solar palette, even when the lamps are off.
     o.drawImage(skyLayer, 0, 0);
     paintGlow(o, alt < -2);
@@ -1329,24 +1473,55 @@ export function createRoom(canvas, opts = {}) {
     }
     // A physical rocker beside the door, with a larger invisible keyboard/touch target.
     const sw = L.lightSwitch;
-    R(o, sw.x, sw.y, sw.w, sw.h, '#22264a');
-    R(o, sw.x + 1, sw.y + 1, sw.w - 2, sw.h - 2, st.lights ? '#fff2bc' : '#c4c6d9');
-    R(o, sw.x + 2, sw.y + (st.lights ? 2 : 5), 2, 2, st.lights ? '#ffcf54' : '#626780');
+    R(o, sw.x, sw.y, sw.w, sw.h, "#22264a");
+    R(
+      o,
+      sw.x + 1,
+      sw.y + 1,
+      sw.w - 2,
+      sw.h - 2,
+      st.lights ? "#fff2bc" : "#c4c6d9",
+    );
+    R(
+      o,
+      sw.x + 2,
+      sw.y + (st.lights ? 2 : 5),
+      2,
+      2,
+      st.lights ? "#ffcf54" : "#626780",
+    );
     view.imageSmoothingEnabled = false;
     view.drawImage(out, 0, 0, W, ROOM_H, 0, 0, W * k, ROOM_H * k);
     if (wallPhoto) {
       // Fill the frame, sampling at two pixels per room pixel. This keeps faces
       // legible with a gentle pixel texture instead of the old tiny posterization.
-      const fr = L.frame, pw = (fr.w - 4) * k, ph = (fr.h - 4) * k;
-      const w = pw, h = ph, x = (fr.x + 2) * k, y = (fr.y + 2) * k;
+      const fr = L.frame,
+        pw = (fr.w - 4) * k,
+        ph = (fr.h - 4) * k;
+      const w = pw,
+        h = ph,
+        x = (fr.x + 2) * k,
+        y = (fr.y + 2) * k;
       const key = `${photoRev}:${fr.w}:${fr.h}`;
       if (wallSampleKey !== key) {
-        wallSample.width = (fr.w - 4) * 2; wallSample.height = (fr.h - 4) * 2;
-        const ctx = wallSample.getContext('2d');
-        const scale = Math.max(wallSample.width / wallPhoto.naturalWidth, wallSample.height / wallPhoto.naturalHeight);
-        const iw = wallPhoto.naturalWidth * scale, ih = wallPhoto.naturalHeight * scale;
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(wallPhoto, (wallSample.width - iw) / 2, (wallSample.height - ih) / 2, iw, ih);
+        wallSample.width = (fr.w - 4) * 2;
+        wallSample.height = (fr.h - 4) * 2;
+        const ctx = wallSample.getContext("2d");
+        const scale = Math.max(
+          wallSample.width / wallPhoto.naturalWidth,
+          wallSample.height / wallPhoto.naturalHeight,
+        );
+        const iw = wallPhoto.naturalWidth * scale,
+          ih = wallPhoto.naturalHeight * scale;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(
+          wallPhoto,
+          (wallSample.width - iw) / 2,
+          (wallSample.height - ih) / 2,
+          iw,
+          ih,
+        );
         wallSampleKey = key;
       }
       view.save();
@@ -1356,7 +1531,9 @@ export function createRoom(canvas, opts = {}) {
       view.imageSmoothingEnabled = false;
       view.drawImage(wallSample, x, y, w, h);
       view.globalCompositeOperation = "multiply";
-      view.fillStyle = css(lampOn && !st.lights ? mix(tint, [255, 230, 190], 0.38) : tint);
+      view.fillStyle = css(
+        lampOn && !st.lights ? mix(tint, [255, 230, 190], 0.38) : tint,
+      );
       view.fillRect(x, y, w, h);
       view.globalCompositeOperation = "source-over";
       if (flash > 0) {
@@ -1367,8 +1544,9 @@ export function createRoom(canvas, opts = {}) {
     }
     // The wall photo is higher resolution than the room. Keep hearts, sleep
     // bubbles and other foreground details in front of it as Winnie moves.
-    if (parts.length || paws.length || emote) {
+    if (parts.length || paws.length || emote || plush !== toyRest) {
       s.clearRect(0, 0, W, ROOM_H);
+      if (plush !== toyRest) caterpillar(s, plush, tick);
       paintParts(s);
       view.drawImage(scene, 0, 0, W, ROOM_H, 0, 0, W * k, ROOM_H * k);
     }
@@ -1405,6 +1583,9 @@ export function createRoom(canvas, opts = {}) {
     if (replace) {
       queue = [];
       step = null;
+      plush = toyRest;
+      parts = parts.filter((p) => !p.gravity);
+      emote = null;
       dog.bob = 0;
       dog.shake = 0;
       dog.toy = false;
@@ -1433,6 +1614,21 @@ export function createRoom(canvas, opts = {}) {
     }
     const sp = step;
     switch (sp.do) {
+      case "fetch": {
+        const f = tick - sp.t0;
+        const frame = fetchFrame(f, sp.start, L.spot.home);
+        Object.assign(dog, frame.dog);
+        plush = frame.toy;
+        if (f === 31) burst("spark", 2, plush.x, 94);
+        if (f === 42) burst("spark", 5, plush.x, plush.y - 8);
+        if (f === 94) burst("heart", 2, dog.x + 31, 51);
+        if (f === playLength) {
+          dog.pose = "sit";
+          step = null;
+          idleAt = tick + 60;
+        }
+        return true;
+      }
       case "walk": {
         const tx = Math.max(L.spot.min - 10, Math.min(W - 60, sp.x));
         if (reduced) {
@@ -1441,8 +1637,9 @@ export function createRoom(canvas, opts = {}) {
           return true;
         }
         const d = tx - dog.x;
-        if (Math.abs(d) < 1.2) {
+        if (Math.abs(d) <= (sp.speed || 1.3)) {
           dog.x = tx;
+          dog.bob = 0;
           dog.pose = sp.then || "sit";
           step = null;
           return true;
@@ -1450,6 +1647,7 @@ export function createRoom(canvas, opts = {}) {
         dog.face = Math.sign(d);
         dog.pose = dog.toy ? "carry" : "walk";
         dog.x += Math.sign(d) * (sp.speed || 1.3);
+        if (sp.trot) dog.bob = [0, -1, -2, -1][(tick - sp.t0) % 4];
         if (Math.random() < 0.06 && dog.y > 90)
           paws.push({
             x: Math.round(dog.x + 30),
@@ -1502,17 +1700,70 @@ export function createRoom(canvas, opts = {}) {
         }
         return true;
       }
+      case "pour": {
+        const f = tick - sp.t0;
+        dog.pose = "tilt";
+        dog.face = -1;
+        // Stagger the individual bites while he watches the bowl.
+        if (f < 10 && f % 2 === 0) {
+          parts.push({
+            k: "food",
+            x: L.bowl.x + 2 + ((f * 3) % 9),
+            y: 82,
+            vx: 0,
+            vy: 0,
+            gravity: 0.6,
+            life: 8,
+          });
+        }
+        if (f >= 7 && f % 2 === 1) kibble++;
+        if (f >= 16) step = null;
+        return true;
+      }
       case "eat":
         dog.pose = "eat";
         if ((tick - sp.t0) % 10 === 0) {
           kibble = Math.max(0, kibble - 1);
-          burst("crumb", 2, L.bowl.x + 6, L.bowl.y - 2);
+          for (const dir of [-1, 1])
+            parts.push({
+              k: "crumb",
+              x: L.bowl.x + 6,
+              y: L.bowl.y - 2,
+              vx: dir * rnd(0.35, 0.8),
+              vy: rnd(-1.3, -0.9),
+              gravity: 0.17,
+              life: 14,
+            });
         }
         if (tick - sp.t0 >= sp.ticks) {
           kibble = 0;
           step = null;
         }
         return true;
+      case "spring": {
+        const f = tick - sp.t0;
+        dog.pose = f < 4 ? "bow" : f < 14 ? "jump" : "happy";
+        const t = Math.max(0, Math.min(1, (f - 4) / 10));
+        dog.bob = -Math.round(32 * t * (1 - t));
+        if (f === 9) burst("spark", 4, dog.x + 45, 47);
+        if (f === 14) {
+          for (const side of [-1, 1]) {
+            for (let n = 0; n < 3; n++)
+              parts.push({
+                k: "flake",
+                x: dog.x + 32 + side * 17,
+                y: 100,
+                vx: side * (0.8 + n * 0.5),
+                vy: -1.3 - n * 0.5,
+                gravity: 0.22,
+                life: 12 + n * 4,
+                hue: ["#ef9059", "#ffc646", "#e96c4c"][n],
+              });
+          }
+        }
+        if (f >= 23) step = null;
+        return true;
+      }
       case "hop":
         dog.pose = "jump";
         dog.bob = -[0, 3, 5, 6, 5, 3, 0][Math.min(6, tick - sp.t0)] || 0;
@@ -1635,6 +1886,7 @@ export function createRoom(canvas, opts = {}) {
   const skyFrameKey = () => {
     const wk = weatherKind(st.weather);
     return [
+      st.room,
       Math.floor(st.epoch / 60000),
       Math.floor(tick / 24),
       (tick >> 3) % 7,
@@ -1658,6 +1910,7 @@ export function createRoom(canvas, opts = {}) {
       dog.shake ? tick % 2 : 0,
       dog.toy,
       dog.harness,
+      plush === toyRest ? "" : tick,
       st.outfit,
       dog.face,
       dog.hidden,
@@ -1706,6 +1959,7 @@ export function createRoom(canvas, opts = {}) {
       parts = parts.filter((p) => {
         p.x += p.vx;
         p.y += p.vy;
+        if (p.gravity) p.vy += p.gravity;
         return --p.life > 0;
       });
       paws = paws.filter((p) => --p.life > 0);
@@ -1738,6 +1992,7 @@ export function createRoom(canvas, opts = {}) {
   function set(next, { instant = false } = {}) {
     const prev = { ...st };
     Object.assign(st, next);
+    if (st.room !== prev.room) st.room = roomName(st.room);
     // Today was hidden at startup. Measure it on first reveal so a tap
     // cannot land on the fallback layout before ResizeObserver runs.
     if (instant || !L) size();
@@ -1810,7 +2065,8 @@ export function createRoom(canvas, opts = {}) {
         ]);
       else if (!st.walk && prev.walk && !st.sleep) plan(comeHome());
     }
-    if (prev.pending && !st.pending && !st.error && !reduced && !still) envGone = 26;
+    if (prev.pending && !st.pending && !st.error && !reduced && !still)
+      envGone = 26;
     draw();
     wake();
   }
@@ -1851,6 +2107,7 @@ export function createRoom(canvas, opts = {}) {
     if (!L) return;
     queue = [];
     step = null;
+    plush = toyRest;
     dog.alpha = 1;
     dog.bob = 0;
     dog.shake = 0;
@@ -1890,6 +2147,20 @@ export function createRoom(canvas, opts = {}) {
     if (!L) return;
     if (reduced || still) {
       settle();
+      if (reduced && !still && !st.sleep && !st.walk) {
+        // A single still illustration gives the same acknowledgement to
+        // someone who asks for no motion. The next render clears it.
+        if (kind === "fetch") {
+          dog.x = 13;
+          dog.face = -1;
+          dog.pose = "bow";
+          plush = { ...toyRest };
+          say("*");
+        } else if (kind === "pat") {
+          dog.pose = "happy";
+          say("*");
+        }
+      }
       draw();
       return;
     }
@@ -1907,20 +2178,56 @@ export function createRoom(canvas, opts = {}) {
     }
     // A new log can interrupt the walk-home or wake-up animation. Restore
     // the actor first, or the replacement leaves him invisible or in bed.
-    if (dog.hidden || dog.bed || dog.alpha < 1 || dog.y !== 102 || doorOpen || !leash) settle();
+    if (
+      dog.hidden ||
+      dog.bed ||
+      dog.alpha < 1 ||
+      dog.y !== 102 ||
+      doorOpen ||
+      !leash
+    )
+      settle();
     const head = () => dog.y - 52;
-    const homeX = Math.max(L.spot.min, Math.min(L.spot.max, dog.x));
+    const homeX = L.spot.home;
     switch (kind) {
+      case "fetch":
+        plan([{ do: "fetch", start: dog.x }]);
+        break;
       case "pee":
       case "poop":
+        // His feet and harness tell the story without opening the door
+        // or implying a walk timer. A second save can replace any beat.
         plan([
-          { do: "fn", fn: () => { dog.harness = true; } },
-          { do: "walk", x: L.spot.door - 4 },
-          { do: "fn", fn: () => { dog.face = 1; burst("spark", 4, dog.x + 34, head()); } },
-          { do: "pose", pose: "happy", ticks: 24 },
-          { do: "walk", x: homeX },
-          { do: "pose", pose: "sit", ticks: 18 },
-          { do: "fn", fn: () => { dog.harness = false; } },
+          {
+            do: "fn",
+            fn: () => {
+              dog.harness = true;
+              dog.face = 1;
+            },
+          },
+          { do: "pose", pose: "greet", ticks: 5 },
+          { do: "walk", x: L.spot.door - 4, speed: 2.3, trot: true },
+          {
+            do: "fn",
+            fn: () => {
+              dog.face = 1;
+            },
+          },
+          ...(kind === "poop"
+            ? [{ do: "spring" }]
+            : [
+                { do: "sniff", ticks: 10 },
+                { do: "fn", fn: () => burst("spark", 4, dog.x + 40, head()) },
+                { do: "pose", pose: "happy", ticks: 8 },
+              ]),
+          { do: "walk", x: homeX, speed: 2.1, trot: true },
+          { do: "wag", ticks: 12 },
+          {
+            do: "fn",
+            fn: () => {
+              dog.harness = false;
+            },
+          },
         ]);
         break;
       case "bath":
@@ -1951,13 +2258,8 @@ export function createRoom(canvas, opts = {}) {
         break;
       case "meal":
         plan([
-          {
-            do: "fn",
-            fn: () => {
-              kibble = 6;
-            },
-          },
-          { do: "walk", x: L.spot.bowl },
+          { do: "pour" },
+          { do: "walk", x: L.spot.bowl, speed: 2.5, trot: true },
           {
             do: "fn",
             fn: () => {
@@ -1965,8 +2267,11 @@ export function createRoom(canvas, opts = {}) {
               say("*", 1400);
             },
           },
-          { do: "eat", ticks: 60 },
-          ...hop("*"),
+          { do: "eat", ticks: 42 },
+          { do: "fn", fn: () => burst("heart", 2, dog.x + 42, head()) },
+          { do: "pose", pose: "happy", ticks: 11 },
+          { do: "walk", x: homeX, speed: 2, trot: true },
+          { do: "wag", ticks: 12 },
         ]);
         break;
       case "photo":
@@ -2047,7 +2352,16 @@ export function createRoom(canvas, opts = {}) {
       ax <= b.x + b.w + pad &&
       ay >= b.y - pad &&
       ay <= b.y + b.h + pad;
+    // A tap following the toy across the door or bowl is still play.
+    if (
+      plush !== toyRest &&
+      Math.abs(ax - plush.x) < 14 &&
+      Math.abs(ay - plush.y) < 12
+    )
+      return "fetch";
     if (inR(L.bowl, 4) && dog.pose !== "eat") return "bowl";
+    if (inR({ x: L.toy.x - 2, y: L.toy.y - 5, w: 20, h: 14 }, 4))
+      return "fetch";
     if (
       !dog.hidden &&
       ax >= dog.x + 8 &&
@@ -2086,23 +2400,36 @@ export function createRoom(canvas, opts = {}) {
     ];
   };
   if (!still) {
+    let pressed;
+    canvas.addEventListener("pointerdown", (e) => {
+      pressed = hit(...toArt(e));
+    });
+    canvas.addEventListener("pointercancel", () => {
+      pressed = null;
+    });
     canvas.addEventListener("click", (e) => {
       const what = hit(...toArt(e));
+      // Tapping a moving dog or toy can't turn into a care action between
+      // pressing down and lifting a finger, even over a timer hotspot.
+      const play = pressed === "fetch" || pressed === "winnie" ? pressed : null;
+      pressed = null;
+      if (play) return onObject(play);
       if (what) onObject(what);
     });
     canvas.addEventListener("pointermove", (e) => {
       canvas.style.cursor = hit(...toArt(e)) ? "pointer" : "default";
     });
   }
-  motion.addEventListener("change", (event) => {
-    if (opts.reduced !== undefined) return;
-    reduced = event.matches;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    settle();
-    draw();
-    wake();
-  });
+  if (!still)
+    motion.addEventListener("change", (event) => {
+      if (opts.reduced !== undefined) return;
+      reduced = event.matches;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      settle();
+      draw();
+      wake();
+    });
   // Resizing the canvas changes its parent's height. Defer that write so it
   // doesn't trigger a ResizeObserver loop during phone viewport changes.
   let resizeFrame = 0;
@@ -2113,28 +2440,78 @@ export function createRoom(canvas, opts = {}) {
       size();
     });
   });
-  ro.observe(canvas.parentElement);
+  if (!opts.preview) ro.observe(canvas.parentElement);
   if (!still) {
+    let inView = true;
     new IntersectionObserver(([en]) => {
-      visible = en.isIntersecting && !document.hidden;
+      inView = en.isIntersecting;
+      visible = inView && !document.hidden;
       wake();
     }).observe(canvas);
     document.addEventListener("visibilitychange", () => {
-      visible = !document.hidden;
+      visible = inView && !document.hidden;
       wake();
     });
   }
-  harnessSprite?.addEventListener("load", draw, { once: true });
-  shirtSprite?.addEventListener("load", draw, { once: true });
-  if (!sprite.complete) sprite.addEventListener("load", draw, { once: true });
+  for (const sheet of [sprite, harnessSprite, shirtSprite]) {
+    // Shared images that have already loaded would keep the entire
+    // preview and its detached canvas alive through a never-fired listener.
+    if (sheet && !sheet.complete)
+      sheet.addEventListener("load", draw, { once: true });
+  }
   size();
   return {
     set,
     react,
     setPhoto,
-    get lights() { return st.lights; },
-    get outfit() { return dog.harness ? 'harness' : st.outfit; },
-    setLights(on) { st.lights = !!on; draw(); },
+    get playing() {
+      return step?.do === "fetch";
+    },
+    get resting() {
+      return !!st.sleep;
+    },
+    get outside() {
+      return !!st.walk;
+    },
+    get theme() {
+      return st.room;
+    },
+    // The preview has its own buffers. Don't touch the live scene, its
+    // animation or its clock. A detached sheet needs no observer or loop.
+    preview(target) {
+      const sample = createRoom(target, {
+        sprite,
+        harnessSprite,
+        shirtSprite,
+        still: true,
+        preview: true,
+      });
+      if (wallPhoto) sample.setPhoto(wallPhoto);
+      return (room, when) =>
+        sample.set(
+          {
+            ...st,
+            room,
+            epoch:
+              when === "now"
+                ? st.epoch
+                : sfEpoch(when === "day" ? 720 : 1320, st.epoch),
+            weather: when === "now" ? st.weather : null,
+            lights: when === "now" && st.lights,
+          },
+          { instant: true },
+        );
+    },
+    get lights() {
+      return st.lights;
+    },
+    get outfit() {
+      return dog.harness ? "harness" : st.outfit;
+    },
+    setLights(on) {
+      st.lights = !!on;
+      draw();
+    },
     draw: () => draw(),
     pause(on) {
       paused = !!on;

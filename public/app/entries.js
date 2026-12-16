@@ -1,24 +1,24 @@
-import { track } from "./activity.js?v=4.36";
-import { recordDay } from '../lifetime.js?v=4.36';
-import { isCarePhoto } from "../keepsakes.js?v=4.36";
-import { createReactionPicker } from "./reaction-picker.js?v=4.36";
-import { recollectionsHTML } from './recollections.js?v=4.36';
+import { track } from "./activity.js?v=4.37";
+import { recordDay } from '../lifetime.js?v=4.37';
+import { isCarePhoto } from "../keepsakes.js?v=4.37";
+import { createReactionPicker } from "./reaction-picker.js?v=4.37";
+import { recollectionsHTML } from './recollections.js?v=4.37';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.36";
-import { QUALITY } from "../pantry.js?v=4.36";
-import { placeLabel } from "../places.js?v=4.36";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.36";
-import { photoCaption } from "../everyday.js?v=4.36";
-import { hydratePhotos } from "./photo-display.js?v=4.36";
+import { overdue } from "../care-state.js?v=4.37";
+import { QUALITY } from "../pantry.js?v=4.37";
+import { placeLabel } from "../places.js?v=4.37";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.37";
+import { photoCaption } from "../everyday.js?v=4.37";
+import { hydratePhotos } from "./photo-display.js?v=4.37";
 export { hydratePhotos };
-import { room, sync } from "./services.js?v=4.36";
-import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.36";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.36";
-import { nearbyButton } from "./nearby.js?v=4.36";
-import { placeSummary } from "./forms.js?v=4.36";
-import { state } from "./state.js?v=4.36";
-import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.36";
-import { changeTime } from "./correction.js?v=4.36";
+import { room, sync } from "./services.js?v=4.37";
+import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.37";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.37";
+import { nearbyButton } from "./nearby.js?v=4.37";
+import { placeSummary } from "./forms.js?v=4.37";
+import { state } from "./state.js?v=4.37";
+import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.37";
+import { changeTime } from "./correction.js?v=4.37";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
 // revision only if this was the sole change since the detail was opened.
