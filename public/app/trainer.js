@@ -1,9 +1,10 @@
-import {calendarPlansHTML, calendarSheet} from './calendar-view.js?v=4.39';
+import {calendarPlansHTML, calendarSheet} from './calendar-view.js?v=4.40';
+import { clocks } from "../time-zone.js?v=4.40";
 // Trainer visits imported from the calendar.
-import { validateTrainerImport } from "../everyday.js?v=4.39";
-import { $, clock, dateLabel, esc } from "./format.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { openDialog, safe, toast } from "./ui.js?v=4.39";
+import { validateTrainerImport } from "../everyday.js?v=4.40";
+import { $, clock, dateLabel, esc } from "./format.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { openDialog, safe, toast } from "./ui.js?v=4.40";
 
 export function visitRow(v, events = facts()) {
   const logged = events.find(
@@ -16,11 +17,11 @@ export function visitRow(v, events = facts()) {
   const date = new Date(v.start),
     month = date.toLocaleDateString([], {
       month: "short",
-      timeZone: "America/Los_Angeles",
+      timeZone: clocks.zone,
     }),
     day = date.toLocaleDateString([], {
       day: "numeric",
-      timeZone: "America/Los_Angeles",
+      timeZone: clocks.zone,
     });
   return `<article class="scheduled-visit"><div class="training-date" aria-hidden="true">${month}<b>${day}</b></div><div class="visit-main"><strong>${esc(v.title)}</strong><p class="fine">${dateLabel(v.start)}</p><p class="fine">${clock(v.start)}–${clock(v.end)}</p><span class="visit-state">${logged ? "Logged" : v.end <= Date.now() ? "Not confirmed" : "Scheduled"}</span>${logged ? `<button class="text-button" data-open="${esc(logged.id)}">View logged visit</button>` : v.end <= Date.now() ? `<button class="secondary small" data-visit="${esc(v.id)}">Confirm visit</button>` : ""}</div></article>`;
 }

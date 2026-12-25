@@ -1,5 +1,6 @@
+import { checkedMedia } from "./media.mjs";
 import { randomUUID } from "node:crypto";
-import { assert, authenticate, hash, transact } from "./core.mjs";
+import { assert, authenticate, transact } from "./core.mjs";
 import {
   PHOTO_CONCEPTS,
   validateObservation,
@@ -9,6 +10,17 @@ import { isCarePhoto } from "../../public/keepsakes.js";
 export const ANALYSIS_VERSION = 1;
 const DAY = 86400000,
   DAILY_LIMIT = 50;
+const scanFailed="Photo scanning could not finish. Check the connection and retry.";
+const scanErrors=new Set([
+  scanFailed,
+  "Photo scanning is rate limited. It will retry.",
+  "Photo scanning timed out. It will retry.",
+  "This photo could not be described. You can retry or leave it unscanned.",
+  "The saved photo could not be loaded.",
+]);
+// A storage SDK or a provider error can contain private URLs or photo text.
+// Only app-owned messages are safe to keep or show, including on older logs.
+const friendly=message=>scanErrors.has(message)?message:scanFailed;
 const blank = () => ({
   enabled: false,
   auto: false,
@@ -54,7 +66,7 @@ export function publicPhotoAI(doc) {
             inputTokens: 0,
             outputTokens: 0,
           },
-    lastError: ai.lastError || "",
+    lastError: ai.lastError ? friendly(ai.lastError) : "",
     eligible: live.size,
   };
 }
@@ -211,6 +223,7 @@ export async function analyzePhoto(
 ) {
   const response = await fetcher("https://api.openai.com/v1/chat/completions", {
     method: "POST",
+    redirect:"error",
     signal: AbortSignal.timeout(20000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -264,7 +277,7 @@ export async function analyzePhoto(
     throw Error(
       response.status === 429
         ? "Photo scanning is rate limited. It will retry."
-        : "Photo scanning could not finish. Check the provider connection and retry.",
+        : scanFailed,
     );
   const body = await response.json(),
     message = body.choices?.[0]?.message;
@@ -275,7 +288,10 @@ export async function analyzePhoto(
   return {
     ...validateObservation(JSON.parse(message.content)),
     model,
-    usage: body.usage || {},
+    usage:{
+      prompt_tokens:Number.isSafeInteger(body.usage?.prompt_tokens) ? Math.max(0,body.usage.prompt_tokens):0,
+      completion_tokens:Number.isSafeInteger(body.usage?.completion_tokens) ? Math.max(0,body.usage.completion_tokens):0,
+    },
   };
 }
 
@@ -295,7 +311,7 @@ export async function runPhotoAI(
   const lease = randomUUID();
   const claim = await transact(main, key, (doc) => {
     const ai = doc.photoAI;
-    if (!ai?.enabled) return {};
+    if (!ai?.enabled) return {duplicate:true};
     const before = JSON.stringify(ai);
     const eligible = eligiblePhotos(doc),
       live = new Set(eligible.map((p) => p.photo.id));
@@ -304,7 +320,7 @@ export async function runPhotoAI(
       enqueue(
         ai,
         eligible
-          .filter((p) => p.photo.addedAt >= ai.autoSince)
+          .filter(({photo}) => photo.addedAt >= ai.autoSince && !ai.results[photo.id] && !ai.jobs.some(j => j.id === photo.id))
           .map((p) => p.photo.id)
           .slice(0, 100),
       );
@@ -313,7 +329,8 @@ export async function runPhotoAI(
       ai.usage = { day, calls: 0, inputTokens: 0, outputTokens: 0 };
     const job = ai.jobs.find((j) => j.state !== "failed" && j.nextAt <= now);
     if (!job || ai.usage.calls >= DAILY_LIMIT) {
-      if (JSON.stringify(ai) !== before) doc.revision++;
+      if (JSON.stringify(ai) === before) return {duplicate:true};
+      doc.revision++;
       return {};
     }
     job.state = "working";
@@ -340,29 +357,30 @@ export async function runPhotoAI(
     const row = await photos.getWithMetadata(`${key.slice(5)}/${claim.id}`, {
       type: "arrayBuffer",
     });
-    assert(row?.data, "The saved photo could not be loaded.");
+    const image=checkedMedia(row);
+    assert(image, "The saved photo could not be loaded.");
     result = await analyzePhoto(row.data, row.metadata.type, {
       apiKey,
       fetcher,
     });
     result = {
       ...result,
-      sha256: hash(Buffer.from(row.data)),
+      sha256:image.digest,
       version: ANALYSIS_VERSION,
       source: "ai",
       analyzedAt: now,
     };
   } catch (e) {
     error =
-      e.name === "TimeoutError"
+      e?.name === "TimeoutError"
         ? "Photo scanning timed out. It will retry."
-        : e.message;
+        : friendly(e?.message);
   }
   await transact(main, key, (doc) => {
     const ai = doc.photoAI;
-    if (!ai?.enabled || ai.generation !== claim.generation) return {};
+    if (!ai?.enabled || ai.generation !== claim.generation) return {duplicate:true};
     const job = ai.jobs.find((j) => j.id === claim.id && j.lease === lease);
-    if (!job) return {};
+    if (!job) return {duplicate:true};
     if (!eligiblePhotos(doc).some((p) => p.photo.id === claim.id))
       ai.jobs = ai.jobs.filter((j) => j !== job);
     else if (result) {
@@ -374,7 +392,7 @@ export async function runPhotoAI(
     } else {
       job.state = job.attempts >= 3 ? "failed" : "queued";
       job.nextAt = now + Math.min(DAY, 60000 * 2 ** job.attempts);
-      ai.lastError = error.slice(0, 200);
+      ai.lastError = error;
     }
     doc.revision++;
     return {};

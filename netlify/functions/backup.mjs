@@ -1,14 +1,29 @@
 import { stores } from "../lib/store.mjs";
-import { hash } from "../lib/core.mjs";
+import { checkpoint } from "../lib/backup.mjs";
+import { visitHomes } from "../lib/household.mjs";
 export default async () => {
-  const { main, backup } = stores();
-  for (const { key } of (await main.list({ prefix: "home/" })).blobs) {
-    const doc = await main.get(key, { type: "json" });
-    await backup.setJSON(
-      `daily/${key.slice(5)}/${new Date().toISOString().slice(0, 10)}/${hash(doc)}`,
-      doc,
-      { onlyIfNew: true },
+  const storage = stores();
+  const report = await visitHomes(
+    storage.main,
+    "backup",
+    async (key, budget) => {
+      const status = await checkpoint(storage, key, {
+        budget: Math.min(budget, 18000),
+      });
+      if (status.failures)
+        console.error(
+          "Some photo backups need another attempt.",
+          status.failures,
+        );
+    },
+  );
+  if (report.failed || report.stopped) {
+    console.error(
+      "The daily backup could not complete.",
+      report.failed,
+      report.stopped,
     );
+    return new Response("Incomplete backup", { status: 503 });
   }
   return new Response("OK");
 };

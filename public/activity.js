@@ -1,6 +1,6 @@
 // Only these counters, SF days, app releases and coarse layouts can be stored
 // or exported. No arbitrary properties and no individual event stream.
-import { advanceDay, validDay } from "./care-plans.js?v=4.39";
+import { advanceDay, validDay } from "./care-plans.js?v=4.40";
 
 export const retention = 180;
 export const layoutNames = {

@@ -1,6 +1,7 @@
 // Food on hand, worked out from the log. Each food has a count taken at some moment
 // (servings on hand then); every meal logged with that food since takes a serving off.
 // Shared by the app and the server (validation).
+import { hasClock } from "./care-context.js?v=4.40";
 const DAY = 86400000;
 export const QUALITY = ["firm", "soft", "loose"];
 const norm = (s) => String(s || "").trim().toLowerCase();
@@ -115,21 +116,39 @@ export function lastEaten(name, events) {
 }
 
 // For each food: the first poop within 24 hours after a meal of it, by tagged quality.
-export function foodPoopStats(events) {
-  const sorted = events.filter((e) => !e.deletedAt && Number.isFinite(e.time)).sort((a, b) => a.time - b.time);
+export function foodPoopStats(events, { sources = false } = {}) {
+  const rows = events.filter(e=>!e.deletedAt && !e.analysisExcluded && !e.provenance?.uncertainType &&
+    (e.type==="meal" || e.type==="poop") && Number.isFinite(e.time)).sort((a,b)=>a.time-b.time);
   const out = new Map();
-  for (let i = 0; i < sorted.length; i++) {
-    const meal = sorted[i];
-    if (meal.type !== "meal" || !meal.foods?.length) continue;
-    const poop = sorted.slice(i + 1).find((e) => e.type === "poop" || (e.type === "meal" && e.time > meal.time));
-    if (!poop || poop.type !== "poop" || poop.time - meal.time > DAY) continue;
+  let pending=null;
+  for (const [index,entry] of rows.entries()) {
+    // A date alone cannot establish ordering. Do not guess between two
+    // records at the same instant or skip over an untagged first result.
+    if (!hasClock(entry) || entry.time_precision==="approx" ||
+        entry.time===rows[index-1]?.time || entry.time===rows[index+1]?.time) {
+      pending=null;
+      continue;
+    }
+    if (entry.type==="meal") {
+      pending=entry;
+      continue;
+    }
+    const meal=pending,poop=entry;
+    pending=null;
+    if (!meal?.foods?.length || poop.time-meal.time>DAY) continue;
     const quality = QUALITY.find((q) => poop.tags?.includes(q));
     if (!quality) continue;
+    const seen = new Set();
     for (const f of meal.foods) {
       const key = f.trim();
+      if (!key || seen.has(norm(key))) continue;
+      seen.add(norm(key));
       const row = out.get(norm(key)) || { food: key, firm: 0, soft: 0, loose: 0, tagged: 0 };
       row[quality]++;
       row.tagged++;
+      if (sources) (row.pairs ??= []).push({
+        ids:[meal.id,poop.id], gap:(poop.time-meal.time)/60000,
+      });
       out.set(norm(key), row);
     }
   }

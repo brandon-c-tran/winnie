@@ -102,3 +102,16 @@ test("the server stores a valid pantry in shared settings and rejects a bad one"
   assert.throws(() => validatePantry({ ...doc.profile.pantry, hiddenFoods: [null] }), /Food options/);
   assert.throws(() => applyCommand(doc, cmd("p2", { foods: [], leadDays: 0, ordered: null }), device), /Delivery time/);
 });
+
+test("quality pairs need ordered timed logs and never skip an untagged first poop",()=>{
+  const food=meal(now-3600000,"Duck");
+  const p={id:"p-1",type:"poop",time:now,tags:["firm"]};
+  for(const time_precision of ["day","date","unknown","interval","approx"]) {
+    assert.deepEqual(foodPoopStats([food,{...p,time_precision}]),[]);
+    assert.deepEqual(foodPoopStats([{...food,time_precision},p]),[]);
+  }
+  assert.deepEqual(foodPoopStats([food,{...p,time:food.time}]),[]);
+  assert.deepEqual(foodPoopStats([food,{...p,tags:[],time:now-10000},p]),[]);
+  assert.deepEqual(foodPoopStats([food,{...p,time:now+DAY},]),[]);
+  assert.deepEqual(foodPoopStats([p,food],{sources:true})[0].pairs,[{ids:[food.id,p.id],gap:60}]);
+});

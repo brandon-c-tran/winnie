@@ -2,11 +2,12 @@ import {
   CALENDAR_KINDS,
   calendarMatch,
   calendarStats,
-} from "../calendar.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.39";
-import { state } from "./state.js?v=4.39";
+} from "../calendar.js?v=4.40";
+import { clocks, convertedTime, partsAt, validZone, PACIFIC, viewDay } from "../time-zone.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.40";
+import { state } from "./state.js?v=4.40";
 
 let period = "upcoming",
   kind = "",
@@ -25,14 +26,21 @@ const allVisits = () =>
 const dateFor = (v) =>
   v.allDay ? new Date(v.day + "T12:00:00Z") : new Date(v.start);
 const dateOptions = (v) => ({
-  timeZone: v.allDay ? "UTC" : v.timezone || "America/Los_Angeles",
+  timeZone: v.allDay ? "UTC" : clocks.zone,
 });
+const monthKey = v => (v.allDay ? v.day : viewDay(v.start)).slice(0, 7);
+function originalTime(v) {
+  const zone = validZone(v.timezone) ? v.timezone : PACIFIC;
+  if (v.allDay || zone === clocks.zone) return "";
+  return `<p class="fine source-clock">Calendar time <br>${esc(convertedTime(v.start,zone))}–${esc(convertedTime(v.end,zone))}</p>`;
+}
 function timing(v) {
   if (v.allDay) return "All day";
   const options = { ...dateOptions(v), hour: "numeric", minute: "2-digit" };
   return (
     new Date(v.start).toLocaleTimeString([], options) +
     "–" +
+    (partsAt(v.end).day !== partsAt(v.start).day ? new Date(v.end).toLocaleDateString("en-US", { ...dateOptions(v), month:"short", day:"numeric" }) + ", " : "") +
     new Date(v.end).toLocaleTimeString([], {
       ...options,
       timeZoneName: "short",
@@ -50,7 +58,7 @@ function row(v) {
     past &&
     !inactive &&
     ["trainer", "training", "vet", "grooming"].includes(v.kind);
-  return `<article class="calendar-entry${inactive ? " calendar-inactive" : ""}"><div class="calendar-date" aria-hidden="true"><span>${esc(date.toLocaleDateString([], { ...opts, month: "short" }))}</span><b>${esc(date.toLocaleDateString([], { ...opts, day: "numeric" }))}</b></div><div class="calendar-entry-body"><h3>${esc(v.title)}</h3><p class="fine">${esc(date.toLocaleDateString([], { ...opts, weekday: "short", year: "numeric", month: "short", day: "numeric" }))}</p><p class="fine">${esc(timing(v))}</p>${v.location ? `<p class="fine calendar-location">${esc(v.location)}</p>` : ""}<div class="calendar-entry-action">${inactive ? `<span class="fine">${v.status === "cancelled" ? "Cancelled in Google Calendar" : "Removed from Google Calendar"}</span>` : match ? `<button class="text-button" data-open="${esc(match.event.id)}">${match.exact ? "View care record" : "View matching care record"}</button>` : loggable ? `<button class="text-button" ${v.legacy ? "data-visit" : "data-calendar-confirm"}="${esc(v.id)}">Log completed visit</button>` : `<span class="fine">${past ? "Calendar entry" : "Scheduled"}</span>`}</div></div></article>`;
+  return `<article class="calendar-entry${inactive ? " calendar-inactive" : ""}"><div class="calendar-date" aria-hidden="true"><span>${esc(date.toLocaleDateString([], { ...opts, month: "short" }))}</span><b>${esc(date.toLocaleDateString([], { ...opts, day: "numeric" }))}</b></div><div class="calendar-entry-body"><h3>${esc(v.title)}</h3><p class="fine">${esc(date.toLocaleDateString([], { ...opts, weekday: "short", year: "numeric", month: "short", day: "numeric" }))}</p><p class="fine">${esc(timing(v))}</p>${originalTime(v)}${v.location ? `<p class="fine calendar-location">${esc(v.location)}</p>` : ""}<div class="calendar-entry-action">${inactive ? `<span class="fine">${v.status === "cancelled" ? "Cancelled in Google Calendar" : "Removed from Google Calendar"}</span>` : match ? `<button class="text-button" data-open="${esc(match.event.id)}">${match.exact ? "View care record" : "View matching care record"}</button>` : loggable ? `<button class="text-button" ${v.legacy ? "data-visit" : "data-calendar-confirm"}="${esc(v.id)}">Log completed visit</button>` : `<span class="fine">${past ? "Calendar entry" : "Scheduled"}</span>`}</div></div></article>`;
 }
 export function calendarPlansHTML() {
   const c = sync.view().calendar,
@@ -100,7 +108,7 @@ function renderRows() {
           .slice(0, limit)
           .map(
             (v, i, vs) =>
-              `${i === 0 || v.day.slice(0, 7) !== vs[i - 1].day.slice(0, 7) ? `<h3 class="calendar-month">${esc(dateFor(v).toLocaleDateString([], { ...dateOptions(v), month: "long", year: "numeric" }))}</h3>` : ""}${row(v)}`,
+              `${i === 0 || monthKey(v) !== monthKey(vs[i - 1]) ? `<h3 class="calendar-month">${esc(dateFor(v).toLocaleDateString([], { ...dateOptions(v), month: "long", year: "numeric" }))}</h3>` : ""}${row(v)}`,
           )
           .join("")
       : '<p class="empty">No visits match this view.</p>') +

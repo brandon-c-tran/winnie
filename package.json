@@ -10,6 +10,7 @@
     "check": "node scripts/check.mjs && eslint .",
     "test:e2e": "playwright test",
     "dev:large": "node scripts/dev.mjs --large",
+    "dev:showcase": "node scripts/dev.mjs --showcase",
     "lint": "eslint ."
   },
   "dependencies": {

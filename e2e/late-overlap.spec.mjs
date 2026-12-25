@@ -18,7 +18,7 @@ async function add(page, type, what) {
 }
 async function rows(page, type) {
   return page.evaluate(async (type) => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     await sync.refresh();
     return sync
       .view()
@@ -144,7 +144,7 @@ test("the pending meal can be saved after Kim corrects then removes her entry", 
     for (const kind of ["edit", "delete"]) {
       await kim.evaluate(
         async ({ id, kind }) => {
-          const { sync } = await import("/app/services.js?v=4.39");
+          const { sync } = await import("/app/services.js?v=4.40");
           await sync.enqueue(
             kind,
             id,

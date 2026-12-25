@@ -1,3 +1,4 @@
+import { validZone, wallInstants } from "./time-zone.js?v=4.40";
 // Shared boundary for photo metadata in the offline queue and API.
 export function validatePhotoMetadata(value) {
   if (value == null) return null;
@@ -9,6 +10,9 @@ export function validatePhotoMetadata(value) {
     if (typeof value[key] !== 'string' || value[key].length > 200) fail();
     result[key] = value[key];
   }
+  if (result.timezone && !validZone(result.timezone)) fail();
+  if (result.wall && !wallInstants(result.wall,"UTC").length) fail();
+  if (result.offset && !/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(result.offset)) fail();
   if (value.capturedAt != null) {
     if (!Number.isFinite(value.capturedAt) || value.capturedAt <= 0 || value.capturedAt > Date.now() + 60000) fail();
     result.capturedAt = value.capturedAt;

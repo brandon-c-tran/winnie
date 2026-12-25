@@ -4,17 +4,16 @@ import {
   partnerLog,
   partnerOf,
   createRecapPosition,
-} from "../care-context.js?v=4.39";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.39";
-import { $, esc, face, person, careClock } from "./format.js?v=4.39";
-import { detail, eventLabel } from "./entries.js?v=4.39";
-import { openDialog, html } from "./ui.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
+} from "../care-context.js?v=4.40";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
+import { $, esc, face, person, careClock } from "./format.js?v=4.40";
+import { detail, eventLabel } from "./entries.js?v=4.40";
+import { openDialog, html } from "./ui.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
 
-const away =
-  Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
+import { clocks } from "../time-zone.js?v=4.40";
 let session,
   position,
   recent = [],
@@ -52,7 +51,7 @@ function paintRow() {
     `${face(row.loggedBy, "recap-face")}
     <span class="recap-copy"><strong>From ${esc(who)}<span class="recap-count">${unread.length} new</span></strong>
       <span>${esc(dish(row) || eventLabel(row))}</span></span>
-    <span class="recap-clock">${careClock(row, Date.now(), away)}</span>${icon("right", "ic sm")}`,
+    <span class="recap-clock">${careClock(row, Date.now(), !!clocks.other)}</span>${icon("right", "ic sm")}`,
   );
 }
 
@@ -66,7 +65,7 @@ function rowHTML(row, since) {
     );
   if (row.pending) meta.push("Not sent");
   if (row.retroactive) meta.push("Logged later");
-  const stamp = careClock(row, Date.now(), away);
+  const stamp = careClock(row, Date.now(), !!clocks.other);
   return `<button class="recap-entry" data-recap-entry="${esc(row.id)}">
     ${glyph(row)}
     <span class="recap-copy"><strong>${esc(eventLabel(row))}${row.created > since ? '<span class="recap-count">New</span>' : ""}</strong>

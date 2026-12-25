@@ -1,11 +1,12 @@
-import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.39";
-import { clockMinute, durationLabel } from "../insights.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $, esc, person } from "./format.js?v=4.39";
-import { openReplay } from "./replay.js?v=4.39";
-import { html, openDialog } from "./ui.js?v=4.39";
-import { facts } from "./services.js?v=4.39";
-import { detail } from "./entries.js?v=4.39";
+import { clocks, zoneName } from "../time-zone.js?v=4.40";
+import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.40";
+import { clockMinute, durationLabel } from "../insights.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $, esc, person } from "./format.js?v=4.40";
+import { openReplay } from "./replay.js?v=4.40";
+import { html, openDialog } from "./ui.js?v=4.40";
+import { facts } from "./services.js?v=4.40";
+import { detail } from "./entries.js?v=4.40";
 
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -69,31 +70,9 @@ function graph(s, available) {
   </div>`;
 }
 
-function mealList(rows) {
-  const foods = new Map();
-  for (const row of rows) {
-    if (!row.foods?.length) continue;
-    const label = row.foods.join(" + "),
-      key = label.toLowerCase();
-    if (!foods.has(key)) foods.set(key, { label, ids: [] });
-    foods.get(key).ids.push(row.id);
-  }
-  const sorted = [...foods.values()].sort(
-    (a, b) => b.ids.length - a.ids.length,
-  );
-  if (!sorted.length) return "";
-  return `<section class="logged-foods"><h3>Food in these logs</h3>${sorted
-    .slice(0, 6)
-    .map(
-      (food) =>
-        `<button data-open="${esc(food.ids.at(-1))}" aria-label="Open latest ${esc(food.label)} meal"><span>${esc(food.label)}</span><b>${food.ids.length}</b>${icon("right", "ic sm")}</button>`,
-    )
-    .join("")}</section>`;
-}
-
 export function renderRoutineTimes(events, type, days) {
   const times = routineTimes(events, type, days);
-  const key = type + days;
+  const key = clocks.zone + type + days;
   const previous = choice.get(key);
   const part =
     previous?.part ||
@@ -101,7 +80,7 @@ export function renderRoutineTimes(events, type, days) {
   const s = times[part];
   const available = s.rows.filter((r) => r.id);
   const any = times.morning.count || times.evening.count;
-  if (!any && type !== "meal") {
+  if (!any) {
     html("routine-times", "");
     return;
   }
@@ -123,10 +102,10 @@ export function renderRoutineTimes(events, type, days) {
         : ""
     }
     <details class="time-method"><summary>How these times are counted</summary>
-    <p>One log per day from ${period} in San Francisco. Only completed windows count. We use precise times Brandon and Kim synced. Imports and estimates stay out.</p>
+    <p>One log per day from ${period} in ${zoneName(clocks.zone)} time. Only completed windows count. We use precise times Brandon and Kim synced. Imports and estimates stay out.</p>
     ${s.median !== null ? `<p>The dashed line marks the median on ${s.count} days. The shaded band covers the middle half of the times.</p>` : ""}
     ${s.previous !== null ? `<p>Previous median on ${s.priorCount} days was ${fullTime(s.previous)}.</p>` : ""}
-    </details>${type === "meal" ? mealList(available) : ""}</section>`,
+    </details></section>`,
   );
   const el = $("routine-times");
   for (const b of el.querySelectorAll("[data-time-window]"))
@@ -205,7 +184,7 @@ const stamp = (m) => monthFormat.format(new Date(m + "-01T12:00Z"));
 const timed = (s) => s?.median != null;
 function timeCell(type, month, part, s) {
   if (!s?.rows.length) return '<span class="clock-missing">—</span>';
-  return `<button data-clock-source="${month}" data-period-key="${part}" data-clock-type="${type}" aria-label="${stamp(month)}, ${heading(type, part)}, ${s.rows.length} days">
+  return `<button data-clock-source="${month}" data-period-key="${part}" data-clock-type="${type}" aria-description="${stamp(month)}, ${heading(type, part)}">
     <b>${timed(s) ? fullTime(s.median) : "—"}</b>
     <small>${s.rows.length} ${s.rows.length === 1 ? "day" : "days"}</small>
   </button>`;
@@ -214,18 +193,20 @@ const rule = (
   type,
 ) => `<details class="time-method"><summary>Which times count?</summary>
   <p>First ${type} from 4 AM to noon. ${type === "pee" ? "Last" : "First"} ${type} from 4 PM to midnight. Only completed windows count.</p>
-  <p>A monthly median takes seven days. We use precise, synced logs in San Francisco time. Imports, estimates and entries with a different local date stay out.</p></details>`;
+  <p>A monthly median takes seven days. We use precise, synced logs in ${zoneName(clocks.zone)} time. Imports, estimates and entries with a different local date stay out.</p></details>`;
 
 export function clocksHTML(events, type, months) {
   const chart = monthlyTimes(events, type);
-  const body = months
+  const recorded = months.filter(month=>chart.has(month));
+  if (!recorded.length) return `<section class="clock-table"><h2>Morning and evening times</h2><p class="fine">No precise routine logs in completed windows for this period.</p>${rule(type)}</section>`;
+  const body = recorded
     .map((month) => {
       const series = chart.get(month);
       return `<div class="month-clocks"><span>${stamp(month)}</span>${timeCell(type, month, "morning", series?.morning)}${timeCell(type, month, "evening", series?.evening)}</div>`;
     })
     .join("");
   return `<section class="clock-table"><h2>His usual times</h2>
-    <p class="fine">Tap a time to see the original logs.</p>
+    <p class="fine">Months with timed logs in ${zoneName(clocks.zone)} time. Tap a time to see its entries.</p>
     <div class="month-clocks"><b>Month</b><b>Morning</b><b>Evening</b></div>
     ${body}${rule(type)}</section>`;
 }

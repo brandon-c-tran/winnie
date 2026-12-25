@@ -1,14 +1,12 @@
-import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, comparePeriods, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.39';
-import { comparisonDefault } from "../routine-times.js?v=4.39";
-import { compareClocks } from "./routine-view.js?v=4.39";
-import { facts, sync } from './services.js?v=4.39';
-import { $, esc, uid } from './format.js?v=4.39';
-import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.39';
-import { entry, hydratePhotos } from './entries.js?v=4.39';
-import { openHistory } from './nav.js?v=4.39';
-import { wallInstants } from '../photo-metadata.js?v=4.39';
+import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.40';
+
+import { facts, sync } from './services.js?v=4.40';
+import { $, esc, uid } from './format.js?v=4.40';
+import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.40';
+import { entry, hydratePhotos } from './entries.js?v=4.40';
+import { openHistory } from './nav.js?v=4.40';
+import { clocks, midnight, viewDay, zoneName } from "../time-zone.js?v=4.40";
 let month = '', question = '', answerLimit = 20;
-let comparison = null;
 const monthName = value => new Date(value+'-15T12:00Z').toLocaleDateString([], {month:'long',year:'numeric',timeZone:'UTC'});
 const photosHTML = photos => `<div class="chapter-photos">${photos.map(p => `<button data-open="${esc(p.event.id)}" aria-label="Photo from ${esc(p.day)}"><img data-photo="${esc(p.photo.id)}" alt="${esc(p.event.note || 'Winnie')}" loading="lazy"></button>`).join('')}</div>`;
 const dates = rows => [...new Set(rows.map(recordDay))].sort();
@@ -44,52 +42,9 @@ function renderAnswer() {
   hydratePhotos();
 }
 export function changesHTML(events) {
-  const months=chapters(events).filter(g=>g.events.some(e=>["pee","poop","meal"].includes(e.type) && !e.pending && e.time<=Date.now())).map(g=>g.month);
+  const months=chapters(events).filter(g=>g.events.some(e=>["pee","poop","meal"].includes(e.type) && !e.pending && !e.provenance?.uncertainType && e.time<=Date.now())).map(g=>g.month);
   const options=months.map(m=>`<option value="${m}">${new Date(m+"-15T12:00Z").toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"})}</option>`).join('');
   return `<section class="life-changes"><h2>What changed?</h2><div class="comparison-controls"><label>Earlier month<select id="compare-a">${options}</select></label><label>Later month<select id="compare-b">${options}</select></label><label>Activity<select id="compare-type"><option value="pee">Pee</option><option value="poop">Poop</option><option value="meal">Meals</option></select></label></div><div id="compare-result" aria-live="polite"></div><details><summary>Indoor to outdoor training</summary><p class="fine">Indoor use and accidents are separate. Unlabeled entries are unknown, not outdoor successes.</p><div class="training-months">${trainingMonths(events).filter(g=>g.known || g.accidents).reverse().map(g=>`<article class="training-month"><button class="text-button" data-life-month="${g.month}">${monthName(g.month)}</button><div><strong>${g.known ? g.outdoor+' of '+g.known : 'Place unknown'}</strong><span>${g.known ? 'labeled entries were outdoors' : 'No indoor/outdoor labels'}</span></div>${g.known ? `<div class="setting-bar" role="img" aria-label="${g.outdoor} outdoor, ${g.indoor} indoor"><span style="width:${g.outdoor/g.known*100}%"></span></div>` : ''}<p class="fine">Place labeled on ${g.known} of ${g.total} bathroom records.</p><p class="fine">${g.accidents} accidents explicitly noted</p></article>`).join('')}</div><p class="fine">Accident counts are recorded observations, not a success rate. Place annotations drop sharply in early 2026.</p></details><details><summary>Training with Will and at home</summary>${trainingMonths(events).filter(g=>g.training.length).map(g=>`<div class="candidate-row"><button class="text-button" data-training-month="${g.month}">${monthName(g.month)}</button><span>${g.training.length} recorded sessions</span></div>`).join('') || '<p class="fine">No named training sessions yet.</p>'}<p class="fine">Sessions are counted from training annotations. This does not establish what caused a behavior change.</p></details></section>`;
-}
-export function bindChanges() {
-  const a=$('compare-a'),b=$('compare-b');
-  if(!a || !b)return;
-  const months = [...a.options].map(o => o.value);
-  const selected = comparison && months.includes(comparison.a) && months.includes(comparison.b)
-    ? comparison : comparisonDefault(facts(),months);
-  if (selected.a) a.value=selected.a;
-  if (selected.b) b.value=selected.b;
-  if (comparison) $("compare-type").value=comparison.type;
-
-  const update = () => {
-    if (!a.value || !b.value || a.value===b.value) {
-      html("compare-result", `<p class="fine">Descriptive totals only. ${months.length>1 ? "Choose two different months." : "Comparisons need care logs in two different months."}</p>`);
-      return;
-    }
-    if (a.value>b.value) [a.value,b.value]=[b.value,a.value];
-    comparison={a:a.value,b:b.value,type:$("compare-type").value};
-    const {type} = comparison;
-    const result = comparePeriods(facts(), a.value, b.value, type);
-    const title = result.comparable
-      ? result.change===0 ? "Same daily median" : Math.abs(result.change)+(result.change>0?" more":" fewer") + " per logged day"
-      : "Descriptive totals only";
-    const reason = result.a.days<14 || result.b.days<14 ? "One month has fewer than 14 days of recorded care."
-      : Math.abs(result.a.days-result.b.days)>5 ? "The months have different numbers of recorded days."
-      : "The way care was recorded changed between these months.";
-    const cards = [result.a,result.b].map(p => `<button data-life-month="${p.month}" data-month-type="${type}">
-      <span>${monthName(p.month)}</span>
-      <strong>${p.median ?? "—"}</strong>
-      <small>${p.days} care days</small>
-      <b>${p.count} ${p.count===1?"entry":"entries"}</b>
-    </button>`).join("");
-    html("compare-result", `<article class="compare-report" style="--record:var(--${type})">
-      <h3>${title}</h3>
-      ${result.comparable ? "" : `<p class="fine">${reason}</p>`}
-      <p class="compare-unit">Median ${type} logs per care day</p>
-      <div class="comparison-values">${cards}</div>
-      ${compareClocks(facts(),type,result)}
-      <p class="fine">A care day has a recorded pee, poop or meal. Gaps in the log can change the numbers.</p>
-    </article>`);
-  };
-  for (const el of [a,b,$("compare-type")]) el.onchange=update;
-  update();
 }
 export function collectionsHTML() {
   const events=facts(), trips=events.filter(e=>e.tags?.includes('trip-collection'));
@@ -112,11 +67,11 @@ document.addEventListener('click',safe(async event=>{
   if(b.dataset.trip){const trip=facts().find(e=>e.id===b.dataset.trip);if(trip){const start=recordDay(trip),end=recordDay({...trip,time:trip.end_time});collectionDialog(trip.note,facts().filter(e=>e.id!==trip.id && recordDay(e)>=start && recordDay(e)<=end),selectedPhotos(facts()).filter(p=>p.day>=start && p.day<=end));}}
   if(b.hasAttribute('data-new-trip')||b.hasAttribute('data-new-milestone')){
     const trip=b.hasAttribute('data-new-trip');
-    openDialog(`<h2 id="dialog-title">${trip?'Add trip':'Add milestone'}</h2><form id="life-form"><label>Name<input name="title" maxlength="120" required placeholder="${trip?'Texas with Winnie':'A moment to remember'}"></label><label>${trip?'First day':'Date'}<input name="start" type="date" min="${BIRTHDAY}" required></label>${trip?'<label>Last day<input name="end" type="date" required></label>':''}<p class="fine">${trip?'Includes entries and selected photos in this date range.':'Saved with the date you choose.'}</p><p id="form-error" class="error" role="alert"></p><div class="button-row"><button class="primary">Save</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`);
+    openDialog(`<h2 id="dialog-title">${trip?'Add trip':'Add milestone'}</h2><form id="life-form"><label>Name<input name="title" maxlength="120" required placeholder="${trip?'Texas with Winnie':'A moment to remember'}"></label><label>${trip?'First day':'Date'}<input name="start" type="date" min="${BIRTHDAY}" required></label>${trip?'<label>Last day<input name="end" type="date" required></label>':''}<p class="fine">${trip?'Includes entries and selected photos in this date range.':'Saved with the date you choose.'} ${esc(zoneName(clocks.zone))} time.</p><p id="form-error" class="error" role="alert"></p><div class="button-row"><button class="primary">Save</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`);
     $('life-form').onsubmit=safe(async ev=>{ev.preventDefault();const form=new FormData(ev.target),start=String(form.get('start')),end=trip?String(form.get('end')):start;
       if(end<start)throw Error('Choose a last day after the first day.');
-      const zone='America/Los_Angeles',time=wallInstants(start+'T00:00',zone)[0],endTime=wallInstants(end+'T23:59',zone)[0];
-      if(!time || time>Date.now() || !endTime)throw Error('Choose a date up to today.');
+      const zone=clocks.zone,time=midnight(start),endTime=midnight(new Date(Date.parse(end)+86400000).toISOString().slice(0,10))-60000;
+      if(!Number.isFinite(time) || time>Date.now() || !Number.isFinite(endTime) || start!==viewDay(time))throw Error('Choose a date up to today.');
       await sync.enqueue('create',uid(),{type:'moment',time,time_precision:'date',timezone:zone,note:String(form.get('title')).trim(),tags:trip?['trip-collection']:[],...(trip?{end_time:Math.min(endTime,Date.now())}:{milestone:String(form.get('title')).trim()}),retroactive:true,who:'us'});
       closeDialog();toast(trip?'Trip saved':'Milestone saved');
     });

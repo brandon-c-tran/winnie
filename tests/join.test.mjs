@@ -230,3 +230,97 @@ test("client join reuses its pending identity after a lost response and never st
   assert.match(next.code, /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
   delete globalThis.localStorage;
 });
+
+test("two phones racing for a code cannot both enroll, even if the server loses the first registration",async()=>{
+  const session=await paired();
+  const {data:invite}=await call("invite",{value:{},session});
+  const key="home/"+session.home;
+  const write=stores.main.setJSON.bind(stores.main);
+  let once=true;
+  stores.main.setJSON=async(k,...rest)=>{
+    if(k===key&&once){once=false;throw Error("interrupted");}
+    return write(k,...rest);
+  };
+  const first=joinBody(invite.code,"same");
+  const attempts=await Promise.all([
+    call("join",{value:first}),
+    call("join",{value:joinBody(invite.code,"second")}),
+  ]);
+  stores.main.setJSON=write;
+  assert.deepEqual(attempts.map(a=>a.status),[503,404]);
+  assert.equal((await call("join",{value:{...first,person:"brandon"}})).status,401);
+  assert.equal((await call("join",{value:{...first,secret:secret("d")}})).status,401);
+  const retry=await call("join",{value:first});
+  assert.equal(retry.status,200);
+  assert.equal(retry.data.devices.length,2);
+  assert.equal(retry.data.person,"kim");
+  const before=(await stores.main.getMetadata(key)).etag;
+  assert.equal((await call("join",{value:first})).status,200);
+  assert.equal((await stores.main.getMetadata(key)).etag,before);
+});
+
+test("removing a phone invalidates unused invitations, access and outstanding notification work",async()=>{
+  const session=await paired();
+  const {data:invite}=await call("invite",{session});
+  const first=joinBody(invite.code,"speaker");
+  const {data:partner}=await call("join",{value:first});
+  const {data:unused}=await call("invite",{session:partner});
+  const subscription={endpoint:"https://web.push.apple.com/example",keys:{p256dh:"A".repeat(87),auth:"B".repeat(22)}};
+  assert.equal((await call("subscription",{session:partner,value:{subscription}})).status,200);
+  const key="home/"+session.home;
+  const doc=await stores.main.get(key);
+  doc.jobs.pendingAlert={id:"pendingAlert",recipient:"speaker",status:"pending",leaseId:"old",nextAt:Date.now()};
+  await stores.main.setJSON(key,doc);
+  const removal={session,value:{deviceId:"speaker"}};
+  assert.equal((await call("revoke",removal)).status,200);
+  const revoked=await stores.main.get(key);
+  assert.equal(revoked.devices.speaker.subscription,undefined);
+  assert.equal(revoked.jobs.pendingAlert.status,"cancelled");
+  assert.equal(revoked.jobs.pendingAlert.leaseId,undefined);
+  assert.equal((await call("join",{value:joinBody(unused.code,"phone2")})).status,404);
+  assert.equal((await call("join",{value:first})).status,401);
+  assert.equal((await call("snapshot",{method:"GET",session:partner})).status,401);
+  assert.equal((await call("revoke",removal)).status,200);
+  assert.equal((await stores.main.get(key)).revision,revoked.revision);
+});
+
+test("push belongs to only one profile per browser endpoint and duplicate calls are safe",async()=>{
+  const session=await paired();
+  const {data:invite}=await call("invite",{session});
+  const {data:partner}=await call("join",{value:joinBody(invite.code,"other")});
+  const subscription={endpoint:"https://fcm.googleapis.com/example",keys:{p256dh:"B".repeat(87),auth:"C".repeat(22)},extra:"not saved"};
+  const set=async(who,input=subscription)=>call("subscription",{session:who,value:{subscription:input}});
+  assert.equal((await set(session)).status,200);
+  assert.equal((await set(partner)).status,200);
+  const key="home/"+session.home;
+  const d=await stores.main.get(key);
+  assert.equal(d.devices[session.token.split(".")[0]].subscription,undefined);
+  assert.equal(d.devices.other.subscription.endpoint,subscription.endpoint);
+  assert.equal(d.devices.other.subscription.extra,undefined);
+  await set(partner);
+  assert.equal((await stores.main.get(key)).revision,d.revision);
+  assert.equal((await set(partner,{...subscription,endpoint:"https://example.test/no"})).status,400);
+  assert.equal((await set(partner,{...subscription,keys:{auth:"bad"}})).status,400);
+  assert.equal((await set(partner,null)).status,200);
+  assert.equal((await stores.main.get(key)).devices.other.subscription,undefined);
+});
+
+test("invalid identities and incomplete actions never change a household",async()=>{
+  const session=await paired();
+  const key="home/"+session.home;
+  const before=await stores.main.getMetadata(key);
+  for(const input of [session.token,"Bearer "+session.token+".extra","",null]) {
+    const response=await api(new Request("http://local/api?action=snapshot",{
+      headers:{"X-Winnie-Home":session.home,Authorization:input},
+    }));
+    assert.equal(response.status,401);
+  }
+  for(const payload of [null,[],42]) {
+    const value={kind:"profile",protocol:4,operationId:"op",expectedRevision:1,payload};
+    assert.equal((await call("command",{session,value})).status,400);
+  }
+  for(const deviceId of ["__proto__","constructor","toString","no-such-phone"]) {
+    assert.ok([400,404].includes((await call("revoke",{session,value:{deviceId}})).status));
+  }
+  assert.deepEqual(await stores.main.getMetadata(key),before);
+});

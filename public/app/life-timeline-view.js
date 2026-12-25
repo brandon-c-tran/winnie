@@ -1,11 +1,11 @@
-import { lifeTimeline } from "../life-timeline.js?v=4.39";
-import { timelinePhotos } from "./photo-history-view.js?v=4.39";
-import { ageAt, HOMECOMING } from "../lifetime.js?v=4.39";
-import { facts } from "./services.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { hydratePhotos } from "./entries.js?v=4.39";
-import { recollectionsHTML } from "./recollections.js?v=4.39";
-import { state } from "./state.js?v=4.39";
+import { lifeTimeline } from "../life-timeline.js?v=4.40";
+import { timelinePhotos } from "./photo-history-view.js?v=4.40";
+import { ageAt, HOMECOMING } from "../lifetime.js?v=4.40";
+import { facts } from "./services.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { hydratePhotos } from "./entries.js?v=4.40";
+import { recollectionsHTML } from "./recollections.js?v=4.40";
+import { state } from "./state.js?v=4.40";
 
 const BATCH = 8;
 let start = 0,

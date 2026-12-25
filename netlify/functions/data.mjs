@@ -1,8 +1,9 @@
 import { stores } from "../lib/store.mjs";
 import { hash } from "../lib/core.mjs";
-import { json } from "../lib/api.mjs";
+import { json, failure } from "../lib/http.mjs";
+import { admitConnection } from "../lib/connections.mjs";
 // Old clients may read/export, but may never replace the shared log.
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "GET")
     return json(
       {
@@ -17,6 +18,7 @@ export default async (req) => {
     return json({ error: "Missing shared code." }, 400);
   try {
     const { main, legacy } = stores(req);
+    await admitConnection(main, context, "legacy");
     const current = await main.get(`home/${hash(key)}`, { type: "json" });
     if (current)
       return json({
@@ -32,7 +34,7 @@ export default async (req) => {
         events: [],
       },
     );
-  } catch {
-    return json({ error: "Please retry shortly." }, 503);
+  } catch (error) {
+    return failure(error);
   }
 };

@@ -125,7 +125,7 @@ test("a note goes on the fridge", async ({ page }, info) => {
   );
 });
 
-test("History searches and Trends draws the selected-window chart", async ({
+test("History searches and Insights links the selected window to its logs", async ({
   page,
 }, info) => {
   await join(page, code(info));
@@ -135,12 +135,18 @@ test("History searches and Trends draws the selected-window chart", async ({
   await page.locator("#story-search").fill("poop");
   await expect(page.locator("#story-items")).toContainText("Poop");
   await goMenu(page, "insights");
-  await expect(page.locator("#story-items")).toContainText(
-    "Pee and poop, last 28 days",
-  );
+  await expect(page.locator("#pattern-window")).toHaveValue("28");
+  await expect(page.locator("#recent-chart")).toContainText("Timed logs by two-hour window");
+  await page.locator("[data-chart-mode=both]").click();
+  await expect(page.locator(".recent-bar")).toHaveCount(28);
+  await page.locator("#pattern-window").selectOption("7");
+  await page.locator("[data-chart-mode=both]").click();
+  await expect(page.locator(".recent-bar")).toHaveCount(7);
+  await page.locator("[data-evidence=series]").click();
+  await expect(page.locator("[data-source-entry]")).toHaveCount(2);
 });
 
-test("All entries in Trends opens the full History log", async ({
+test("All entries in Insights opens the full History log", async ({
   page,
 }, info) => {
   await join(page, code(info));

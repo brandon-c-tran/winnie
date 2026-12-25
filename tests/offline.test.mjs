@@ -723,3 +723,27 @@ test("a second window can cancel a new log just as the first window reconnects",
   assert.ok(!s.view().events.some((e) => e.id === "mine"));
   s.db.close();
 });
+
+test("a server revision older than the requested one cannot turn sync green or release a queued entry",async()=>{
+  navigator.onLine=false;
+  const s=await client();
+  await s.enqueue("create","saved-offline",{type:"pee",time});
+  await settled(s);
+  const previous=s.request,revision=s.data.snapshot.revision;
+  const sent=[];
+  s.request=async action=>{
+    sent.push(action);
+    return {...s.data.snapshot,revision:revision-1,events:[]};
+  };
+  navigator.onLine=true;
+  await s.flush();
+  assert.match(s.lastError,/confirm the version/);
+  assert.deepEqual(sent,["snapshot"]);
+  assert.equal(s.data.snapshot.revision,revision);
+  assert.equal(s.data.queue.length,1);
+  s.request=previous;
+  await s.flush();
+  assert.equal(s.data.queue.length,0);
+  assert.equal(s.data.snapshot.events.filter(e=>e.id==="saved-offline").length,1);
+  assert.equal(s.lastError,"");
+});

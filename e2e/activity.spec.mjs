@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { code, join, goMenu, goTimeline } from "./helpers.mjs";
 async function read(page) {
   return page.evaluate(async () => {
-    const { readActivity } = await import("/app/activity.js?v=4.39");
+    const { readActivity } = await import("/app/activity.js?v=4.40");
     const state = await readActivity();
     const total = {};
     for (const row of state.rows)
@@ -79,7 +79,7 @@ test("walk suggestion impressions, reviews and successful saves are distinct and
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     for (const [mins, lat, type] of [
       [18, 37.77, "pee"],
       [1, 37.774, "poop"],
@@ -100,7 +100,7 @@ test("walk suggestion impressions, reviews and successful saves are distinct and
   await expect.poll(async () => (await read(page)).total.seen_walk).toBe(1);
   expect((await read(page)).total.used_walk).toBeUndefined();
   await page.evaluate(async () => {
-    const { render } = await import("/app/today.js?v=4.39");
+    const { render } = await import("/app/today.js?v=4.40");
     render();
     render();
   });

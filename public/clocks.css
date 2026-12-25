@@ -1,0 +1,303 @@
+/* Two aligned clocks share the existing room header. No extra row above
+   the log buttons, even when San Francisco is still on yesterday. */
+.hud #hud-time {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 3px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  line-height: 1.1;
+  color: #fff;
+  cursor: pointer;
+}
+.hud #hud-time i {
+  display: none;
+}
+#hud-time span {
+  text-decoration: underline;
+  text-decoration-color: #a4b2e0;
+  text-underline-offset: 3px;
+}
+#hud-time small b {
+  color: var(--pee);
+  font-size: 11px;
+}
+#hud-time small {
+  color: #cedaff;
+  font: 500 12px/1.2 var(--ui);
+}
+.hud #hud-time:active {
+  transform: translateY(2px);
+}
+.hud #hud-time:focus-visible {
+  outline: 2px solid var(--pee);
+}
+.hud #hud-time + .hud-grow {
+  margin-left: -4px;
+}
+@container (max-width: 410px) {
+  .room-stage .hud {
+    gap: 4px;
+  }
+  .room-stage .hud-name {
+    font-size: 22px;
+    gap: 4px;
+  }
+  .room-stage .hud .hud-pill:not(.me) {
+    padding-inline: 3px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .hud #hud-time {
+    font-size: 12px;
+  }
+}
+@container (max-width: 366px) {
+  .room-stage .hud {
+    inset-inline: 8px;
+    gap: 3px;
+  }
+  .room-stage .hud-name {
+    font-size: 20px;
+  }
+  .room-stage .hud-name [data-icon="walk"] {
+    display: none;
+  }
+  .hud #hud-time {
+    padding-inline: 1px;
+  }
+}
+@container (max-width: 302px) {
+  .room-stage .hud {
+    inset-inline: 4px;
+    gap: 3px;
+  }
+  .room-stage .hud-name {
+    font-size: 16px;
+    gap: 1px;
+  }
+  .hud #hud-time,
+  .hud #hud-time small {
+    font-size: 11px;
+  }
+  .hud #hud-time + .hud-grow {
+    display: none;
+  }
+}
+@container (max-width: 280px) {
+  .room-stage .hud #hud-time {
+    justify-items: center;
+  }
+  .room-stage .hud #hud-time i {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    color: var(--pee);
+    font: 600 12px var(--px);
+  }
+  .room-stage .hud #hud-time i::after {
+    content: attr(data-zone);
+  }
+  .room-stage .hud #hud-time span,
+  .room-stage .hud #hud-time small {
+    display: none;
+  }
+  .room-stage .hud #hud-time + .hud-grow {
+    display: block;
+  }
+  .room-stage .hud-name [data-icon="right"] {
+    display: none;
+  }
+  .room-stage .hud #sync-chip {
+    min-width: 44px;
+    overflow-wrap: anywhere;
+  }
+  .room-stage .hud #sync-status {
+    white-space: normal;
+  }
+}
+#clock-settings h2,
+#dialog-title:has(+ #year-print),
+.insight-sources h2 {
+  font: 700 26px/1.1 var(--px);
+  margin-bottom: 8px;
+}
+#clocks-preview {
+  margin: 16px 0;
+  border: 2px solid var(--edge);
+  background: var(--ink);
+  color: #fff;
+}
+.clock-pair {
+  display: flex;
+  align-items: stretch;
+}
+.clock-face {
+  padding: 13px 4px;
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  text-align: center;
+  min-width: 0;
+  align-content: center;
+}
+.clock-face + .clock-face {
+  background: #343b70;
+}
+.clock-face span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: 500 14px/1.25 var(--ui);
+  overflow-wrap: anywhere;
+}
+.clock-face svg {
+  flex: none;
+  color: var(--pee);
+}
+.clock-face strong {
+  font: 700 26px/1.2 var(--px);
+}
+.clock-face small {
+  font: 500 13px var(--ui);
+  color: #cedaff;
+}
+.clock-difference {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunk);
+  min-height: 44px;
+}
+#clock-swap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  padding: 0 12px;
+  font: 600 16px var(--px);
+  color: var(--text);
+  border: 0;
+  border-left: 2px solid var(--line);
+  background: var(--surface);
+  align-self: stretch;
+  min-height: 44px;
+}
+#clock-swap:active {
+  background: var(--sunk);
+}
+#clocks-preview p {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  font: 600 16px/1.25 var(--px);
+  margin: 0;
+  background: var(--sunk);
+  color: var(--text);
+}
+#clock-form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#clock-form label,
+#clock-form p,
+#clock-form .button-row {
+  margin: 0;
+}
+#clock-form select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+#convert-clock {
+  border-block: 1px solid var(--line);
+}
+#convert-clock summary {
+  min-height: 44px;
+  padding: 11px 0;
+  font: 600 17px/1.3 var(--px);
+  cursor: pointer;
+}
+#convert-clock .text-button {
+  margin-top: 5px;
+  min-height: 44px;
+}
+.type-grid.sleep-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#dialog .field-clock {
+  display: block;
+  font: 400 13px/1.4 var(--ui);
+  color: var(--muted);
+  margin-top: 4px;
+}
+#dialog .field-fold {
+  margin: 10px 0;
+}
+#dialog .record-zone {
+  font-variant-numeric: tabular-nums;
+  margin-block: 10px;
+}
+#dialog .record-zone div {
+  color: var(--text);
+  margin-top: 4px;
+}
+@media (max-width: 370px) {
+  .clock-face strong {
+    font-size: 21px;
+  }
+  .clock-face span,
+  .clock-face small {
+    font-size: 12px;
+  }
+}
+
+/* Keep native option pickers, but give their closed state the same
+   contrast and stepped caret on iPhone, Android and the foldable. */
+:is(
+    #clock-form,
+    #photo-metadata-form,
+    .photo-import-row,
+    .field-fold,
+    .rhythm-toolbar,
+    .insight-filters,
+    .comparison-controls
+  )
+  select,
+#wrap-month,
+#walk-month {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23555c88' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E")
+    right 9px center / 10px 6px no-repeat;
+  border-radius: 0;
+  color: var(--text);
+  padding-right: 26px;
+  text-overflow: ellipsis;
+  min-height: 44px;
+}
+@media (prefers-color-scheme: dark) {
+  :is(
+      #clock-form,
+      #photo-metadata-form,
+      .photo-import-row,
+      .field-fold,
+      .rhythm-toolbar,
+      .insight-filters,
+      .comparison-controls
+    )
+    select,
+  #wrap-month,
+  #walk-month {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23c5cffc' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E");
+  }
+}

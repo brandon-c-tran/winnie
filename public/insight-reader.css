@@ -1,0 +1,952 @@
+/* The first page of Insights is a single instrument. Changing the chart
+   or moving its cursor keeps the evidence and source links in place. */
+.recent-insights,
+.life-insights,
+.insight-sources {
+  container-type: inline-size;
+  min-width: 0;
+}
+.recent-insights .rhythm-toolbar,
+.life-insights .insight-filters {
+  margin: 14px 0 0;
+  gap: 12px;
+}
+.recent-insights .rhythm-period {
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  font: 500 14px var(--ui);
+}
+.recent-insights .text-button,
+.insight-sources .text-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: normal;
+  text-align: left;
+}
+.recent-insights .text-button .ic {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.recent-insights .rhythm-period .ic {
+  width: 16px;
+  height: 16px;
+}
+.recent-insights .rhythm-period .text-button {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 15px;
+}
+.recent-feature {
+  padding: 0;
+  gap: 0;
+  display: block;
+  box-shadow: 0 4px var(--drop);
+  margin-bottom: 20px;
+}
+.recent-lead {
+  padding: 14px 16px 15px;
+  color: #fff;
+  background: var(--ink);
+}
+.recent-lead > div {
+  font: 600 16px var(--px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recent-lead > div > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--ink);
+  background: var(--activity);
+}
+.recent-lead h3 {
+  font: 700 clamp(26px, 8.5cqw, 36px)/1.08 var(--px);
+  margin: 8px 0 6px;
+  color: var(--activity);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.recent-lead p {
+  font: 400 14.5px/1.42 var(--ui);
+  text-wrap: pretty;
+}
+.recent-modes,
+.recent-context,
+.recent-axis,
+.recent-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.recent-modes {
+  border-bottom: 1px solid var(--line);
+}
+.recent-modes button,
+.recent-selection button,
+.recent-insights .by-food,
+.recent-groups button,
+.source-log button {
+  appearance: none;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  font: 600 16px/1.15 var(--px);
+}
+.recent-modes button {
+  flex: 1;
+  font-size: clamp(14px, 4.35cqw, 16px);
+}
+.recent-modes button[aria-pressed="true"] {
+  background: var(--sunk);
+  box-shadow: inset 0 -3px var(--text);
+}
+.recent-modes button:active,
+.recent-selection button:not(:disabled):active,
+.recent-groups button:active,
+.source-log button:active,
+.recent-insights .by-food:active {
+  opacity: 0.65;
+}
+.recent-context,
+.recent-empty {
+  padding: 0 12px;
+  gap: 0 10px;
+  flex-wrap: wrap;
+}
+.recent-context > span {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 13px var(--ui);
+}
+.recent-context > span span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.recent-context > span i {
+  background: var(--c);
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ink);
+}
+.recent-empty {
+  padding-block: 5px;
+}
+.recent-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 3px 13px 14px;
+  gap: 5px 8px;
+}
+.recent-scale,
+.recent-axis {
+  font: 500 12px/1.3 var(--ui);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.recent-scale {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  margin: -6px 0;
+  justify-content: space-between;
+}
+.recent-axis {
+  grid-column: 2;
+}
+.recent-bars {
+  display: flex;
+  position: relative;
+  height: clamp(94px, 29cqw, 136px);
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) top /
+    100% 25%;
+  border-bottom: 1px solid var(--muted);
+}
+.recent-bar {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 0;
+}
+.recent-bar i {
+  background: var(--fill, var(--activity));
+  width: calc(100% - 4px);
+  max-width: 40px;
+  height: var(--height);
+  opacity: 0.75;
+  min-height: 2px;
+  box-shadow: inset 0 2px var(--ink);
+}
+.recent-bar.chosen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sunk);
+}
+.recent-bar.chosen i {
+  position: relative;
+  opacity: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.recent-bar.chosen::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--text);
+}
+[data-density="28"] .recent-bar i {
+  width: calc(100% - 2px);
+}
+[data-density="90"] .recent-bar i {
+  width: max(1px, 100% - 1px);
+  box-shadow: none;
+}
+[data-density="90"] .recent-bar.chosen i {
+  outline: 1px solid var(--text);
+  outline-offset: 0;
+}
+.recent-selection {
+  display: grid;
+  gap: 3px;
+  margin: 0 12px 12px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+.recent-selection button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunk);
+  min-height: 48px;
+}
+#recent-open {
+  flex-wrap: wrap;
+  position: relative;
+  justify-content: space-between;
+  column-gap: 6px;
+  padding: 6px 24px 6px 9px;
+  font: 500 14px/1.3 var(--ui);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+#recent-open .ic {
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  right: 8px;
+}
+#recent-open strong {
+  font: 600 16px/1.18 var(--px);
+}
+#recent-open:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.recent-bar b,
+#recent-compare > span::before {
+  content: "";
+  height: 3px;
+  background: var(--ink);
+  outline: 1px solid white;
+}
+.recent-bar b {
+  position: absolute;
+  width: min(14px, 65%);
+  bottom: var(--height);
+  margin-bottom: -2px;
+  pointer-events: none;
+}
+[data-density="90"] .recent-bar b {
+  outline: 0;
+  height: 2px;
+  width: 100%;
+  box-shadow:
+    0 1px white,
+    0 -1px white;
+}
+.recent-feature #recent-compare:not([hidden]) {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 6px;
+  flex-wrap: wrap;
+  width: calc(100% - 24px);
+  min-height: 44px;
+  margin: -7px 12px 4px;
+  padding: 6px 4px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font: 500 13px/1.36 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+#recent-compare > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#recent-compare > span::before {
+  width: 13px;
+}
+#recent-compare strong {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 500;
+}
+#recent-compare .ic {
+  width: 12px;
+  height: 12px;
+}
+#recent-compare:disabled {
+  opacity: 1;
+}
+#recent-compare:not(:disabled):active {
+  background: var(--sunk);
+}
+.recent-insights .rhythm-question,
+.recent-insights .recent-groups {
+  display: block;
+  border: 0;
+  border-top: 2px solid var(--line);
+  padding: 15px 0 10px;
+  margin: 0;
+  background: transparent;
+}
+.recent-insights .rhythm-question h3,
+.recent-insights .rhythm-question summary,
+.recent-insights .recent-groups h3 {
+  border: 0;
+  padding: 0;
+  font: 700 21px/1.18 var(--px);
+}
+.recent-insights summary {
+  min-height: 44px;
+  cursor: pointer;
+  align-content: center;
+}
+.recent-insights .rhythm-question p,
+.recent-insights .recent-groups p {
+  margin: 8px 0;
+  text-wrap: pretty;
+  font-size: 14.5px;
+}
+.recent-insights .rhythm-question .fine {
+  font-size: 13px;
+  color: var(--muted);
+}
+.recent-insights .lag-scale,
+.recent-insights .night-range,
+.recent-insights .night-comparison {
+  margin: 14px 0 6px;
+}
+.recent-insights .night-comparison div,
+.recent-insights .night-range div {
+  min-width: 0;
+}
+.recent-insights .rhythm-question .evidence-link {
+  font-size: 16px;
+}
+.recent-groups button,
+.recent-insights .by-food {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 10px 2px 12px;
+  column-gap: 12px;
+  align-items: center;
+  font: 500 15px/1.3 var(--ui);
+  overflow-wrap: anywhere;
+}
+.recent-groups button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  border-bottom: 1px solid var(--line);
+}
+.recent-groups button small {
+  font: 400 13px var(--ui);
+  color: var(--muted);
+  display: block;
+  margin-top: 3px;
+}
+.recent-groups button i {
+  position: absolute;
+  height: 4px;
+  width: var(--size);
+  bottom: 0;
+  left: 0;
+  background: var(--meal);
+}
+.groomed button i {
+  background: var(--groom);
+}
+.recent-insights .by-food {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 16px;
+  border-bottom: 1px solid var(--line);
+}
+.by-food .ic {
+  grid-area: 1/3/3/4;
+}
+.recent-insights .rhythm-method {
+  border-top: 1px solid var(--line);
+}
+.insight-sources h2 {
+  overflow-wrap: anywhere;
+}
+.insight-sources .evidence-list {
+  margin: 10px 0;
+  gap: 0;
+}
+.source-group > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+  background: var(--sunk);
+  font: 500 13px var(--ui);
+  padding: 6px 8px;
+  margin: 0;
+}
+.source-log {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+.source-log .evidence-entry {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  padding: 9px 10px 9px 0;
+  text-align: left;
+  font: 400 14px/1.4 var(--ui);
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.source-log b {
+  display: block;
+  font: 600 17px/1.2 var(--px);
+}
+.source-log small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.source-log [data-source-replay] {
+  display: grid;
+  place-items: center;
+  border-left: 1px solid var(--line);
+}
+.insight-sources [data-source-more] {
+  width: 100%;
+}
+@container (max-width: 335px) {
+  .recent-insights .rhythm-toolbar,
+  .life-insights .insight-filters {
+    gap: 8px;
+  }
+  .recent-insights .rhythm-period,
+  .recent-insights .rhythm-period .text-button {
+    font-size: 13px;
+  }
+  .recent-context {
+    padding: 0 9px;
+    gap: 0 6px;
+  }
+  .recent-context > span {
+    font-size: 12px;
+  }
+  .recent-lead {
+    padding: 12px;
+  }
+  .recent-selection {
+    margin-inline: 8px;
+  }
+  #recent-open {
+    display: grid;
+    text-align: left;
+    gap: 2px;
+  }
+  .recent-plot {
+    margin-inline: 9px;
+  }
+  .recent-scale,
+  .recent-axis {
+    font-size: 11px;
+  }
+}
+@container (max-width: 259px) {
+  .recent-insights .rhythm-toolbar select,
+  .life-insights .insight-filters select {
+    padding-inline: 5px;
+  }
+  .recent-insights .rhythm-period {
+    display: grid;
+    justify-items: start;
+    margin-top: 8px;
+  }
+  .recent-context {
+    display: grid;
+    align-content: start;
+    margin-top: 8px;
+  }
+  .recent-lead h3 {
+    font-size: 23px;
+  }
+  .recent-modes button {
+    font-size: 13px;
+  }
+  .recent-insights .night-range,
+  .recent-insights .night-comparison {
+    grid-template-columns: 1fr;
+  }
+  .source-log .evidence-entry {
+    grid-template-columns: minmax(0, 1fr) 12px;
+  }
+  .source-log .wrap-glyph {
+    display: none;
+  }
+}
+
+/* One scale across the selected calendar months. */
+.life-insights .insights-range {
+  align-items: center;
+  margin: 0;
+  min-height: 44px;
+}
+.life-insights .insights-range p {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.month-report {
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  box-shadow: 0 4px var(--drop);
+  margin-bottom: 18px;
+}
+.month-nav {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  color: white;
+  background: var(--ink);
+  padding: 5px;
+}
+.month-nav button,
+#month-values button,
+.count-row button {
+  min-height: 44px;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: 500 14px/1.35 var(--ui);
+}
+.month-nav button {
+  display: grid;
+  place-items: center;
+}
+.month-nav button:not(:disabled):active,
+#month-values button:not(:disabled):active,
+.count-row button:active {
+  opacity: 0.65;
+}
+#insight-month {
+  border: 0;
+  color: white;
+  font: 600 clamp(17px, 6cqw, 23px) var(--px);
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  text-align-last: center;
+  padding: 0 18px;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23ffe798' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E")
+    right 4px center / 10px 6px no-repeat;
+}
+#insight-month option {
+  color: white;
+  background: var(--ink);
+}
+.month-unit {
+  padding: 0 14px 14px;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  background: var(--ink);
+  color: white;
+  text-wrap: balance;
+}
+#month-values {
+  display: flex;
+  margin: 12px;
+  gap: 8px;
+}
+#month-values button {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  row-gap: 3px;
+  padding: 8px 10px 10px;
+  background: var(--sunk);
+  box-shadow: inset 0 -3px var(--swatch);
+}
+#month-values button:disabled {
+  opacity: 1;
+  color: var(--muted);
+  box-shadow: none;
+}
+#month-values button:only-child {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+#month-values button:only-child strong {
+  grid-area: 1/2/3/3;
+  justify-self: end;
+}
+#month-values button span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 16px var(--px);
+}
+#month-values .ic {
+  background: var(--swatch);
+  color: var(--ink);
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+}
+#month-values strong {
+  font: 700 30px/1.12 var(--px);
+  text-align: right;
+}
+#month-values small {
+  font: 500 13px var(--ui);
+}
+.month-graph {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  margin: 22px 14px 8px;
+}
+.month-points {
+  display: flex;
+  position: relative;
+  height: clamp(106px, 32cqw, 158px);
+  border-bottom: 1px solid var(--muted);
+  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) top /
+    100% 25%;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.month-column {
+  flex: 1;
+  position: relative;
+}
+.month-column.era-change::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px dashed var(--muted);
+}
+.month-column.chosen {
+  background: var(--sunk);
+}
+.month-column.chosen::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-bottom: 3px solid var(--text);
+}
+.month-column i {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: clamp(4px, 62%, 10px);
+  aspect-ratio: 1;
+  background: var(--dot);
+  border: 1.5px solid var(--ink);
+  z-index: 1;
+}
+.month-column i.second {
+  transform: translate(-50%, 50%) rotate(45deg);
+}
+.month-column i.sparse {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--dot);
+}
+.month-column.chosen i {
+  border-width: 2px;
+  width: clamp(6px, 72%, 13px);
+  z-index: 2;
+}
+.month-column.same i {
+  width: clamp(6px, 78%, 12px);
+  clip-path: inset(0 50% 0 0);
+}
+.month-column.same i.second {
+  clip-path: inset(0 0 0 50%);
+  transform: translate(-50%, 50%);
+}
+.month-column.same.chosen i {
+  width: clamp(7px, 86%, 16px);
+}
+.month-foot {
+  margin: 10px 14px 14px;
+  font: 400 13px/1.4 var(--ui);
+  color: var(--muted);
+}
+.life-insights .insight-section:has(> .chart-data:only-child) {
+  padding: 4px 0;
+}
+.life-insights .chart-data:only-child {
+  margin: 0;
+}
+.life-insights .chart-data summary {
+  align-content: center;
+}
+.life-insights .chart-table button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--sunk);
+}
+.life-insights .chart-table th {
+  background: var(--ground);
+}
+.life-insights .chart-table th:first-child {
+  position: sticky;
+  left: 0;
+}
+.life-insights .month-inspector .secondary {
+  width: calc(100% - 8px);
+  margin-inline: 4px;
+}
+.life-insights .insight-method summary {
+  text-wrap: balance;
+}
+.life-insights .chart-heading {
+  flex-wrap: wrap;
+}
+.life-insights .chart-heading h2 {
+  flex-basis: 150px;
+}
+.life-insights .clock-table .month-clocks {
+  grid-template-columns: 0.9fr 1fr 1fr;
+}
+.life-insights .chart-data tr:has([aria-pressed="true"]) {
+  background: var(--sunk);
+}
+
+/* The two month columns keep the same order in every row. */
+.life-changes {
+  container-type: inline-size;
+}
+.life-changes > h2 {
+  margin: 14px 0 12px;
+}
+.life-changes .comparison-controls {
+  row-gap: 10px;
+}
+.life-changes .comparison-controls label {
+  margin: 0;
+}
+.life-changes #compare-result {
+  margin-top: 15px;
+}
+.compare-report {
+  border-color: var(--edge);
+}
+.compare-report h3 {
+  color: var(--record);
+  font: 700 clamp(21px, 7cqw, 28px)/1.08 var(--px);
+  text-wrap: balance;
+}
+.comparison-values button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.comparison-values button b {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.comparison-values button .ic {
+  width: 11px;
+  height: 11px;
+}
+.comparison-values button:only-child {
+  grid-column: 1/-1;
+}
+.compare-report .comparison-values strong {
+  font: 700 32px/1.08 var(--px);
+  font-variant-numeric: tabular-nums;
+}
+.compare-counts {
+  padding: 14px 12px 4px;
+  border-block: 1px solid var(--line);
+}
+.compare-counts h4 {
+  font: 700 20px/1.2 var(--px);
+  margin: 0;
+}
+.compare-counts p {
+  margin: 6px 0 12px;
+}
+.compare-counts summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.compare-counts .count-row {
+  display: grid;
+  grid-template-columns: 62px repeat(var(--months), minmax(0, 1fr));
+  font: 500 13px var(--ui);
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.count-row > b {
+  font: 500 13px/1.4 var(--ui);
+  color: var(--muted);
+}
+.count-row button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 0 7px 4px;
+  background: var(--ground);
+}
+.count-row button > span {
+  position: absolute;
+  width: var(--size);
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: var(--muted);
+}
+.count-row button:last-child > span {
+  background: var(--record);
+}
+.count-row button .ic {
+  width: 10px;
+  height: 10px;
+}
+.count-row .count-blank {
+  color: var(--muted);
+  text-align: center;
+}
+.life-changes .compare-counts details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+@container (max-width: 316px) {
+  #month-values {
+    margin: 8px;
+  }
+  #month-values button {
+    padding-inline: 7px;
+  }
+  #month-values button:only-child strong {
+    font-size: 24px;
+  }
+  .month-nav {
+    padding: 1px;
+  }
+  #insight-month {
+    font-size: 17px;
+  }
+  .life-insights .chart-table td,
+  .life-insights .chart-table th {
+    padding-inline: 5px;
+  }
+  .life-insights .month-clocks {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .life-insights .month-clocks b {
+    font-size: 14px;
+  }
+  .compare-counts .count-row {
+    grid-template-columns: 54px repeat(var(--months), minmax(0, 1fr));
+    gap: 4px;
+  }
+  .count-row button {
+    font-size: 13px;
+  }
+}
+@container (max-width: 250px) {
+  #month-values button:only-child {
+    display: flex;
+    align-items: start;
+    flex-direction: column;
+  }
+  #month-values button span,
+  #month-values button small {
+    font-size: 13px;
+  }
+  #month-values .ic {
+    display: none;
+  }
+  .life-insights .month-clocks b {
+    font-size: 13px;
+  }
+  .life-changes .comparison-controls {
+    grid-template-columns: 1fr;
+  }
+  .life-changes .comparison-values {
+    margin-inline: 7px;
+    gap: 5px;
+  }
+  .life-changes .comparison-values button {
+    padding: 6px;
+  }
+  .compare-counts {
+    padding-inline: 6px;
+  }
+  .count-row .ic {
+    display: none;
+  }
+  .count-row button {
+    padding-inline: 4px;
+  }
+}

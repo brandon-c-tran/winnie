@@ -1,36 +1,32 @@
-import { track } from "./activity.js?v=4.39";
-import { renderRoutineTimes } from "./routine-view.js?v=4.39";
-import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.39';
-import { renderLifetime, changesHTML, bindChanges } from './lifetime-view.js?v=4.39';
-import { recordDay } from '../lifetime.js?v=4.39';
-import { clearPhotoMonth, renderPhotoHistory } from "./photo-history-view.js?v=4.39";
-import { renderMemories } from "./memories-view.js?v=4.39";
-import { foodPoopStats } from "../pantry.js?v=4.39";
+import { track } from "./activity.js?v=4.40";
+import { renderRoutineTimes } from "./routine-view.js?v=4.40";
+import { lifeInsightsHTML, bindLifeInsights } from './life-insights-view.js?v=4.40';
+import { bindChanges } from "./compare-view.js?v=4.40";
+import { renderLifetime, changesHTML } from './lifetime-view.js?v=4.40';
+import { recordDay } from '../lifetime.js?v=4.40';
+import { clearPhotoMonth, renderPhotoHistory } from "./photo-history-view.js?v=4.40";
+import { renderMemories } from "./memories-view.js?v=4.40";
+import { foodPoopStats } from "../pantry.js?v=4.40";
 // History, Trends, and Photos: search, filters, counters, charts, evidence.
-import { placeLabel } from "../places.js?v=4.39";
-import { advanceDay } from "../care-plans.js?v=4.39";
-import { elapsed } from "../care-state.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import {
-  rhythmInsights,
-  clockMinute,
-  durationLabel,
-  localParts,
-} from "../insights.js?v=4.39";
-import { insightsView } from "../insight-view.js?v=4.39";
-import { html, openDialog } from "./ui.js?v=4.39";
-import { $, TYPES, dateLabel, esc, person } from "./format.js?v=4.39";
-import { facts, places } from "./services.js?v=4.39";
-import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.39";
-import { addPhotos } from "./photos.js?v=4.39";
-import { earlierSheet } from "./logging.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { renderCalendarHistory } from './calendar-view.js?v=4.39';
-import { renderPhotoDiscovery } from './photo-discovery-view.js?v=4.39';
+import { placeLabel } from "../places.js?v=4.40";
+import { elapsed } from "../care-state.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { rhythmInsights } from "../insights.js?v=4.40";
+import { recentProfile } from "../recent.js?v=4.40";
+import { bindRecent, chartMode } from "./recent-view.js?v=4.40";
+import { insightsView } from "../insight-view.js?v=4.40";
+import { html } from "./ui.js?v=4.40";
+import { labelDay } from "../time-zone.js?v=4.40";
+import { $, TYPES, esc, person } from "./format.js?v=4.40";
+import { facts, places } from "./services.js?v=4.40";
+import { entry, eventLabel, hydratePhotos } from "./entries.js?v=4.40";
+import { addPhotos } from "./photos.js?v=4.40";
+import { earlierSheet } from "./logging.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { renderCalendarHistory } from './calendar-view.js?v=4.40';
+import { renderPhotoDiscovery } from './photo-discovery-view.js?v=4.40';
 
-let patternDays = 28,
-  insightData = null,
-  evidenceLimit = 30;
+let patternDays = 28;
 
 // On an open book the search page has room for recent care beside the
 // results. Keep the same single disclosure at the end of the phone list.
@@ -108,7 +104,7 @@ export function renderStory() {
           .slice(0, state.limit)
           .map(
             (e, i, a) =>
-              `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + dateLabel(new Date(recordDay(e)+"T12:00").getTime()) + "</h2>" : ""}${entry(e, { photoRecord: withPhotos || e.type === "moment" })}`,
+              `${i === 0 || recordDay(e) !== recordDay(a[i - 1]) ? '<h2 class="history-day">' + labelDay(recordDay(e)) + "</h2>" : ""}${entry(e, { photoRecord: withPhotos || e.type === "moment" })}`,
           )
           .join("")
       : '<div class="empty"><h3>' +
@@ -237,168 +233,53 @@ $("photo-clear").onclick = () => {
   renderStory();
 };
 export function renderPatterns() {
-  insightData = rhythmInsights(facts(), patternDays);
   $("story-count").textContent = "";
   $("load-more").hidden = true;
-  html(
-    "story-items",
-    state.insightView === "lifetime" ? lifeInsightsHTML() : state.insightView === "compare" ? changesHTML(facts()) : insightsView(insightData, state.insightTopic,
-      (["pee","poop"].includes(state.insightTopic) ? countsHTML(insightData) : "") +
-      (state.insightTopic === "poop" ? foodPoopHTML(insightData.recent) : "")),
-  );
-  document.querySelectorAll('[data-insights-view]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.insightsView === state.insightView));
-    b.onclick = () => { state.insightView = b.dataset.insightsView; renderPatterns(); b.focus(); };
+  document.querySelectorAll("[data-insights-view]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.insightsView === state.insightView));
+    b.onclick = () => {
+      state.insightView = b.dataset.insightsView;
+      renderPatterns();
+      b.focus({preventScroll:true});
+    };
   });
-  if (state.insightView === "compare") return bindChanges();
-  if (state.insightView === "lifetime") return bindLifeInsights(renderPatterns);
-  if ($("routine-times")) renderRoutineTimes(facts(), state.insightTopic, patternDays);
+  if (state.insightView === "compare") {
+    html("story-items",changesHTML(facts()));
+    return bindChanges();
+  }
+  if (state.insightView === "lifetime") {
+    html("story-items",lifeInsightsHTML());
+    return bindLifeInsights(renderPatterns);
+  }
+  const d = rhythmInsights(facts(),patternDays);
+  const topic = state.insightTopic;
+  const profile = recentProfile(d,topic);
+  const quality = topic==="poop" ? foodPoopStats(d.recent,{sources:true}) : [];
+  const extra = quality.length ? foodPoopHTML(quality) : "";
+  html("story-items",insightsView(d,topic,extra,profile,chartMode(profile,d)));
+  if ($("routine-times")) renderRoutineTimes(facts(),topic,patternDays);
+  const changeDays = days => {
+    patternDays = days;
+    renderPatterns();
+    $("pattern-window").focus({preventScroll:true});
+  };
+  bindRecent(profile,d,quality,changeDays);
   $("insight-activity").onchange = e => {
     state.insightTopic = e.target.value;
     renderPatterns();
-    $("insight-activity").focus();
+    $("insight-activity").focus({preventScroll:true});
   };
-  $("pattern-window").onchange = (e) => {
-    patternDays = Number(e.target.value);
-    renderPatterns();
-    $("pattern-window").focus();
-  };
+  $("pattern-window").onchange = e => changeDays(Number(e.target.value));
 }
-function foodPoopHTML(events) {
-  const rows = foodPoopStats(events);
-  const total = rows.reduce((n, r) => n + r.tagged, 0);
-  const body =
-    total < 3
-      ? `<p class="muted">Not enough tagged poops yet.</p>`
-      : rows
-          .map((r) => {
-            const pct = (n) => ((n / r.tagged) * 100).toFixed(0);
-            return `<div class="by-food"><b>${esc(r.food)}</b><span class="q-bar" role="img" aria-label="${esc(r.food)}: ${r.firm} firm, ${r.soft} soft, ${r.loose} loose"><i class="firm" style="width:${pct(r.firm)}%"></i><i class="soft" style="width:${pct(r.soft)}%"></i><i class="loose" style="width:${pct(r.loose)}%"></i></span><span class="muted">${r.soft + r.loose} of ${r.tagged} soft or loose</span></div>`;
-          })
-          .join("");
-  return `<section class="rhythm-answer"><h3>Poop by food</h3><p class="muted">The first poop before the next meal, within 24 hours. Both entries must fall in this period.</p>${body}<div class="legend"><span><i class="firm"></i>Firm</span><span><i class="soft"></i>Soft</span><span><i class="loose"></i>Loose</span></div></section>`;
-}
-function countsHTML({ start, recent }) {
-  const days = Array.from({ length: patternDays }, (_, i) => advanceDay(start, i, "day"));
-  const counts = new Map(days.map(day => [day, [day, 0, 0]]));
-  for (const event of recent) {
-    if (event.type !== "pee" && event.type !== "poop") continue;
-    const row = counts.get(localParts(event.time).day);
-    row[event.type === "pee" ? 1 : 2]++;
-  }
-  const rows = [...counts.values()];
-  const max = Math.max(1, ...rows.map(([, p, q]) => p + q)),
-    logged = rows.filter(([, p, q]) => p + q),
-    avg = (n) =>
-      logged.length
-        ? (logged.reduce((s, r) => s + r[n], 0) / logged.length).toFixed(1)
-        : "–";
-  const short = (k) =>
-    new Date(k + "T12:00").toLocaleDateString([], {
-      month: "short",
-      day: "numeric",
-    });
-  return `<section class="rhythm-answer"><h3>Pee and poop, last ${patternDays} days</h3><div class="counts ${patternDays > 28 ? "dense" : ""}" role="img" aria-label="${rows.map(([k, p, q]) => `${short(k)}: ${p} pee, ${q} poop`).join("; ")}">${rows.map(([, p, q]) => `<span class="day">${p ? `<span class="seg-pee" style="height:${(p / max) * 100}%"></span>` : ""}${q ? `<span class="seg-poop" style="height:${(q / max) * 100}%"></span>` : ""}</span>`).join("")}</div><div class="rhythm-axis"><span>${short(days[0])}</span><span>Today</span></div><div class="legend"><span><i style="background:var(--pee)"></i>Pee</span><span><i style="background:var(--poop)"></i>Poop</span><span>On days with logs: ${avg(1)} pee, ${avg(2)} poop</span></div></section>`;
-}
-export function showEvidence(key, more = false) {
-  state.evidenceKey = key;
-  evidenceLimit = more ? evidenceLimit + 30 : 30;
-  const d = insightData,
-    p = d.potty[state.insightTopic],
-    all = new Map(facts().map((e) => [e.id, e]));
-  let title, rows, description;
-  if (key === "meals") {
-    title = "Meals followed by a poop";
-    description =
-      d.afterMeals.pairs.length +
-      " matched pairs from " +
-      d.afterMeals.meals +
-      " meals with a full four-hour window.";
-    rows = d.afterMeals.pairs.map((p) => ({
-      ids: [p.meal, p.poop],
-      time: p.time,
-      gap: p.minutes,
-    }));
-  } else if (key === "gaps") {
-    title = "Between daytime " + state.insightTopic + " breaks";
-    description = "Consecutive entries on the same day, between 6am and 10pm.";
-    rows = p.gaps.map((g) => ({
-      ids: [g.before, g.after],
-      time: g.time,
-      gap: g.minutes,
-    }));
-  } else {
-    const n =
-      key === "early-nights"
-        ? d.oldNight
-        : key === "past-nights"
-          ? d.pastNight
-          : d.night;
-    const ids = key === "times" ? p.ids : n.ids;
-    title =
-      key === "times"
-        ? "His recorded " + state.insightTopic + " times"
-        : key === "early-nights"
-          ? "His earliest recorded nights"
-          : key === "past-nights"
-            ? "Nights in the previous period"
-            : "His recent recorded nights";
-    description =
-      key === "times"
-        ? "The entries behind the time-of-day pattern."
-        : "Completed night intervals used in this comparison.";
-    rows = ids.map((id) => ({ ids: [id], time: all.get(id)?.time || 0 }));
-  }
-  rows.sort((a, b) => b.time - a.time);
-  const rowHTML = rows
-    .slice(0, evidenceLimit)
-    .map(
-      (row) =>
-        '<div class="evidence-row"><p>' +
-        new Date(row.time).toLocaleDateString("en-US", {
-          timeZone: "America/Los_Angeles",
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }) +
-        (row.gap != null ? "<span>" + durationLabel(row.gap) + " apart</span>" : "") +
-        "</p><div>" +
-        row.ids
-          .map((id) => {
-            const e = all.get(id);
-            if (!e) return "";
-            return (
-              '<button class="evidence-entry" data-open="' +
-              esc(id) +
-              '"><span>' +
-              esc(TYPES[e.type]?.[1] || e.type) +
-              "</span><strong>" +
-              clockMinute(localParts(e.time).minute) +
-              (e.end_time
-                ? " → " + clockMinute(localParts(e.end_time).minute)
-                : "") +
-              '</strong><span aria-hidden="true">↗</span></button>'
-            );
-          })
-          .join("") +
-        "</div></div>",
-    )
-    .join("");
-  openDialog(
-    '<h2 id="dialog-title">' +
-      title +
-      '</h2><p class="fine">' +
-      description +
-      ' Times are in San Francisco.</p><div class="evidence-list">' +
-      rowHTML +
-      "</div>" +
-      (rows.length > evidenceLimit
-        ? '<button class="secondary small" data-evidence-more>Show more entries</button>'
-        : "") +
-      '<p class="fine">Showing ' +
-      Math.min(evidenceLimit, rows.length) +
-      " of " +
-      rows.length +
-      ".</p>",
-  );
+
+function foodPoopHTML(rows) {
+  const total = new Set(rows.flatMap(r=>r.pairs.map(p=>p.ids[1]))).size;
+  if (total < 3) return "";
+  const body = rows.map((r,i) => {
+    const pct = n => n/r.tagged*100;
+    return `<button data-evidence="quality-${i}" class="by-food"><b>${esc(r.food)}</b><span class="q-bar" role="img" aria-label="${esc(r.food)}, ${r.firm} firm, ${r.soft} soft, ${r.loose} loose"><i class="firm" style="width:${pct(r.firm)}%"></i><i class="soft" style="width:${pct(r.soft)}%"></i><i class="loose" style="width:${pct(r.loose)}%"></i></span><span class="muted">${r.soft+r.loose} of ${r.tagged} soft or loose</span>${icon("right","ic sm")}</button>`;
+  }).join("");
+  return `<section class="rhythm-question"><h3>Poop by food</h3>
+    <p class="fine">The first poop before the next meal, within 24 hours. Both logs must be in this period. Mixed meals appear under each food.</p>
+    ${body}<div class="legend"><span><i class="firm"></i>Firm</span><span><i class="soft"></i>Soft</span><span><i class="loose"></i>Loose</span></div></section>`;
 }

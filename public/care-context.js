@@ -1,21 +1,30 @@
 // Care prompts use recorded events already visible on this device. A second
 // nearby log may be intentional, so it must always remain possible to save it.
-import { careDay, advanceDay } from "./care-plans.js?v=4.39";
+import { clocks, partsAt, viewDay as careDay, shortDateAt, timeAt, zoneTag, PACIFIC } from "./time-zone.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.40";
 
 const minute = 60000;
-const sfClock = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const sfDate = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
-  month: "short",
-  day: "numeric",
-});
 const unknown = new Set(["day", "date", "unknown", "interval"]);
 export const hasClock = (e) =>
   Number.isFinite(e?.time) && !unknown.has(e.time_precision);
+const dayCache=new Map();
+export function recordDay(e) {
+  const m=e.type === "moment" && e.photos?.length === 1 ? e.photos[0].metadata : null;
+  if(m?.wall && m.capturedAt === e.time)return m.wall.slice(0,10);
+  if(e.time_precision==="date" && e.provenance?.calendarDate && !e.provenance.reviewed)
+    return e.provenance.calendarDate;
+  const zone=e.timezone || PACIFIC, key=zone+"|"+e.time;
+  if(dayCache.has(key)) return dayCache.get(key);
+  try {
+    const day=partsAt(e.time,zone).day;
+    if(dayCache.size>20000)dayCache.clear();
+    dayCache.set(key,day);
+    return day;
+  } catch {return new Date(e.time).toISOString().slice(0,10);}
+}
+// Calendar-only records have no instant to convert when the phones differ.
+export const activityDay = e => hasClock(e) ? careDay(e.time) : recordDay(e);
+
 export const partnerOf = (person) =>
   person === "kim" ? "brandon" : person === "brandon" ? "kim" : null;
 
@@ -23,19 +32,19 @@ export const partnerOf = (person) =>
 // stack yesterday above the time without parsing translated display text.
 export function careTime(e, now = Date.now(), away = false) {
   if (!Number.isFinite(e?.time)) return { day: "", time: "Time unknown" };
-  const day = careDay(e.time),
+  const day = activityDay(e),
     today = careDay(now);
   const date =
     day === today
       ? "Today"
       : day === advanceDay(today, -1, "day")
         ? "Yesterday"
-        : sfDate.format(e.time);
+        : shortDateAt(Date.parse(day+"T12:00Z"),"UTC");
   if (!hasClock(e)) return { day: date, time: "" };
   return {
     day: date === "Today" ? "" : date,
     time: (e.time_precision === "approx" ? "About " : "") +
-      sfClock.format(e.time) + (away ? " SF" : ""),
+      timeAt(e.time) + (away ? " " + (clocks.zone === PACIFIC ? "SF" : zoneTag(clocks.zone, e.time)) : ""),
   };
 }
 

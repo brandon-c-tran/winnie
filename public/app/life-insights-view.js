@@ -1,10 +1,13 @@
-import { lifetimeInsights } from "../life-insights.js?v=4.39";
-import { clocksHTML } from "./routine-view.js?v=4.39";
-import { ageAt, ERAS } from "../lifetime.js?v=4.39";
-import { facts } from "./services.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { openHistory } from "./nav.js?v=4.39";
+import { bindMonths, monthReader } from "./month-reader.js?v=4.40";
+import { lifetimeInsights, monthProfile } from "../life-insights.js?v=4.40";
+import { clocksHTML } from "./routine-view.js?v=4.40";
+import { ageAt, ERAS } from "../lifetime.js?v=4.40";
+import { facts } from "./services.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { openHistory } from "./nav.js?v=4.40";
 
+let profile, visibleMonths;
+const saved = new Map();
 let chart = "bathroom",
   horizon = "all",
   rhythm = "pee",
@@ -18,26 +21,6 @@ const label = (m) =>
 const num = (n) => (n === null ? "—" : Number(n.toFixed(1)).toLocaleString());
 const monthButton = (m) =>
   `<button class="text-button" data-insight-month="${m.month}" aria-pressed="${selected === m.month}">${label(m.month)}</button>`;
-function plot(months, series, unit) {
-  const W = 520,
-    H = 190,
-    left = 34,
-    bottom = 154,
-    top = 15,
-    step = (W - left - 16) / Math.max(1, months.length - 1);
-  const max = Math.max(
-      1,
-      ...months.flatMap((m) => series.map((s) => s.value(m) || 0)),
-    ),
-    cap = Math.ceil(max);
-  const x = (i) => (months.length === 1 ? (W + left) / 2 : left + i * step),
-    y = (n) => bottom - (n / cap) * (bottom - top);
-  const ticks = [0, cap / 2, cap];
-  return `<p class="plot-unit">${esc(unit)}</p><svg class="life-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(unit)} by month. Exact values and source entries below.">
-  ${ticks.map((t) => `<line x1="${left}" x2="${W - 10}" y1="${y(t)}" y2="${y(t)}" class="plot-grid"/><text x="${left - 8}" y="${y(t) + 4}" text-anchor="end">${num(t)}</text>`).join("")}
-  ${months.map((m, i) => `${i === 0 || m.era !== months[i - 1].era ? `<line x1="${x(i)}" x2="${x(i)}" y1="${top}" y2="${bottom}" class="plot-era"/>` : ""}${i === 0 || i === Math.floor((months.length - 1) / 2) || i === months.length - 1 ? `<text x="${x(i)}" y="178" text-anchor="${i === 0 ? "start" : i === months.length - 1 ? "end" : "middle"}">${label(m.month)}</text>` : ""}`).join("")}
-  ${series.map((s) => months.map((m, i) => (s.value(m) === null ? "" : `<circle cx="${x(i)}" cy="${y(s.value(m))}" r="5" fill="${s.count(m) < 5 ? "var(--ground)" : `var(--${s.color})`}" stroke="var(--${s.color})" stroke-width="${s.count(m) < 5 ? 3 : 1}"><title>${label(m.month)}: ${s.name} ${num(s.value(m))} ${unit}</title></circle>`)).join("")).join("")}</svg>`;
-}
 const table = (months, columns) =>
   `<details class="chart-data"><summary>Values and source entries</summary><div class="chart-table"><table><thead><tr><th>Month</th>${columns.map((c) => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${months.map((m) => `<tr><th>${monthButton(m)}</th>${columns.map((c) => `<td>${esc(String(c[1](m)))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
 export function lifeInsightsHTML() {
@@ -48,32 +31,35 @@ export function lifeInsightsHTML() {
     placeMax = Math.max(1, ...months.map((m) => m.cumulativePlaces));
   const rows = months.flatMap((m) => m.rows),
     photoCount = months.reduce((n, m) => n + m.photos.length, 0);
-  if (!months.some((m) => m.month === selected))
-    selected = months.at(-1)?.month || "";
-  return `<div class="life-insights"><div class="insight-filters"><label>Show<select id="life-chart">${[["bathroom","Bathroom"],["meal","Meal times"],["pee","Pee times"],["poop","Poop times"],["sleep","Sleep"],["memories","Photos & places"]].map(([key,title]) => `<option value="${key}" ${chart === key ? "selected" : ""}>${title}</option>`).join("")}</select></label><label>Period<select id="life-horizon"><option value="all" ${horizon === "all" ? "selected" : ""}>Whole life</option><option value="12" ${horizon === "12" ? "selected" : ""}>Last 12 months</option><option value="6" ${horizon === "6" ? "selected" : ""}>Last 6 months</option></select></label></div><div class="insights-range"><p>${label(months[0].month)} – ${label(months.at(-1).month)}<span>${rows.length.toLocaleString()} saved records</span></p></div>
+  if (!months.length) return '<p class="empty">No recorded months yet.</p>';
+  profile = monthProfile(months, chart);
+  visibleMonths = months;
+  const prior = saved.get(chart);
+  selected = months.some((m) => m.month === prior)
+    ? prior
+    : profile.points.findLast((p) => p.values.some((v) => v.ids.length))
+        ?.month || months.at(-1).month;
+  return `<div class="life-insights"><div class="insight-filters"><label>Show<select id="life-chart">${[
+    ["bathroom", "Bathroom"],
+    ["meal", "Meals"],
+    ["pee", "Pee"],
+    ["poop", "Poop"],
+    ["sleep", "Sleep"],
+    ["walk", "Walks"],
+    ["grooming", "Grooming"],
+    ["memories", "Photos & places"],
+  ]
+    .map(
+      ([key, title]) =>
+        `<option value="${key}" ${chart === key ? "selected" : ""}>${title}</option>`,
+    )
+    .join(
+      "",
+    )}</select></label><label>Period<select id="life-horizon"><option value="all" ${horizon === "all" ? "selected" : ""}>Whole life</option><option value="12" ${horizon === "12" ? "selected" : ""}>Last 12 months</option><option value="6" ${horizon === "6" ? "selected" : ""}>Last 6 months</option></select></label></div><div class="insights-range"><p>${label(months[0].month)} – ${label(months.at(-1).month)}<span>${rows.length.toLocaleString()} saved records</span></p></div>
   ${!rows.length ? '<p class="empty">Add photos or care records to begin. Months without records stay blank.</p>' : ""}
-  ${["meal","pee","poop"].includes(chart) ? clocksHTML(facts(),chart,months.map(m=>m.month).reverse()) : ""}
-  <section class="insight-section" ${chart !== "bathroom" ? "hidden" : ""}><h2>Bathroom breaks as he grew</h2>
-  ${plot(
-    months,
-    [
-      {
-        name: "Pee",
-        color: "pee",
-        count: (m) => m.pee.counts.size,
-        value: (m) => m.pee.median,
-      },
-      {
-        name: "Poop",
-        color: "poop",
-        count: (m) => m.poop.counts.size,
-        value: (m) => m.poop.median,
-      },
-    ],
-    "records per logged day",
-  )}
-  <div class="chart-key"><span><i style="background:var(--pee)"></i>Pee</span><span><i style="background:var(--poop)"></i>Poop</span><span>Hollow dots: fewer than 5 logged days</span><span>Dashed lines: logging era changes</span></div>
-  <p class="fine">Median records on days that activity was logged. Separate dots keep missing months and changing logging habits visible.</p>
+  ${monthReader(profile, selected)}
+  ${["meal", "pee", "poop"].includes(chart) ? clocksHTML(facts(), chart, months.map((m) => m.month).reverse()) : ""}
+  <section class="insight-section" ${chart !== "bathroom" ? "hidden" : ""}>
   ${table(months, [
     ["Pee", (m) => num(m.pee.median)],
     ["Pee days", (m) => m.pee.counts.size],
@@ -96,7 +82,7 @@ export function lifeInsightsHTML() {
     ["Unlabeled", (m) => m.unknown],
     ["Accidents noted", (m) => m.accidents],
   ])}</section>
-  <section class="insight-section" ${chart !== "sleep" ? "hidden" : ""}><h2>Recorded nights</h2><p class="fine">Median length of completed night-sleep records, with naps excluded. This is recorded sleep, not his total sleep; open or invalid intervals stay out. Hollow dots have fewer than 5 completed records.</p>${plot(months, [{ name: "Night", color: "sleep", count: (m) => m.nights.length, value: (m) => m.nightMedian }], "hours")}${table(
+  <section class="insight-section" ${chart !== "sleep" ? "hidden" : ""}>${table(
     months,
     [
       ["Hours", (m) => num(m.nightMedian)],
@@ -117,15 +103,26 @@ export function lifeInsightsHTML() {
       ["Newly recorded", (m) => m.places.map((p) => p.name).join(", ") || "—"],
     ],
   )}</section>
-  <section class="insight-section month-inspector"><h2>Explore a month</h2><label>Month<select id="insight-month">${months.map((m) => `<option value="${m.month}" ${selected === m.month ? "selected" : ""}>${label(m.month)}</option>`).join("")}</select></label><div id="insight-month-detail"></div></section>
-  <details class="insight-method"><summary>Read the history behind the charts</summary><p>These charts describe saved records. More logging is not necessarily more activity. Recent photo uploads can fill earlier months; unrecorded days remain unknown.</p>${ERAS.map(([d, title, body]) => `<p><strong>${esc(title)}</strong><br><time>${d}</time><br>${esc(body)}</p>`).join("")}</details></div>`;
+  <section class="insight-section month-inspector"><h2 id="about-month"></h2><div id="insight-month-detail"></div></section>
+  <details class="insight-method"><summary>Read the history behind the charts</summary><p>These charts describe saved records. Months follow original dates. A busier log can reflect more frequent recording. Recent photo uploads can fill earlier months. Unrecorded days remain unknown.</p>${ERAS.map(([d, title, body]) => `<p><strong>${esc(title)}</strong><br><time>${d}</time><br>${esc(body)}</p>`).join("")}</details></div>`;
 }
 export function bindLifeInsights(render) {
-  $("life-chart").onchange = e => { chart=e.target.value; render(); $("life-chart").focus(); };
-  const describe = () => {
-    const m = lifetimeInsights(facts()).months.find(
-      (m) => m.month === selected,
-    );
+  if (!$("life-chart")) return;
+  $("life-chart").onchange = (e) => {
+    chart = e.target.value;
+    render();
+    $("life-chart").focus();
+  };
+  const select = bindMonths(profile, (month) => {
+    selected = month;
+    saved.set(chart, selected);
+    const m = visibleMonths.find((m) => m.month === selected);
+    $("about-month").textContent = "About " + label(month);
+    for (const button of document.querySelectorAll("[data-insight-month]"))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.insightMonth === selected),
+      );
     if (!m) return;
     $("insight-month-detail").innerHTML =
       `<p class="month-age">${m.month === "2025-07" ? "Born July 25" : ageAt(m.month + "-15") + " at mid-month"}</p><dl class="month-facts"><div><dt>Care days recorded</dt><dd>${m.days.size} of ${m.elapsedDays}</dd></div><div><dt>Selected photos</dt><dd>${m.photos.length}</dd></div><div><dt>Accidents explicitly noted</dt><dd>${m.accidents}</dd></div></dl><p class="fine">${esc(m.era)}${m.places.length ? `<br>Newly recorded places: ${esc(m.places.map((p) => p.name).join(", "))}` : ""}</p><button class="secondary" id="insight-records">Read this month’s entries</button>`;
@@ -141,7 +138,7 @@ export function bindLifeInsights(render) {
             0,
           ).getDate(),
       });
-  };
+  });
   $("life-horizon").onchange = (e) => {
     horizon = e.target.value;
     render();
@@ -152,16 +149,10 @@ export function bindLifeInsights(render) {
     render();
     $("life-rhythm").focus();
   };
-  $("insight-month").onchange = (e) => {
-    selected = e.target.value;
-    describe();
-  };
   document.querySelectorAll("[data-insight-month]").forEach(
     (b) =>
       (b.onclick = () => {
-        selected = b.dataset.insightMonth;
-        $("insight-month").value = selected;
-        describe();
+        select(b.dataset.insightMonth);
         $("insight-month").focus();
         $("insight-month").scrollIntoView({
           block: "center",
@@ -169,5 +160,4 @@ export function bindLifeInsights(render) {
         });
       }),
   );
-  describe();
 }

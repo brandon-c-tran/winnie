@@ -42,12 +42,13 @@ export class MemoryStore {
     this.rows.set(key, { bytes, etag, metadata: options.metadata || {} });
     return { modified: true, etag };
   }
-  async list({ prefix = "" } = {}) {
-    return {
+  list({ prefix = "", paginate = false } = {}) {
+    const page = {
       blobs: [...this.rows.keys()]
         .filter((key) => key.startsWith(prefix))
-        .map((key) => ({ key })),
+        .map((key) => ({ key, etag: this.rows.get(key).etag })),
       directories: [],
     };
+    return paginate ? (async function*(){yield page;})() : Promise.resolve(page);
   }
 }

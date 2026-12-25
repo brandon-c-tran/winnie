@@ -1,17 +1,19 @@
 // Entry, shared plan, and place forms.
-import { watchMedLog } from "./med-log.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { walkOverlaps } from "../nearby.js?v=4.39";
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.39";
+import { bindTimeField } from "./time-field.js?v=4.40";
+import { clocks, validZone, wallTime } from "../time-zone.js?v=4.40";
+import { watchMedLog } from "./med-log.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { walkOverlaps } from "../nearby.js?v=4.40";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.40";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.39";
-import { GROOMING } from "../icons.js?v=4.39";
-import { normalizeFood } from "../everyday.js?v=4.39";
-import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.39";
+} from "../care-state.js?v=4.40";
+import { GROOMING } from "../icons.js?v=4.40";
+import { normalizeFood } from "../everyday.js?v=4.40";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.40";
 import {
   $,
   TYPES,
@@ -20,7 +22,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.39";
+} from "./format.js?v=4.40";
 import {
   closeDialog,
   openDialog,
@@ -31,10 +33,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.39";
-import { render } from "./today.js?v=4.39";
-import { detail, eventLabel } from "./entries.js?v=4.39";
-import { state } from "./state.js?v=4.39";
+} from "./ui.js?v=4.40";
+import { render } from "./today.js?v=4.40";
+import { detail, eventLabel } from "./entries.js?v=4.40";
+import { state } from "./state.js?v=4.40";
 
 export function editForm(
   type = "note",
@@ -59,6 +61,8 @@ export function editForm(
           ...defaults,
         });
   if (!e) return;
+  const zone = validZone(restored?.zone) ? restored.zone : clocks.zone;
+  const editorTime = (time) => wallTime(time, zone);
   const eventId = restored?.eventId || id || uid();
   let savedRevision = restored?.savedRevision ?? (id ? e.revision : undefined);
   let entrySaved = restored?.entrySaved || false;
@@ -74,7 +78,7 @@ export function editForm(
       )
       .join(
         "",
-      )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${dateTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? dateTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
+      )}</select></label><label id="title-label" ${e.type === "grooming" ? "" : "hidden"}>What was done<input name="careTitle" maxlength="60" value="${esc(e.careTitle || "")}" placeholder="Bath" list="groom-titles"><datalist id="groom-titles">${GROOMING.map(([t]) => `<option value="${t}"></option>`).join("")}</datalist></label><label id="foods-label" ${e.type === "meal" ? "" : "hidden"}>What he ate<input name="foods" maxlength="500" value="${esc((e.foods || []).join(", "))}" placeholder="Chicken, sardine…"></label><label>When<input name="time" type="datetime-local" value="${editorTime(e.time)}" required></label><label id="end-label" ${["nap", "slumber", "walk", "outing", "episode", "appointment", "travel", "covered_gap"].includes(e.type) ? "" : "hidden"}>Ended<input name="end_time" type="datetime-local" value="${e.end_time ? editorTime(e.end_time) : ""}"></label><label>${e.type === "moment" ? "Caption" : "Note"} <span class="fine">(optional)</span><textarea name="note" maxlength="10000" placeholder="Optional">${esc(e.note || "")}</textarea></label><details><summary class="fine">More details</summary><label>Who provided care?<select name="who">${["us", "trainer", "sitter", "unknown"].map((w) => `<option value="${w}" ${e.who === w ? "selected" : ""}>${w === "us" ? "Us" : w}</option>`).join("")}</select></label><label>Tags<input name="tags" value="${esc((e.tags || []).join(", "))}" placeholder="outdoors, self-signaled"></label><label>Place<input name="location" maxlength="500" value="${esc(placeName(e))}"></label><label>Time accuracy<select name="time_precision">${["exact", "approx", "unknown", ...(["day", "date", "interval"].includes(e.time_precision) ? [e.time_precision] : [])].map((t) => `<option ${e.time_precision === t ? "selected" : ""}>${t}</option>`).join("")}</select></label></details>${!id ? '<div class="button-row"><button type="button" class="secondary small" data-form-camera>Take photo</button><button type="button" class="secondary small" data-form-library>Choose photos</button></div><p id="form-photo-status" class="fine"></p>' : ""}<p id="form-error" class="error" role="alert"></p><div class="button-row"><button type="submit" class="primary">${id ? "Save changes" : "Save entry"}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const f = $("event-form");
   const reviewMedication = !id && !entrySaved ? watchMedLog(f) : null;
@@ -86,6 +90,7 @@ export function editForm(
   }
   retainDialogDraft(draftKey, reviewMedication?.resume, undefined, () => ({
     kind: "entry",
+    zone,
     type,
     id,
     original: e,
@@ -95,6 +100,8 @@ export function editForm(
     fields: draftFields(f),
     photos: state.formPhotos.slice(),
   }));
+  const startClock = bindTimeField(f.elements.time, zone, { initial: e.time });
+  const endClock = bindTimeField(f.elements.end_time, zone, { initial: e.end_time });
   f.elements.type.addEventListener("change", () => {
     $("foods-label").hidden = f.elements.type.value !== "meal";
   });
@@ -112,9 +119,11 @@ export function editForm(
       "travel",
       "covered_gap",
     ].includes(f.elements.type.value);
+    endClock.refresh(e.end_time);
   };
   if (restored) {
     applyDraftFields(f, restored.fields);
+    startClock.refresh(e.time);
     f.elements.type.dispatchEvent(new Event("change"));
     if ($("form-photo-status"))
       $("form-photo-status").textContent = state.formPhotos.length
@@ -129,9 +138,9 @@ export function editForm(
       // Native minute fields discard seconds and the original offset. A
       // note-only edit must not move a record (especially in a repeated hour).
       const input = new FormData(f);
-      const sameStart = id && input.get("time") === dateTime(e.time);
+      const sameStart = id && startClock.read() === Math.floor(e.time / 60000) * 60000;
       const sameEnd =
-        id && e.end_time && input.get("end_time") === dateTime(e.end_time);
+        id && e.end_time && endClock.read() === Math.floor(e.end_time / 60000) * 60000;
       const payload = {
         type: input.get("type"),
         ...(input.get("type") === "meal"
@@ -142,12 +151,12 @@ export function editForm(
                 .filter(Boolean),
             }
           : {}),
-        time: sameStart ? e.time : new Date(input.get("time")).getTime(),
+        time: sameStart ? e.time : startClock.read(),
         end_time:
           input.get("end_time") && !$("end-label").hidden
             ? sameEnd
               ? e.end_time
-              : new Date(input.get("end_time")).getTime()
+              : endClock.read()
             : null,
         note: input.get("note").trim(),
         who: input.get("who"),
@@ -168,10 +177,12 @@ export function editForm(
         ...(sameStart
           ? {}
           : {
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              timezone: zone,
               retroactive: true,
             }),
       };
+      if (!Number.isFinite(payload.time) || (payload.end_time != null && !Number.isFinite(payload.end_time)))
+        throw Error("Choose a valid date and time.");
       if (e.suggestedFrom && !entrySaved && payload.type === "walk") {
         if (!payload.end_time || payload.end_time <= payload.time || payload.end_time > Date.now())
           throw new Error("Choose a completed walk with a start and end time.");
@@ -199,6 +210,8 @@ export function editForm(
           if (!Object.hasOwn(originalFields, field)) continue;
           if (field === "end_time" && payload.end_time === null && e.end_time &&
               input.get("type") !== e.type) continue;
+          if (field === "time" && !sameStart) continue;
+          if (field === "end_time" && payload.end_time && !sameEnd) continue;
           if (originalFields[field] === input.get(field)) delete payload[field];
         }
         if (!Object.keys(payload).length) {
@@ -221,7 +234,7 @@ export function editForm(
         !entrySaved &&
         !e.suggestedFrom &&
         !e.retroactive &&
-        payload.time === new Date(dateTime(e.time)).getTime() &&
+        payload.time === Math.floor(e.time / 60000) * 60000 &&
         payload.time_precision === "exact"
       )
         void autoPlace.attach(eventId);
@@ -269,12 +282,13 @@ export function nextCareForm() {
   openDialog(
     `<h2 id="dialog-title">Shared plan</h2><form id="next-care-form"><label>Next step<input name="label" maxlength="200" required placeholder="e.g. Evening walk" value="${esc(n?.label || "")}"></label><label>When <span class="fine">(optional)</span><input name="due" type="datetime-local" value="${n?.dueAt ? dateTime(n.dueAt) : ""}"></label><label>Who’s doing it?<select name="person"><option value="">Not decided</option><option value="brandon" ${n?.claimedBy === "brandon" ? "selected" : ""}>Brandon</option><option value="kim" ${n?.claimedBy === "kim" ? "selected" : ""}>Kim</option></select></label><div class="button-row"><button class="primary">Save plan</button><button type="button" class="secondary" data-act="close">Cancel</button>${n ? '<button type="button" class="text-button" id="clear-care-plan">Clear plan</button>' : ""}</div><p id="form-error" class="error" role="alert"></p></form>`,
   );
+  const due = bindTimeField($("next-care-form").elements.due, clocks.zone, { initial: n?.dueAt });
   $("next-care-form").onsubmit = safe(async (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target);
     const nextCare = {
       label: f.get("label").trim(),
-      dueAt: f.get("due") ? new Date(f.get("due")).getTime() : null,
+      dueAt: f.get("due") ? due.read() : null,
       claimedBy: f.get("person"),
     };
     if (

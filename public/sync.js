@@ -1,4 +1,5 @@
-import { notificationState } from "./everyday.js?v=4.39";
+import { collectSnapshot, mergeSnapshot, SnapshotMismatch, syncQuery } from "./snapshot.js?v=4.40";
+import { notificationState } from "./everyday.js?v=4.40";
 const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({
@@ -347,20 +348,19 @@ export class WinnieSync extends EventTarget {
     if (!session || session !== this.session || !this.currentTab())
       throw new Error("The active profile changed. Reopen this entry to continue.");
   }
-  async change(fn, stores = ["homes"]) {
-    const session = this.session;
-    this.requireSession(session);
-    const result = await new Promise((resolve, reject) => {
+  async writeHome(home,check,fn,stores=["homes"]) {
+    check();
+    return await new Promise((resolve, reject) => {
       const tx = this.db.transaction(stores, "readwrite"),
         store = tx.objectStore("homes"),
-        req = store.get(session.home);
+        req = store.get(home);
       let value;
       req.onsuccess = () => {
         value = req.result || empty();
         try {
-          this.requireSession(session);
+          check();
           fn(value, tx);
-          store.put(value, session.home);
+          store.put(value, home);
         } catch (err) {
           reject(err);
           tx.abort();
@@ -372,29 +372,105 @@ export class WinnieSync extends EventTarget {
       tx.onabort = () =>
         reject(tx.error || new Error("Could not save on this device."));
     });
+  }
+  async change(fn, stores = ["homes"]) {
+    const session = this.session;
+    this.requireSession(session);
+    const result = await this.writeHome(session.home,()=>this.requireSession(session),fn,stores);
     this.requireSession(session);
     this.data = forProfile(result, session.person);
     this.channel?.postMessage({ changed: true });
     this.emit();
     return this.data;
   }
-  async request(action, { method = "GET", value, raw, extra = "" } = {}) {
+  // Do not activate a device until its complete, validated log is on disk.
+  // A failed storage transaction leaves the pending identity ready to retry.
+  async finishConnection(previous,data,pending,code) {
+    const {home,token,person}=data;
+    if (!/^[a-f0-9]{64}$/.test(home) || person!==pending.person ||
+        token!==pending.deviceId+"."+pending.secret || data.delta || data.unchanged)
+      throw new SnapshotMismatch();
+    const publicData=mergeSnapshot({revision:0},data);
+    const check=()=>{
+      if(this.session!==previous || !this.currentTab())
+        throw Error("The active profile changed. Reopen Winnie.");
+    };
+    const saved=await this.writeHome(home,check,d=>{
+      d.snapshot=mergeSnapshot(d.snapshot,publicData);
+      if (code && !d.legacy && localStorage.getItem("winnie:bin") === code) {
+        const raw = localStorage.getItem("winnie:local");
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            d.legacy = {
+              events: Array.isArray(parsed) ? parsed : parsed.events || [],
+              capturedAt: Date.now(),
+              archived: false,
+            };
+            const byId = new Map(publicData.events.map((e) => [e.id, e]));
+            d.reviewed.push(
+              ...d.legacy.events
+                .filter((e) => legacyMatches(e, byId.get(e.id)))
+                .map((e) => e.id),
+            );
+          } catch {
+            d.legacyRaw = raw;
+          }
+        }
+      }
+    });
+    check();
+    this.activate({home,token,person,...(code?{code}:{})});
+    localStorage.removeItem(code ? "winnie:v4:pair" : "winnie:v4:join");
+    this.data=forProfile(saved,person);
+    this.channel?.postMessage({changed:true});
+    this.emit();
+    navigator.storage?.persist?.().catch(()=>{});
+    this.flush();
+  }
+  async request(action,options) {
+    const session=this.session;
+    const data=await this.requestPart(action,options,session);
+    if (!data?.page) return data;
+    // A new device can authenticate follow-up pages before its session is
+    // activated. Never persist a token or remove a pending join on failure.
+    const identity=action==="pair" || action==="join" ? data : session;
+    const check=()=>{
+      if(this.session!==session || !this.currentTab())
+        throw Error("The active profile changed. Reopen Winnie.");
+    };
+    const complete=await collectSnapshot(data, async (version,offset)=>{
+      check();
+      return this.requestPart("snapshot-page",{
+        extra:`&version=${version}&offset=${offset}`,signal:options?.signal,
+      },identity);
+    });
+    check();
+    return complete;
+  }
+  async requestPart(action, { method = "GET", value, raw, extra = "", verify=false, signal } = {},identity) {
     if (!this.currentTab()) throw Error("The active profile changed. Reopen Winnie.");
-    const headers = this.session
+    const headers = identity
       ? {
-          Authorization: `Bearer ${this.session.token}`,
-          "X-Winnie-Home": this.session.home,
+          Authorization: `Bearer ${identity.token}`,
+          "X-Winnie-Home": identity.home,
         }
       : {};
+    headers["X-Winnie-Sync"]="pages-v1";
     if (value !== undefined) headers["Content-Type"] = "application/json";
+    const timeout=AbortSignal.timeout(45000);
     const res = await fetch(`${API}?action=${action}${extra}`, {
       method,
       headers,
       body: raw || (value !== undefined ? JSON.stringify(value) : undefined),
       cache: "no-store",
-      signal: AbortSignal.timeout(45000),
+      signal: signal && AbortSignal.any ? AbortSignal.any([timeout,signal]) : timeout,
     });
-    if (action === "photo" && method === "GET" && res.ok) return res.blob();
+    if (action === "photo" && method === "GET" && res.ok) {
+      if(!verify) return res.blob();
+      const bytes=new Uint8Array(await res.arrayBuffer());
+      return {bytes,sha256:res.headers.get("X-Winnie-SHA256"),type:res.headers.get("Content-Type")};
+    }
     let data;
     try {
       data = await res.json();
@@ -428,36 +504,9 @@ export class WinnieSync extends EventTarget {
       };
       localStorage.setItem("winnie:v4:pair", JSON.stringify(pending));
     }
-    const data = await this.request("pair", { method: "POST", value: pending });
-    this.activate({ home: data.home, token: data.token, person, code });
-    localStorage.removeItem("winnie:v4:pair");
-    await this.change((d) => {
-      const { home, token, person, ...publicData } = data;
-      d.snapshot = publicData;
-      if (!d.legacy && localStorage.getItem("winnie:bin") === code) {
-        const raw = localStorage.getItem("winnie:local");
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            d.legacy = {
-              events: Array.isArray(parsed) ? parsed : parsed.events || [],
-              capturedAt: Date.now(),
-              archived: false,
-            };
-            const byId = new Map(publicData.events.map((e) => [e.id, e]));
-            d.reviewed.push(
-              ...d.legacy.events
-                .filter((e) => legacyMatches(e, byId.get(e.id)))
-                .map((e) => e.id),
-            );
-          } catch {
-            d.legacyRaw = raw;
-          }
-        }
-      }
-    });
-    navigator.storage?.persist?.().catch(() => {});
-    this.flush();
+    const previous=this.session;
+    const data = await this.request("pair", { method:"POST",value:pending });
+    await this.finishConnection(previous,data,pending,code);
   }
   // A short-lived code another phone can enter with join(). Returns { code: "XXXX-XXXX", expires }.
   async createJoinCode() {
@@ -485,18 +534,9 @@ export class WinnieSync extends EventTarget {
       };
       localStorage.setItem("winnie:v4:join", JSON.stringify(pending));
     }
-    const data = await this.request("join", {
-      method: "POST",
-      value: { ...pending, name: name ?? pending.name, code },
-    });
-    this.activate({ home: data.home, token: data.token, person });
-    localStorage.removeItem("winnie:v4:join");
-    await this.change((d) => {
-      const { home, token, person, ...publicData } = data;
-      d.snapshot = publicData;
-    });
-    navigator.storage?.persist?.().catch(() => {});
-    this.flush();
+    const previous=this.session;
+    const data=await this.request("join",{method:"POST",value:{...pending,name:name??pending.name,code}});
+    await this.finishConnection(previous,data,pending);
   }
   // Cached until the data changes; every write replaces this.data with a new object.
   view() {
@@ -666,18 +706,43 @@ export class WinnieSync extends EventTarget {
     this.requireSession(session);
     return remote;
   }
+  // Removing an acknowledged operation and installing its snapshot is one
+  // IndexedDB transaction. A missed base or a different tab's intervening
+  // write falls back to one complete read, without resending the command.
+  async accept(reply, operationId) {
+    const session = this.session;
+    const install = (data) => this.change(d => {
+      d.snapshot = mergeSnapshot(d.snapshot,data);
+      if (operationId)
+        d.queue = d.queue.filter(q => q.command.operationId !== operationId);
+    });
+    try {
+      await install(reply);
+    } catch (error) {
+      if (!reply?.delta || !(error instanceof SnapshotMismatch)) throw error;
+      this.requireSession(session);
+      const full = await this.request("snapshot");
+      this.requireSession(session);
+      if (full.delta || full.unchanged || full.revision < reply.revision) throw error;
+      await install(full);
+    }
+  }
   async refresh() {
     const session = this.session;
     if (!session) return;
+    const requested=this.data.snapshot;
     const data = await this.request("snapshot", {
-      extra: `&revision=${this.data.snapshot.revision}`,
+      extra: syncQuery(requested),
     });
     // A late poll must not copy one home's response into a newer session.
     if (this.session !== session) return;
-    if (!data.unchanged)
-      await this.change((d) => {
-        if (data.revision >= d.snapshot.revision) d.snapshot = data;
-      });
+    // A different tab may have moved forward in the meantime. Only a
+    // response older than the revision actually requested is a rollback.
+    if (!Number.isSafeInteger(data.revision) || data.revision<requested.revision ||
+        (data.unchanged && data.revision!==requested.revision))
+      throw Error("The shared log could not confirm the version on this phone. Your changes are still here.");
+    if (!data.unchanged) await this.accept(data);
+    if (this.session !== session) return;
     this.lastChecked = Date.now();
     this.needsCheck = false;
     this.lastError = "";
@@ -746,6 +811,7 @@ export class WinnieSync extends EventTarget {
           const data = await this.request("command", {
             method: "POST",
             value: item.command,
+            extra: syncQuery(this.data.snapshot),
           });
           if (session !== this.session) return;
           if (
@@ -755,12 +821,8 @@ export class WinnieSync extends EventTarget {
             throw new Error(
               "Waiting for confirmation. Your action remains pending.",
             );
-          await this.change((d) => {
-            if (data.revision >= d.snapshot.revision) d.snapshot = data;
-            d.queue = d.queue.filter(
-              (q) => q.command.operationId !== item.command.operationId,
-            );
-          });
+          await this.accept(data, item.command.operationId);
+          if (session !== this.session) return;
           if (
             item.person === this.session.person &&
             Number.isFinite(item.queuedAt)

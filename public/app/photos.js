@@ -1,8 +1,9 @@
-import { readPhotoMetadata, wallInstants, wallTime } from '../photo-metadata.js?v=4.39';
-import { cityFor, cityLabel, loadCities } from '../places.js?v=4.39';
+import { bindTimeField, zoneOptions } from "./time-field.js?v=4.40";
+import { readPhotoMetadata, captureInstant, wallTime } from '../photo-metadata.js?v=4.40';
+import { cityFor, cityLabel, loadCities } from '../places.js?v=4.40';
 // Photo picking, resizing, and saving.
-import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.39";
-import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.39";
+import { careStamp, hasClock, recentPhotoTargets, samePhotoTarget } from "../care-context.js?v=4.40";
+import { $, clock, dateLabel, esc, person, uid } from "./format.js?v=4.40";
 import {
   closeDialog,
   openDialog,
@@ -14,18 +15,18 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.39";
-import { isCarePhoto } from "../keepsakes.js?v=4.39";
-import { entryHistory } from "../entry-history.js?v=4.39";
-import { compareLog } from "./photo-history-view.js?v=4.39";
-import { cachePhoto } from "./photo-display.js?v=4.39";
-import { cameraOption } from "./camera-option.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.39";
-import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { render } from "./today.js?v=4.39";
-import { state } from "./state.js?v=4.39";
+} from "./ui.js?v=4.40";
+import { isCarePhoto } from "../keepsakes.js?v=4.40";
+import { entryHistory } from "../entry-history.js?v=4.40";
+import { compareLog } from "./photo-history-view.js?v=4.40";
+import { cachePhoto } from "./photo-display.js?v=4.40";
+import { cameraOption } from "./camera-option.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { autoPlaceEnabled, facts, sync, photoURLs } from "./services.js?v=4.40";
+import { detail, eventLabel, hydratePhotos, refreshOpenEntry } from "./entries.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { render } from "./today.js?v=4.40";
+import { state } from "./state.js?v=4.40";
 
 // The photo composer owns its previews; they never enter the shared log before Save.
 let draft = null;
@@ -36,8 +37,7 @@ function clearDraft() {
 
 // Keep album drafts and care evidence separate. The quick path is only
 // offered from an empty Today composer, before picking or typing anything.
-const away =
-  Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
+import { clocks, labelDay } from "../time-zone.js?v=4.40";
 function recentCarePhotos(form, current) {
   const session = sync.session;
   const targets = recentPhotoTargets(facts(), session.person, Date.now());
@@ -49,7 +49,7 @@ function recentCarePhotos(form, current) {
    .map(
      (e) => `<button type="button" data-photo-recent="${esc(e.id)}">
  <span class="sq" style="--c:var(--poop)">${icon("poop", "ic sm")}</span>
- <span><b>Poop</b><small>${esc(careStamp(e, Date.now(), away))}</small>
+ <span><b>Poop</b><small>${esc(careStamp(e, Date.now(), !!clocks.other))}</small>
  <small>Logged by ${esc(person(e.loggedBy))}</small></span>
  <strong>Choose</strong>${icon("right", "ic sm")}</button>`,
    )
@@ -207,7 +207,7 @@ export function addPhotos(care = false, restored = null) {
     // A resumed batch locks the caption, so FormData would omit this disabled field.
     const caption = form.elements.note.value.trim();
     form
-      .querySelectorAll("button, input, textarea")
+      .querySelectorAll("button, input, select, textarea")
       .forEach((el) => (el.disabled = true));
     const pause = document.createElement('button');
     pause.type='button';pause.className='secondary';pause.textContent='Pause import';
@@ -217,13 +217,14 @@ export function addPhotos(care = false, restored = null) {
       // Validate the whole batch before creating any records.
       for (const item of current.items) {
         const m = item.metadata;
-        let candidates = m.capturedAt && wallTime(m.capturedAt, m.timezone || 'UTC') === m.wall ? [m.capturedAt] : [];
-        if (m.offset && !m.timezone) candidates = [Date.parse(m.wall + ':00' + m.offset)];
-        else if (!(m.origin === 'exif-offset' && m.capturedAt && wallTime(m.capturedAt,m.timezone) === m.wall)) candidates = wallInstants(m.wall, m.timezone);
-        if (candidates.length !== 1 || !Number.isFinite(candidates[0]) || candidates[0] > Date.now()+60000)
-          throw Error('Check each photo’s date and time zone. A repeated daylight-saving hour needs the camera offset.');
-        // An explicit camera offset resolves a repeated hour if it still matches.
-        m.capturedAt = candidates[0];
+        const time=captureInstant(m);
+        if (!Number.isFinite(time) || time>Date.now()+60000) {
+          const index=current.items.indexOf(item);
+          current.shown=Math.max(current.shown || 12,index+1);
+          m.capturedAt=null;
+          throw Error("Check the date and time zone for photo "+(index+1)+". If the hour repeats, pick the first or second time.");
+        }
+        m.capturedAt=time;
       }
       await persistDialogDraft();
       while (current.items.length && !current.pauseRequested) {
@@ -256,7 +257,7 @@ export function addPhotos(care = false, restored = null) {
       current.busy = false;
       if (form.isConnected) {
         form
-          .querySelectorAll("button, input, textarea")
+          .querySelectorAll("button, input, select, textarea")
           .forEach((el) => (el.disabled = false));
         // A retry finishes attachments to the same saved entry.
         form.elements.note.disabled = current.saved;
@@ -269,22 +270,53 @@ export function addPhotos(care = false, restored = null) {
 document.addEventListener("winnie:resume-draft", ({ detail: data }) => {
   if (data?.kind === "photos") addPhotos(false, data);
 });
+function photoZoneChoices(m) {
+  return zoneOptions(m.timezone,[["",m.offset ? "Camera offset "+m.offset : "Choose time zone"]]);
+}
+
+function bindPhotoTime(wall,zone,m,changed) {
+  zone.value=m.timezone || "";
+  const field=bindTimeField(wall,()=>zone.value,{initial:m.capturedAt,cameraOffset:m.offset});
+  function update() {
+    const original=m.capturedAt;
+    if (m.timezone===zone.value && m.wall===wall.value && captureInstant(m)===original &&
+        Math.floor(original/60000)*60000===field.read()) return;
+    m.wall=wall.value;
+    m.timezone=zone.value;
+    const at=field.read();
+    m.capturedAt=Number.isFinite(at)?at:null;
+    m.origin="manual";
+    changed?.();
+  }
+  zone.addEventListener("input",()=>{
+    field.refresh(m.capturedAt);
+    update();
+  });
+  wall.addEventListener("input",update);
+  wall.addEventListener("change",update);
+  return update;
+}
 function renderDraft() {
   if (!draft || !$("photo-draft")) return;
   if (draft.items.length || draft.busy) $("photo-recent-care")?.remove();
   if ($("photo-recent-care")) $("photo-recent-care").hidden=!!draft.preparing;
-  const zones = Intl.supportedValuesOf?.('timeZone') || ['America/Los_Angeles','America/Chicago','America/New_York','UTC'];
   $('photo-draft').innerHTML = draft.items.slice(0,draft.shown || 12).map((item, index) => {
     const m = item.metadata;
-    const options = [...new Set([m.timezone, ...zones].filter(Boolean))];
-    return `<figure class="photo-import-row"><img src="${item.url}" alt="Selected photo ${index+1}"><figcaption><div class="photo-import-summary"><strong>${m.wall ? esc(new Date(m.wall).toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"})) : "Date needed"}</strong><span>${esc(m.location || (m.pin ? "Photo location saved" : "No location in this photo"))}</span></div><details ${!m.capturedAt ? "open" : ""}><summary>Date & place</summary>
+    return `<figure class="photo-import-row"><img src="${item.url}" alt="Selected photo ${index+1}"><figcaption><div class="photo-import-summary"><strong>${m.wall ? esc(labelDay(m.wall.slice(0,10))) : "Date needed"}</strong><span>${esc(m.location || (m.pin ? "Photo location saved" : "No location in this photo"))}</span></div><details ${!m.capturedAt ? "open" : ""}><summary>Date & place</summary>
       <label>Date taken<input data-photo-field="wall" data-index="${index}" type="datetime-local" value="${esc(m.wall)}" required></label>
-      <label>Time zone<select data-photo-field="timezone" data-index="${index}" ${m.offset && !m.timezone ? '' : 'required'}><option value="">${m.offset ? 'Camera offset '+esc(m.offset) : 'Choose time zone'}</option>${options.map(zone => `<option value="${esc(zone)}" ${zone === m.timezone ? 'selected' : ''}>${esc(zone.replaceAll('_',' '))}</option>`).join('')}</select></label>
+      <label>Time zone<select data-photo-field="timezone" data-index="${index}" ${m.offset ? "" : "required"}>${photoZoneChoices(m)}</select></label>
       <label>Place <span class="fine">(optional)</span><input data-photo-field="location" data-index="${index}" value="${esc(m.location || '')}" maxlength="200" placeholder="Name a place"></label>
       <p class="fine">${m.origin === 'missing' ? 'No capture date in this file. Add the date you took it.' : m.origin === 'exif-gps-zone' ? 'Camera date. Time zone estimated from photo location.' : m.origin === 'exif-offset' ? 'Date and offset from camera.' : m.origin === 'camera' ? 'Taken now.' : 'Check date and time zone.'}</p>
       ${m.pin ? `<button type="button" class="text-button" data-remove-photo-pin="${index}">Remove photo location</button>` : '<p class="fine">No GPS location saved.</p>'}
       </details><button type="button" class="text-button" data-remove-draft="${index}" aria-label="Remove selected photo ${index+1}">Remove photo</button></figcaption></figure>`;
   }).join('') + (draft.items.length>(draft.shown || 12)?'<button type="button" class="text-button" data-more-draft>Review more photos</button>':'');
+  $("photo-draft").querySelectorAll(".photo-import-row").forEach((row,index)=>{
+    const m=draft.items[index].metadata;
+    bindPhotoTime(row.querySelector("[data-photo-field=wall]"),row.querySelector("[data-photo-field=timezone]"),m,()=>{
+      row.querySelector(".photo-import-summary strong").textContent=m.wall ? labelDay(m.wall.slice(0,10)) : "Date needed";
+      markDialogDirty();
+    });
+  });
   $("photo-draft-status").textContent =
     `${draft.preparing ? 'Preparing photos… ' : ''}${draft.items.length} ${draft.items.length === 1 ? "photo" : "photos"} selected${draft.completed ? `. ${draft.completed} already saved on this device.` : ''}`;
   $("photo-composer").querySelector('[type="submit"]').disabled =
@@ -299,8 +331,8 @@ document.addEventListener('input', event => {
   const input = event.target.closest('[data-photo-field]');
   if (!input || !draft || draft.busy) return;
   const item = draft.items[Number(input.dataset.index)];
-  item.metadata[input.dataset.photoField] = input.value;
-  if (input.dataset.photoField !== 'location') { item.metadata.capturedAt = null; item.metadata.origin = 'manual'; }
+  if (input.dataset.photoField !== "location") return;
+  item.metadata.location = input.value;
   markDialogDirty();
 });
 document.addEventListener("click", (event) => {
@@ -333,13 +365,20 @@ document.addEventListener('click', safe(async event => {
   const e=facts().find(e=>e.id===b.dataset.id), p=e?.photos?.find(p=>p.id===b.dataset.editPhotoMeta);
   if(!p)return;
   const m={...(p.metadata || {})};
-  const zone=m.timezone || e.timezone || 'America/Los_Angeles';
-  openDialog(`<h2 id="dialog-title">Photo date & place</h2><form id="photo-metadata-form"><label>Date taken<input name="wall" type="datetime-local" value="${esc(m.wall || wallTime(e.time,zone))}" required></label><label>Time zone<input name="zone" value="${esc(zone)}" required placeholder="America/Los_Angeles"></label><label>Place<input name="location" value="${esc(m.location || e.location || '')}" maxlength="200"></label>${m.pin ? '<label class="check"><input type="checkbox" name="removePin">Remove photo GPS location</label>':''}<p class="fine">This changes the photo’s place in Memories. The care entry keeps its own time.</p><p id="form-error" class="error" role="alert"></p><div class="button-row"><button class="primary">Save details</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`);
-  $('photo-metadata-form').onsubmit=safe(async ev=>{
-    ev.preventDefault();const data=new FormData(ev.target),wall=String(data.get('wall')),timezone=String(data.get('zone')).trim();
-    const times=wallInstants(wall,timezone);
-    if(times.length!==1 || times[0]>Date.now()+60000)throw Error('Check the date and time zone. Use an unambiguous time up to now.');
-    await sync.enqueue('photoMetadata',e.id,{photoId:p.id,metadata:{...m,wall,timezone,capturedAt:times[0],location:String(data.get('location')).trim(),origin:'manual',...(data.has('removePin')?{pin:null}:{})}});
+  m.timezone=m.timezone || (m.offset?"":e.timezone || "America/Los_Angeles");
+  m.wall=m.wall || wallTime(m.capturedAt || e.time,m.timezone || clocks.zone);
+  m.capturedAt=m.capturedAt || e.time;
+  openDialog(`<h2 id="dialog-title">Photo date & place</h2><form id="photo-metadata-form"><label>Date taken<input name="wall" type="datetime-local" value="${esc(m.wall)}" required></label><label>Time zone<select name="zone" ${m.offset?"":"required"}>${photoZoneChoices(m)}</select></label><label>Place<input name="location" value="${esc(m.location || e.location || '')}" maxlength="200"></label>${m.pin ? '<label class="check"><input type="checkbox" name="removePin">Remove photo GPS location</label>':''}<p class="fine">This changes the photo’s place in Memories. The care entry keeps its own time.</p><p id="form-error" class="error" role="alert"></p><div class="button-row"><button class="primary">Save details</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`);
+  const form=$("photo-metadata-form");
+  const update=bindPhotoTime(form.elements.wall,form.elements.zone,m);
+  form.onsubmit=safe(async ev=>{
+    ev.preventDefault();
+    update();
+    const data=new FormData(ev.target),capturedAt=captureInstant(m);
+    if(!Number.isFinite(capturedAt) || capturedAt>Date.now()+60000)
+      throw Error("Choose a valid time up to now. If the hour repeats, pick the first or second time.");
+    await sync.enqueue("photoMetadata",e.id,{photoId:p.id,metadata:{...m,capturedAt,
+      location:String(data.get("location")).trim(),...(data.has("removePin")?{pin:null}:{})}});
     detail(e.id);render();toast('Photo details saved');
   });
 }));

@@ -1,10 +1,11 @@
 // Wrapped uses the same dates as Today and Replay. A blank day only means
 // there's no record. Care order is only known when all three times are clear.
-import { localParts, quantile } from "./insights.js?v=4.39";
-import { advanceDay } from "./care-plans.js?v=4.39";
-import { morningSpot } from "./nearby.js?v=4.39";
-import { replayDays } from "./replay.js?v=4.39";
-import { winniePhotos } from "./keepsakes.js?v=4.39";
+import { localParts, quantile } from "./insights.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.40";
+import { morningSpot } from "./nearby.js?v=4.40";
+import { replayDays } from "./replay.js?v=4.40";
+import { logSummary, perMonth } from "./log-summary.js?v=4.40";
+import { winniePhotos } from "./keepsakes.js?v=4.40";
 
 const median = (values) => Math.round(quantile(values, 0.5));
 const activities = ["pee", "poop", "meal"];
@@ -47,7 +48,7 @@ export function timingComparison(events, last, now) {
 function periodLogs(rows, evening = false) {
   const selected = new Map();
   for (const row of rows) {
-    if (!activities.includes(row.type) || !precise(row)) continue;
+    if (!activities.includes(row.type) || row.provenance?.uncertainType || !precise(row)) continue;
     const { minute } = localParts(row.time);
     if (evening ? minute < eveningStart : minute < 240 || minute >= 720)
       continue;
@@ -191,11 +192,14 @@ export function wrapped(events, now, requestedYear) {
     today.slice(5, 7) === "12" ? years[0] : latestComplete || years[0];
   const edition = years.includes(requestedYear) ? requestedYear : preferred;
   const start = edition + "-01-01";
-  const end = edition === today.slice(0, 4) ? today : edition + "-12-31";
   const days = new Map(
     [...all].filter(([key]) => key.startsWith(edition + "-")),
   );
   const keys = [...days.keys()].sort();
+  // A date-only memory can already belong to tomorrow in its original
+  // zone. Give every saved day a pixel, even at the turn of the year.
+  const end = edition < today.slice(0, 4) ? edition + "-12-31" :
+    keys.at(-1) > today ? keys.at(-1) : today;
   const mornings = keys.map((day) => ({
     day,
     steps: periodLogs(days.get(day)),
@@ -210,7 +214,7 @@ export function wrapped(events, now, requestedYear) {
     const { brandon, kim } = togetherDay(days.get(day));
     if (brandon || kim) team.named++;
     if (brandon && kim) team.days.push({ day, brandon, kim });
-    for (const e of days.get(day)) {
+    for (const e of days.get(day).toSorted((a,b) => a.time-b.time)) {
       for (const p of winniePhotos(e)) {
         if (!p.id || seen.has(p.id) || p.metadata?.capturedAt > now) continue;
         seen.add(p.id);
@@ -224,11 +228,15 @@ export function wrapped(events, now, requestedYear) {
     },
     (_, i) => days.get(advanceDay(start, i, "day"))?.length || 0,
   );
+  const summary = logSummary(keys.flatMap(day => days.get(day)), now);
+  const months = perMonth(days, keys);
   const together = team.days.length >= 3 ? team : null;
   const order = ritual(mornings);
   const spot = morningSpot(days, now);
   return {
     order,
+    summary,
+    months,
     together,
     spot,
     trends,
@@ -242,12 +250,15 @@ export function wrapped(events, now, requestedYear) {
     keys,
     days,
     chapters: [
+      photos.length >= 2 && "album",
+      summary.milestones.length && "milestones",
       order && "ritual",
       trends.length && "shift",
       keys.length >= 7 && "year",
       together && "together",
       spot && "spot",
-      photos.length >= 2 && "album",
+      summary.walks.rows.length >= 3 && "walks",
+      summary.named >= 3 && "food",
       "log",
     ].filter(Boolean),
   };

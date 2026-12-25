@@ -1,25 +1,25 @@
-import { track } from "./activity.js?v=4.39";
-import { bindEntryHistory } from "./entry-history-view.js?v=4.39";
-import { recordDay } from '../lifetime.js?v=4.39';
-import { isCarePhoto } from "../keepsakes.js?v=4.39";
-import { createReactionPicker } from "./reaction-picker.js?v=4.39";
-import { recollectionsHTML } from './recollections.js?v=4.39';
+import { track } from "./activity.js?v=4.40";
+import { bindEntryHistory } from "./entry-history-view.js?v=4.40";
+import { recordDay } from '../lifetime.js?v=4.40';
+import { isCarePhoto } from "../keepsakes.js?v=4.40";
+import { createReactionPicker } from "./reaction-picker.js?v=4.40";
+import { recollectionsHTML } from './recollections.js?v=4.40';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.39";
-import { QUALITY } from "../pantry.js?v=4.39";
-import { placeLabel } from "../places.js?v=4.39";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.39";
-import { photoCaption } from "../everyday.js?v=4.39";
-import { hydratePhotos } from "./photo-display.js?v=4.39";
+import { overdue } from "../care-state.js?v=4.40";
+import { QUALITY } from "../pantry.js?v=4.40";
+import { placeLabel } from "../places.js?v=4.40";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
+import { photoCaption } from "../everyday.js?v=4.40";
+import { hydratePhotos } from "./photo-display.js?v=4.40";
 export { hydratePhotos };
-import { room, sync } from "./services.js?v=4.39";
-import { $, TYPES, clock, dateLabel, esc, person, face } from "./format.js?v=4.39";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.39";
-import { nearbyButton } from "./nearby.js?v=4.39";
-import { placeSummary } from "./forms.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.39";
-import { changeTime } from "./correction.js?v=4.39";
+import { room, sync } from "./services.js?v=4.40";
+import { $, TYPES, esc, person, face } from "./format.js?v=4.40";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
+import { nearbyButton } from "./nearby.js?v=4.40";
+import { placeSummary } from "./forms.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.40";
+import { changeTime } from "./correction.js?v=4.40";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
 // revision only if this was the sole change since the detail was opened.
@@ -145,35 +145,30 @@ function entryFacts(e, duration) {
     .join("");
 }
 
-const homeZone = "America/Los_Angeles";
-const isAway = Intl.DateTimeFormat().resolvedOptions().timeZone !== homeZone;
-const clocks = new Map();
-export const entryClock = (e, time = e.time, timeZone = e.timezone || homeZone) => {
+import {
+  clocks, PACIFIC as homeZone, dateAt, labelDay, timeAt, validZone, zoneName, zoneTag,
+} from "../time-zone.js?v=4.40";
+export const entryClock = (e, time = e.time, zone = e.timezone || homeZone) => {
   if (time === e.time && !hasClock(e)) return "Time not exact";
   const prefix = e.time_precision === "approx" ? "About " : "";
-  try {
-    if (!clocks.has(timeZone))
-      clocks.set(
-        timeZone,
-        new Intl.DateTimeFormat([], {
-          timeZone,
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-      );
-    return prefix + clocks.get(timeZone).format(time);
-  } catch {
-    return prefix + clock(time);
-  }
+  return prefix + timeAt(time, validZone(zone) ? zone : homeZone);
 };
-const entryDay = (e) => dateLabel(new Date(recordDay(e) + "T12:00").getTime());
+const entryDay = (e) => labelDay(recordDay(e));
 function recordedZone(e) {
-  if (!e.timezone || e.timezone === homeZone || !hasClock(e)) return "";
-  const day = entryDay({ time: e.time, timezone: homeZone });
-  const local = entryClock(e),
-    sf = entryClock(e, e.time, homeZone);
-  if (day === entryDay(e) && sf === local) return "";
-  return `<p class="fine record-zone">Recorded in ${esc(e.timezone.split("/").at(-1).replaceAll("_", " "))} time.<br>${esc(day)} at ${sf} SF</p>`;
+  if (!hasClock(e)) return "";
+  const recorded = validZone(e.timezone) ? e.timezone : homeZone;
+  const zones = [...new Set([clocks.zone, clocks.other])].filter(z => z && z !== recorded);
+  if (!zones.length) return "";
+  const stamp = (time, z) => dateAt(time, z) + " at " + entryClock(e, time, z) + " " + zoneTag(z, time);
+  return `<div class="fine record-zone">Recorded in ${esc(zoneName(recorded))} time${zones.map(z =>
+    `<div>${esc(stamp(e.time, z))}${e.end_time ? " → " + esc(stamp(e.end_time,z)) : ""}</div>`
+  ).join("")}</div>`;
+}
+function rowClock(e, today) {
+  if (!hasClock(e)) return entryClock(e);
+  const zone = today ? clocks.zone : validZone(e.timezone) ? e.timezone : homeZone;
+  return entryClock(e, e.time, zone) +
+    (zone !== clocks.zone || (today && clocks.other) ? " " + zoneTag(zone,e.time) : "");
 }
 function entryDate(e) {
   const start = entryDay(e);
@@ -210,7 +205,7 @@ export function entry(e, { photoRecord = false, fullPhoto = false, today = false
   return `<div class="feed-entry signed-entry${photo ? ` care-photo-record${fullPhoto ? " full-photo-record" : " compact-photo-record"}` : ""}${e.id === state.freshEntry ? " fresh" : ""}">
     <button class="entry" data-open="${esc(e.id)}"><span class="entry-body"><span class="entry-title">${esc(eventLabel(e))}</span>${result ? `<span class="entry-result">${esc(result)}</span>` : ""}${e.note && e.note !== eventLabel(e) ? `<span class="entry-note">${esc(e.note)}</span>` : ""}${signature}${e.pending ? '<span class="pending-dot">Not sent</span>' : ""}</span></button>
     ${photo ? `<button class="record-photo" data-open="${esc(e.id)}" aria-label="Open ${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"} from ${esc(eventLabel(e))}"><img data-photo="${esc(photo.id)}" alt="${esc(photoCaption(e))}" loading="lazy">${e.photos.length > 1 ? `<span>${e.photos.length} photos</span>` : ""}</button>` : ""}
-    <div class="entry-footer"><time class="entry-time" datetime="${new Date(e.time).toISOString()}">${today ? entryClock(e,e.time,homeZone)+(isAway && hasClock(e)?" SF":"") : entryClock(e)}</time>${!photo && e.photos?.length ? `<button class="entry-photo-link" data-open="${esc(e.id)}">${icon("photo", "ic sm")}<span>${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"}</span></button>` : ""}${reactions(e)}</div>
+    <div class="entry-footer"><time class="entry-time" datetime="${new Date(e.time).toISOString()}">${esc(rowClock(e,today))}</time>${!photo && e.photos?.length ? `<button class="entry-photo-link" data-open="${esc(e.id)}">${icon("photo", "ic sm")}<span>${e.photos.length} ${e.photos.length === 1 ? "photo" : "photos"}</span></button>` : ""}${reactions(e)}</div>
   </div>`;
 }
 

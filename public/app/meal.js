@@ -1,29 +1,29 @@
-import { sharedStatus } from "../sync-status.js?v=4.39";
+import { sharedStatus } from "../sync-status.js?v=4.40";
 import {
   careStamp,
   foodAge,
   hasClock,
   mealContext,
   mealMedLogs,
-} from "../care-context.js?v=4.39";
-import { elapsed } from "../care-state.js?v=4.39";
-import { mealHistory } from "./meal-history.js?v=4.39";
-import { mealRhythm } from "../meal-rhythm.js?v=4.39";
-import { normalizeFood, foodChoices } from "../everyday.js?v=4.39";
-import { rotation, lastEaten } from "../pantry.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.39";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { log } from "./logging.js?v=4.39";
-import { detail } from "./entries.js?v=4.39";
-import { review as reviewChanges } from "./settings.js?v=4.39";
+} from "../care-context.js?v=4.40";
+import { elapsed } from "../care-state.js?v=4.40";
+import { mealHistory } from "./meal-history.js?v=4.40";
+import { mealRhythm } from "../meal-rhythm.js?v=4.40";
+import { normalizeFood, foodChoices } from "../everyday.js?v=4.40";
+import { rotation, lastEaten } from "../pantry.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.40";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { pantryNow, savePantry } from "./pantry-view.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { log } from "./logging.js?v=4.40";
+import { detail } from "./entries.js?v=4.40";
+import { review as reviewChanges } from "./settings.js?v=4.40";
 
-const away =
-  Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
+import { bindTimeField } from "./time-field.js?v=4.40";
+import { clocks } from "../time-zone.js?v=4.40";
 
 function repeatKey() {
   const { home, person } = sync.session;
@@ -111,7 +111,7 @@ function lastMeal(row, matching, now) {
       ${who ? `<small>Logged by ${esc(who)}</small>` : ""}
       ${row.pending ? "<small>Not sent</small>" : ""}
     </span>
-    <span class="meal-clock">${careClock(row, now, away)}
+    <span class="meal-clock">${careClock(row, now, !!clocks.other)}
       ${hasClock(row) ? `<small>${esc(elapsed(row.time, now))}</small>` : ""}
     </span>
     ${icon("right", "ic sm")}
@@ -149,7 +149,7 @@ export function mealPicker({
       </div>
       <div id="meal-times" hidden>
         <div class="meal-presets">${[0, 5, 15, 30, 60, 120].map((m) => `<button data-meal-ago="${m}">${!m ? "Now" : m < 60 ? m + " min ago" : m / 60 + "h ago"}</button>`).join("")}</div>
-        <label>Exact time${away ? " on this phone" : ""}<input type="datetime-local" id="meal-exact" max="${dateTime(Date.now())}"></label>
+        <label>Exact time<input type="datetime-local" id="meal-exact"></label>
       </div>
       ${grid(options)}
       <form id="custom-food"><label>${options.length ? "Other food" : "Food"}<input name="food" maxlength="40" required value="${esc(custom)}" placeholder="Food name" autocomplete="off"></label>
@@ -205,7 +205,7 @@ export function mealPicker({
     }
     const timeline =
       time === null && !review
-        ? mealHistory(rhythm(now), now, away, mealMedLogs(facts(), now))
+        ? mealHistory(rhythm(now), now, !!clocks.other, mealMedLogs(facts(), now))
         : "";
     if (lastHistory !== timeline) {
       history.innerHTML = lastHistory = timeline;
@@ -215,7 +215,7 @@ export function mealPicker({
       time === null
         ? "Log a meal now"
         : "Log for " +
-          careStamp({ time, time_precision: precision }, now, away);
+          careStamp({ time, time_precision: precision }, now, !!clocks.other);
     change.textContent = times.hidden
       ? time === null
         ? "Earlier"
@@ -231,9 +231,10 @@ export function mealPicker({
     refresh();
     change.focus({ preventScroll: true });
   }
+  const exactClock = bindTimeField(exact, clocks.zone, { pastOnly: true });
   function validTime() {
     if (times.hidden) return true;
-    const chosen = new Date(exact.value).getTime();
+    const chosen = exactClock.read();
     if (
       Number.isFinite(chosen) &&
       chosen <= Date.now() &&
@@ -248,8 +249,8 @@ export function mealPicker({
     if (!validTime()) return;
     times.hidden = !times.hidden;
     if (!times.hidden) {
-      exact.max = dateTime(Date.now());
       exact.value = dateTime(time ?? Date.now());
+      exactClock.refresh(time ?? Date.now());
     }
     refresh();
   };
@@ -259,8 +260,8 @@ export function mealPicker({
     const m = Number(b.dataset.mealAgo);
     setTime(m ? Date.now() - m * 60000 : null, "approx");
   };
-  exact.onchange = () => {
-    const chosen = new Date(exact.value).getTime();
+  exact.oninput = exact.onchange = () => {
+    const chosen = exactClock.read();
     if (
       !Number.isFinite(chosen) ||
       chosen > Date.now() ||
@@ -327,7 +328,7 @@ export function mealPicker({
       const target =
         time === null
           ? "now"
-          : "for " + careStamp({ time, time_precision: precision }, now, away);
+          : "for " + careStamp({ time, time_precision: precision }, now, !!clocks.other);
       $("meal-notice").textContent =
         "Log " +
         (food || "a meal without food details") +
@@ -395,6 +396,7 @@ export function mealPicker({
   if (editing) {
     times.hidden = false;
     exact.value = dateTime(time ?? Date.now());
+    exactClock.refresh(time ?? Date.now());
     exact.focus({ preventScroll: true });
   }
   sync.addEventListener("status", connectivity);

@@ -2,7 +2,6 @@
 export const state = {
   insightTopic: "poop",
   insightView: "recent",
-  evidenceKey: null,
   tab: "today",
   filter: "moments",
   limit: 60,

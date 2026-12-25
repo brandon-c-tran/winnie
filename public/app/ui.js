@@ -1,10 +1,10 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { track } from "./activity.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $ } from "./format.js?v=4.39";
-import { room, sync } from "./services.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { createDraftStore } from "../draft-store.js?v=4.39";
+import { track } from "./activity.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $ } from "./format.js?v=4.40";
+import { room, sync } from "./services.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { createDraftStore } from "../draft-store.js?v=4.40";
 
 // Once Today has scrolled past the room, a top confirmation would
 // land across the next tile. Fall back to the usual bottom placement.

@@ -1,4 +1,5 @@
 import { hasClock, mealContext, nearbyMedLogs } from "../../public/care-context.js";
+import { validZone } from "../../public/time-zone.js";
 import { validatePhotoMetadata } from '../../public/photo-fields.js';
 import { validateMemoryLibrary } from '../../public/photo-discovery.js';
 import { winniePhotos } from '../../public/keepsakes.js';
@@ -12,6 +13,8 @@ import {
   completionId,
   validDay,
 } from "../../public/care-plans.js";
+import { writeMetadata } from "./household.mjs";
+import { beforeChange, currentStream, recordChange, changesSince } from "./changes.mjs";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { validateTrainerImport, normalizeFood } from "../../public/everyday.js";
 
@@ -102,16 +105,27 @@ export function migrate(raw, now = Date.now()) {
     },
   };
 }
-export function snapshot(doc) {
-  return {
+export function snapshot(doc, {base, stream} = {}) {
+  const delta = changesSince(doc, base, stream);
+  const data = {
     schemaVersion: 4,
     revision: doc.revision,
-    events: doc.events,
-    profile: doc.profile,
-    calendar: doc.calendar || null,
-    photoAI: publicPhotoAI(doc),
-    migration: doc.migration,
-    devices: Object.values(doc.devices).map(
+    stream: currentStream(doc),
+    ...(delta ? {delta:true, base, count:doc.events.length, rows:delta.rows} : {
+      events: doc.events, migration: doc.migration,
+    }),
+    usage: Object.fromEntries(
+      ["brandon", "kim"].map((p) => [
+        p,
+        doc.events.filter((e) => !e.deletedAt && e.loggedBy === p).length,
+      ]),
+    ),
+  };
+  const included = name => !delta || delta.fields.has(name);
+  if (included("profile")) data.profile = doc.profile;
+  if (included("calendar")) data.calendar = doc.calendar || null;
+  if (included("photoAI")) data.photoAI = publicPhotoAI(doc);
+  if (included("devices")) data.devices = Object.values(doc.devices).map(
       ({ id, person, name, created, revoked, subscription }) => ({
         id,
         person,
@@ -120,23 +134,16 @@ export function snapshot(doc) {
         revoked,
         notifications: !!subscription,
       }),
-    ),
-    usage: Object.fromEntries(
-      ["brandon", "kim"].map((p) => [
-        p,
-        doc.events.filter((e) => !e.deletedAt && e.loggedBy === p).length,
-      ]),
-    ),
-  };
+    );
+  return data;
 }
 export function authenticate(doc, token) {
-  const [id, secret] = (token || "").split(".");
-  const device = doc.devices[id];
+  const [id,secret,...extra] = (typeof token==="string" ? token : "").split(".");
+  const device = validId(id) && Object.hasOwn(doc.devices,id) && doc.devices[id];
   const digest = hash(secret || "");
   assert(
-    device &&
-      !device.revoked &&
-      device.tokenHash?.length === digest.length &&
+    device && device.id===id && !extra.length && /^[a-zA-Z0-9_-]{40,100}$/.test(secret) &&
+      !device.revoked && /^[a-f0-9]{64}$/.test(device.tokenHash) &&
       timingSafeEqual(Buffer.from(device.tokenHash), Buffer.from(digest)),
     "Please reconnect this device.",
     401,
@@ -245,6 +252,13 @@ function eventFields(input, old = {}) {
   ])
     if (Object.hasOwn(fields, key))
       assert(typeof fields[key] === "string", "Invalid event text.");
+  if(fields.timezone) assert(validZone(fields.timezone),"Choose a valid time zone.");
+  if(Object.hasOwn(fields,"time_precision")) assert(
+    ["exact","minute","approx","unknown","day","date","interval"].includes(fields.time_precision),
+    "Choose a valid time or a date without a time.",
+  );
+  if(Object.hasOwn(fields,"retroactive"))assert(typeof fields.retroactive==="boolean","Invalid history flag.");
+  if(fields.provenance?.calendarDate)assert(validDay(fields.provenance.calendarDate),"Choose a valid date.");
   assert(TYPES.includes(event.type), "Choose an event type.");
   if (event.type === "grooming") {
     // Grooming names what was done. Free text up to 60 characters; a care-plan
@@ -330,12 +344,14 @@ function ensureActivity(doc, event) {
 }
 export function applyCommand(doc, command, device, now = Date.now()) {
   assert(
-    command.protocol === 4 && validId(command.operationId),
+    command?.protocol === 4 && validId(command.operationId),
     "Update Winnie to continue.",
     426,
   );
+  assert(command.payload===undefined || (command.payload && typeof command.payload==="object" && !Array.isArray(command.payload)),
+    "Invalid action details.");
   const digest = hash(stable(command));
-  const prior = doc.receipts[command.operationId];
+  const prior = Object.hasOwn(doc.receipts,command.operationId) && doc.receipts[command.operationId];
   if (prior) {
     assert(
       prior.digest === digest && prior.deviceId === device.id,
@@ -692,21 +708,24 @@ export function applyCommand(doc, command, device, now = Date.now()) {
   return { receipt };
 }
 
-export async function transact(store, key, change, attempts = 12) {
+export async function transact(store, key, change, attempts = 12, initial) {
   for (let i = 0; i < attempts; i++) {
-    const row = await store.getWithMetadata(key, { type: "json" });
+    const row = i === 0 && initial ? initial : await store.getWithMetadata(key, { type: "json" });
     assert(row, "Shared log not found. Reconnect this device.", 404);
     assert(
       row.etag,
       "Storage did not return a version. Your action remains pending.",
       503,
     );
+    const before = beforeChange(row.data);
     const result = await change(row.data);
-    if (result?.duplicate) return { doc: row.data, ...result };
-    const write = await store.setJSON(key, row.data, { onlyIfMatch: row.etag });
+    if (result?.duplicate) return { doc: row.data, etag: row.etag, ...result };
+    recordChange(before, row.data);
+    const metadata = writeMetadata(row.data);
+    const write = await store.setJSON(key, row.data, { onlyIfMatch: row.etag, metadata });
     if (write.modified) {
       assert(write.etag, "Storage did not confirm a write version.", 503);
-      return { doc: row.data, ...result };
+      return { doc: row.data, etag: write.etag, ...result };
     }
     await new Promise((r) =>
       setTimeout(r, Math.random() * Math.min(15 * (i + 1), 120)),

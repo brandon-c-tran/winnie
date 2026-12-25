@@ -1,30 +1,8 @@
-import { eraFor } from './lifetime.js?v=4.39';
-// Summaries use San Francisco calendar days, even when a phone is travelling.
-// A missing entry is never treated as a missed care event.
+import { activityDay, eraFor, usable } from './lifetime.js?v=4.40';
+import { partsAt as localParts } from "./time-zone.js?v=4.40";
+export { localParts };
+// The selected day drives both Today and recent summaries.
 const DAY = 86400000;
-const sf = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Los_Angeles",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-const partCache = new Map();
-export function localParts(time) {
-  if (partCache.has(time)) return partCache.get(time);
-  const p = Object.fromEntries(
-    sf.formatToParts(time).map((p) => [p.type, p.value]),
-  );
-  const result = {
-    day: `${p.year}-${p.month}-${p.day}`,
-    minute: +p.hour * 60 + +p.minute,
-  };
-  if (partCache.size > 12000) partCache.clear();
-  partCache.set(time, result);
-  return result;
-}
 function shiftDay(day, amount) {
   return new Date(Date.parse(day + "T12:00:00Z") + amount * DAY)
     .toISOString()
@@ -42,11 +20,11 @@ const range = (values) => ({
   median: quantile(values, 0.5),
   high: quantile(values, 0.75),
 });
-const daysOf = (rows) => new Set(rows.map((e) => localParts(e.time).day)).size;
+const daysOf = (rows) => new Set(rows.map(activityDay)).size;
 const idsOf = (rows) => rows.map((e) => e.id);
 const knownTime = (e) => !["day", "date", "unknown", "interval"].includes(e.time_precision);
 
-function pottySummary(rows, type) {
+export function timeSummary(rows, type) {
   const entries = rows.filter((e) => e.type === type && knownTime(e));
   const bins = Array.from({ length: 12 }, (_, i) => ({
     start: i * 120,
@@ -133,9 +111,9 @@ export function recentMealGaps(events, now = Date.now()) {
   const start = shiftDay(localParts(now).day, -27);
   const rows = events.filter(e =>
     (e.type === "poop" || e.type === "meal") &&
-    !e.deletedAt && !e.analysisExcluded && !e.tags?.includes("_diagnostic") &&
+    usable(e) && !e.provenance?.uncertainType &&
     Number.isFinite(e.time) && e.time <= now && e.time >= now - 29 * DAY &&
-    localParts(e.time).day >= start
+    activityDay(e) >= start
   ).sort((a,b) => a.time - b.time || String(a.id).localeCompare(String(b.id)));
   return afterMeals(rows, now);
 }
@@ -177,35 +155,37 @@ export function rhythmInsights(events, days = 28, now = Date.now()) {
     start = shiftDay(end, 1 - days),
     previousStart = shiftDay(start, -days);
   const valid = events
-    .filter((e) => !e.deletedAt && !e.analysisExcluded && !e.tags?.includes("_diagnostic") && Number.isFinite(e.time) && e.time <= now)
+    .filter((e) => usable(e) && !e.provenance?.uncertainType && Number.isFinite(e.time) && e.time <= now)
     .sort(
       (a, b) => a.time - b.time || String(a.id).localeCompare(String(b.id)),
     );
-  const recent = valid.filter((e) => localParts(e.time).day >= start);
+  const recent = valid.filter((e) => activityDay(e) >= start && activityDay(e) <= end);
   const previous = valid.filter((e) => {
-    const day = localParts(e.time).day;
+    const day = activityDay(e);
     return day >= previousStart && day < start;
   });
-  const first = valid[0] ? localParts(valid[0].time).day : null;
+  const first = valid[0] ? activityDay(valid[0]) : null;
   const firstEnd = first ? shiftDay(first, days - 1) : null;
   const earlier =
     firstEnd && firstEnd < start
-      ? valid.filter((e) => localParts(e.time).day <= firstEnd)
+      ? valid.filter((e) => activityDay(e) <= firstEnd)
       : [];
   const night = nightSummary(recent, now),
     oldNight = nightSummary(earlier, now);
   const sameEra = (a,b) => {const eras=new Set([...a,...b].map(eraFor));return eras.size===1;};
   if (!sameEra(earlier,recent)) oldNight.enough=false;
   const pastNight = nightSummary(previous, now);
-  if (!sameEra(previous,recent)) pastNight.enough=false;
+  const comparable = sameEra(previous,recent);
+  if (!comparable) pastNight.enough=false;
   const potty = Object.fromEntries(
-    ["pee", "poop"].map((type) => [type, pottySummary(recent, type)]),
+    ["pee", "poop"].map((type) => [type, timeSummary(recent, type)]),
   );
   const pastPotty = Object.fromEntries(
-    ["pee", "poop"].map((type) => [type, pottySummary(previous, type)]),
+    ["pee", "poop"].map((type) => [type, timeSummary(previous, type)]),
   );
-  if (!sameEra(previous,recent)) for (const p of Object.values(pastPotty)) {p.enough=false;p.gapEnough=false;}
+  if (!comparable) for (const p of Object.values(pastPotty)) {p.enough=false;p.gapEnough=false;}
   return {
+    now,
     days,
     start,
     end,
@@ -213,6 +193,9 @@ export function rhythmInsights(events, days = 28, now = Date.now()) {
     previousEnd: shiftDay(start, -1),
     total: recent.length,
     recent,
+    previous,
+    latest: new Map(valid.map(row => [row.type, row])),
+    sameEra: comparable,
     activeDays: daysOf(recent),
     allCount: valid.length,
     first,

@@ -21,7 +21,7 @@ test('original EXIF dates survive a mixed batch, reload, metadata edit and trip 
   await expect(page.locator('#photo-count')).toHaveText('2 photos');
   await page.locator('.memory-card').first().click();await page.locator('[data-edit-photo-meta]').click();
   await page.locator('#photo-metadata-form [name="location"]').fill('Garland');
-  await page.locator('#photo-metadata-form [name="zone"]').fill('America/Chicago');
+  await page.locator('#photo-metadata-form [name="zone"]').selectOption('America/Chicago');
   await page.locator('#photo-metadata-form [type="submit"], #photo-metadata-form button.primary').click();
   await page.locator('#dialog-close').click();
   await page.locator('[data-filter="memories"]').click();
@@ -60,5 +60,42 @@ test('by-age history searches source records, navigates days, and checks compari
   await goMemories(page);await page.locator('.timeline-tools > summary').click();await page.locator('[data-history="lifetime"]').click();await page.locator('[data-new-milestone]').click();
   await page.locator('#life-form [name="title"]').fill('First beach day');await page.locator('#life-form [name="start"]').fill('2026-01-01');await page.locator('#life-form .primary').click();
   await expect(page.locator('.life-milestones')).toContainText('First beach day');
+  expect(errors).toEqual([]);
+});
+
+test("Texas photo imports distinguish both 1:30s and can change the photo time without moving the care entry",async({page},info)=>{
+  const errors=await join(page,code(info));
+  await goPhotos(page);
+  await page.locator("#story-add").click();
+  await page.locator("[data-album-library]").click();
+  await page.locator("#library-input").setInputFiles("public/photos/winnie-story.png");
+  const wall=page.locator("[data-photo-field=wall]");
+  await wall.fill("2026-03-08T02:30");
+  await page.locator("[data-photo-field=timezone]").selectOption("America/Chicago");
+  await expect(page.locator("#photo-draft .field-clock")).toContainText("doesn’t exist");
+  await expect.poll(()=>wall.evaluate(input=>input.validity.valid)).toBe(false);
+  await wall.fill("2026-11-01T01:30");
+  const select=page.locator("#photo-draft .field-fold select");
+  await expect(select).toHaveValue("");
+  await select.selectOption({index:2});
+  await expect(page.locator("#photo-draft .field-clock")).toContainText("12:30 AM PT");
+  await page.locator("#photo-composer [type=submit]").click();
+  await expect(page.locator("#dialog")).toBeHidden();
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  const read=()=>page.evaluate(async()=>{
+    const {sync}=await import("/app/services.js?v=4.40");
+    const e=sync.data.snapshot.events.find(e=>e.type==="moment");
+    return [e?.time,e?.photos?.[0].metadata?.capturedAt];
+  });
+  const second=Date.parse("2026-11-01T01:30:00-06:00");
+  await expect.poll(read).toEqual([second,second]);
+  await page.locator(".memory-card").first().click();
+  await page.locator("[data-edit-photo-meta]").click();
+  const edit=page.locator("#photo-metadata-form");
+  await expect(edit.locator(".field-fold select")).toHaveValue(String(second));
+  await edit.locator(".field-fold select").selectOption({index:1});
+  await edit.locator("button.primary").click();
+  await expect(page.locator("#sync-status")).toHaveText("Up to date");
+  await expect.poll(read).toEqual([second,second-3600000]);
   expect(errors).toEqual([]);
 });

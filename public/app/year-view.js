@@ -1,14 +1,17 @@
 // The annual reader reuses Wrapped from Insights and Timeline. It never
 // changes the date or the selected chart in This week.
-import { $ } from "./format.js?v=4.39";
-import { setTab } from "./nav.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { sync } from "./services.js?v=4.39";
-import { previewCard, openCard } from "./year-card.js?v=4.39";
-import { html } from "./ui.js?v=4.39";
+import { $ } from "./format.js?v=4.40";
+import { setTab } from "./nav.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { sync } from "./services.js?v=4.40";
+import { previewCard, openCard } from "./year-card.js?v=4.40";
+import { html } from "./ui.js?v=4.40";
 
-const stories = {
+export const stories = {
+  milestones: ["star", "Milestones"],
+  walks: ["walk", "Time on walks"],
+  food: ["meal", "What he ate"],
   ritual: ["earlier", "Morning order"],
   shift: ["history", "Changing times"],
   year: ["calendar", "Year in pixels"],
@@ -88,12 +91,27 @@ export function paintYear(data, chapter, select) {
     });
     art.onclick = $("annual-card").onclick = () => openCard(card);
   }
+  const counts = {
+    ritual: data.order?.percent + "%",
+    shift:
+      data.trends.length +
+      (data.trends.length === 1 ? " routine" : " routines"),
+    year: data.keys.length + (data.keys.length === 1 ? " day" : " days"),
+    together: data.together?.days.length + " days",
+    spot: data.spot?.records.length + " mornings",
+    food: data.summary.named + " named",
+    walks: data.summary.walks.rows.length + " timed",
+    milestones: data.summary.milestones.length,
+    album: data.photos.length,
+    places: data.cities?.count,
+    log: data.pixels.reduce((sum, n) => sum + n, 0).toLocaleString("en-US"),
+  };
   html(
     "annual-links",
     data.chapters
       .map((key, index) => {
         const [symbol, label] = stories[key];
-        return `<button data-chapter-index="${key}"><span class="annual-icon">${icon(symbol, "ic sm")}</span><span>${label}</span><span class="sr-only">${index + 1} of ${data.chapters.length}</span></button>`;
+        return `<button data-chapter-index="${key}"><span class="annual-icon">${icon(symbol, "ic sm")}</span><span>${label}</span><small>${counts[key]}</small><span class="sr-only">${index + 1} of ${data.chapters.length}</span></button>`;
       })
       .join(""),
   );

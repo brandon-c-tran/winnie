@@ -4,7 +4,7 @@ import { join, code, goPhotos } from "./helpers.mjs";
 async function album(page, info) {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const picture = await (await fetch("/photos/winnie-wall.jpg")).blob();
     window.lookups = 0;
     sync.photo = async () => {
@@ -112,7 +112,7 @@ test("enlarge, switch photos without changing the pair, pan, rotate and return",
     .click();
   await expect(viewer).toBeVisible();
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     await sync.change((d) => {
       d.snapshot.events.find((e) => e.id === "record0").photos = [];
     });
@@ -126,7 +126,7 @@ test("retry a failed entry image without losing the log or making extra reads", 
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const photo = await (await fetch("/photos/winnie-wall.jpg")).blob();
     window.lookups = 0;
     sync.photo = async () => {
@@ -146,7 +146,7 @@ test("retry a failed entry image without losing the log or making extra reads", 
         },
       ];
     });
-    (await import("/app/entries.js?v=4.39")).detail("early");
+    (await import("/app/entries.js?v=4.40")).detail("early");
   });
   const button = page.locator("#dialog .photo-expand");
   await expect(button).toHaveAccessibleName(/Try again/);

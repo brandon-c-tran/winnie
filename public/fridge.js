@@ -1,5 +1,6 @@
-import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.39";
-import { icon } from "./icons.js?v=4.39";
+import { clocks, shortDateAt as day, timeAt, zoneTag } from "./time-zone.js?v=4.40";
+import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.40";
+import { icon } from "./icons.js?v=4.40";
 const face = (id, size = "sm") =>
   id === "brandon" || id === "kim"
     ? `<img class="face ${size}" src="/photos/${id}-pixel.png" alt="" aria-hidden="true">`
@@ -25,10 +26,7 @@ export function createFridge({
     lastNext = "",
     selected = null;
   const $ = (id) => document.getElementById(id);
-  const day = (t) =>
-    new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
-  const time = (t) =>
-    new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const time = (t) => timeAt(t) + (clocks.other ? " " + zoneTag(clocks.zone,t) : "");
   const notes = () => fridgeState(sync.view().profile);
   const store = async (fridge, revision, extra = {}) => {
     if (fridge.notes.length > 200)

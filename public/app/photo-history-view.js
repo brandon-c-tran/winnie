@@ -3,31 +3,31 @@ import {
   dateMatches,
   photoPeriod,
   previousMeal,
-} from "../photo-history.js?v=4.39";
-import { ageAt, recordDay, usable } from "../lifetime.js?v=4.39";
-import { isCarePhoto } from "../keepsakes.js?v=4.39";
-import { localParts } from "../insights.js?v=4.39";
-import { placeLabel } from "../places.js?v=4.39";
-import { QUALITY } from "../pantry.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $, dateLabel, esc, face, person } from "./format.js?v=4.39";
+} from "../photo-history.js?v=4.40";
+import { ageAt, recordDay, usable } from "../lifetime.js?v=4.40";
+import { isCarePhoto } from "../keepsakes.js?v=4.40";
+import { localParts } from "../insights.js?v=4.40";
+import { placeLabel } from "../places.js?v=4.40";
+import { QUALITY } from "../pantry.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $, esc, face, person } from "./format.js?v=4.40";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.39";
-import { openReplay } from "./replay.js?v=4.39";
-import { dayPage } from "./journal-view.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.39";
-import { entryFrames } from "../entry-history.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { state } from "./state.js?v=4.39";
+} from "./entries.js?v=4.40";
+import { openReplay } from "./replay.js?v=4.40";
+import { dayPage } from "./journal-view.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.40";
+import { entryFrames } from "../entry-history.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { state } from "./state.js?v=4.40";
 import {
   discoveryMatch,
   collectionPhotoIds,
-} from "./photo-discovery-view.js?v=4.39";
+} from "./photo-discovery-view.js?v=4.40";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -35,7 +35,7 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 const monthName = (key) => monthFormat.format(new Date(key + "-01T12:00Z"));
-const date = (day) => dateLabel(new Date(day + "T12:00").getTime());
+import { labelDay as date } from "../time-zone.js?v=4.40";
 const dayNumber = (day) => Number(day.slice(-2));
 const careName = (e) => {
   if (e.type === "poop") {

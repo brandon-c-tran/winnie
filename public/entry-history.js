@@ -1,7 +1,7 @@
-import { hasClock } from "./care-context.js?v=4.39";
-import { isCarePhoto } from "./keepsakes.js?v=4.39";
-import { usable, recordDay } from "./lifetime.js?v=4.39";
-import { localParts } from "./insights.js?v=4.39";
+import { hasClock } from "./care-context.js?v=4.40";
+import { isCarePhoto } from "./keepsakes.js?v=4.40";
+import { usable, recordDay } from "./lifetime.js?v=4.40";
+import { localParts } from "./insights.js?v=4.40";
 
 // Keep the clocks of a backdated log in the right position, regardless
 // of which phone uploaded it or when the photo was attached.

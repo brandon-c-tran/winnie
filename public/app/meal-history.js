@@ -1,6 +1,7 @@
 // Keep the evidence in the picker, one disclosure away from a new log.
-import { icon } from "../icons.js?v=4.39";
-import { careClock, esc, person } from "./format.js?v=4.39";
+import { clocks, zoneName, zoneTag } from "../time-zone.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { careClock, esc, person } from "./format.js?v=4.40";
 
 function clock(minute) {
   const h = Math.floor(minute / 60);
@@ -62,14 +63,14 @@ export function mealHistory(r, now, away, meds = []) {
     <span>${esc(person(e.loggedBy))}${e.pending ? "<small>Not sent</small>" : ""}</span>${icon("right", "ic sm")}</button>`,
     )
     .join("");
-  return `<summary><strong>${count}${away ? " in SF" : ""}</strong><span>${meds.length ? (patterns ? "Times & meds" : "Meals & meds") : patterns ? "Usual times" : "View meals"}</span>${icon("right", "ic sm")}</summary>
+  return `<summary><strong>${count}${away ? " " + zoneTag(clocks.zone) : ""}</strong><span>${meds.length ? (patterns ? "Times & meds" : "Meals & meds") : patterns ? "Usual times" : "View meals"}</span>${icon("right", "ic sm")}</summary>
     ${rows ? `<div class="meals-today">${rows}</div>` : ""}
     ${meds.length ? `<section class="meal-meds"><h3 class="context-heading">Medication log <small>Last 48 hours</small></h3>${medRows(meds, now, away, true)}</section>` : ""}
     ${
       patterns
         ? `<section class="usual-meals">
     <h3>Last 28 days</h3>
-    <p class="fine">First meal logged in each time window, by hour in SF. Only days with a precise time count.</p>
+    <p class="fine">First meal logged in each time window, by hour in ${esc(zoneName(clocks.zone))} time. Only days with a precise time count.</p>
     ${byHour("Morning", r.morning, 4, 12)}${byHour("After noon", r.later, 12, 24)}
     </section>`
         : ""

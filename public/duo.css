@@ -45,6 +45,12 @@
   .day-tools .day-jump {gap:6px}
   .day-jump strong {white-space:nowrap}
 }
+@container (max-width:275px) {
+  .day-tools .day-jump { gap:4px; min-width:0; }
+  .day-jump strong { font-size:15px; white-space:normal; }
+  .day-jump .day-count { font-size:13px; gap:3px; }
+  .day-count .ic { width:14px; height:14px; }
+}
 @container (max-width:385px) {
   #hud-time {font-size:12px}
   .hud-pill:not(.me) {padding-inline:4px;font-size:12px}
