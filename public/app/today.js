@@ -450,7 +450,11 @@ function renderToday(events, timers, running, now) {
       accessible = l ? careStamp(l,now,!!clocks.other) : tm,
       meta = l ? tileAge(l,now) : "",
       logged = l && state.flashEntry === l.id;
-    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
+    // Visible words and values stay in the button's spoken name for
+    // voice control. Describe the full timestamp even on a compact tile.
+    const camera = type === "poop" && cameraOnPoop();
+    const estimate = tm.startsWith("≈") ? ` role="img" aria-label="About ${esc(tm.slice(1))}"` : "";
+    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-description="Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span>${camera ? '<span class="sr-only">Log and open camera</span>' : ""}</span><span class="tm"${estimate}>${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
   actionRow("care-actions", tile("pee") + tile("poop"));
   renderQuality(latest.poop);
@@ -467,7 +471,7 @@ function renderToday(events, timers, running, now) {
   actionRow(
     "log-row",
     [
-      `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal" aria-label="Log meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
+      `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
         <span class="meal-head">${icon("meal")}Meal<span class="act">+ Log</span></span>
         <span class="meal-time">${esc(mealTime)}</span>
         ${meal ? `<span class="meal-details${prior ? " previous-meal" : ""}">${face(meal.loggedBy,"tile-face")}<span>
@@ -501,7 +505,7 @@ function renderToday(events, timers, running, now) {
                 : days === 1
                   ? "Yesterday"
                   : `${days} days ago`;
-        return `<div class="routine-row">${icon(glyph, "ic sm")}<div class="routine-copy"><b>${title}</b>${last ? `<button class="routine-last" data-open="${esc(last.id)}" aria-label="Last ${title.toLowerCase()}: ${age}">${age}</button>` : `<span class="muted">${age}</span>`}</div><button class="routine-done" data-groom="${title}" aria-label="Record ${title.toLowerCase()}">Done</button></div>`;
+        return `<div class="routine-row">${icon(glyph, "ic sm")}<div class="routine-copy"><b>${title}</b>${last ? `<button class="routine-last" data-open="${esc(last.id)}" aria-label="Last ${title.toLowerCase()}: ${age}">${age}</button>` : `<span class="muted">${age}</span>`}</div><button class="routine-done" data-groom="${title}" aria-label="Done. Record ${title.toLowerCase()}">Done</button></div>`;
       },
     ).join("")}</div>`,
   );
@@ -589,7 +593,7 @@ function renderDay(events) {
   html("day-week", week.map(({day, count}) => {
     const date = new Date(day + "T12:00Z");
     const label = weekDay.format(date);
-    return `<button data-week-date="${day}" aria-pressed="${key===day}" aria-label="${day}, ${count} ${count===1?"entry":"entries"}"><span>${label}</span><b>${date.getUTCDate()}</b>${count?'<i></i>':''}</button>`;
+    return `<button data-week-date="${day}" aria-pressed="${key===day}" aria-description="${day}, ${count} ${count===1?"entry":"entries"}"><span>${label}</span> <b>${date.getUTCDate()}</b>${count?'<i></i>':''}</button>`;
   }).join(""));
   let strip = '<div class="lane">';
   for (const e of spans) {

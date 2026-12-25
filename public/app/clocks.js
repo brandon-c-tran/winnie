@@ -73,22 +73,26 @@ export function renderClocks(now) {
   const { zone, other, primary } = clocks;
   const tag = other || primary !== "auto" || zone !== PACIFIC;
   const label = (z) => timeAt(now, z) + (tag ? " " + zoneTag(z, now) : "");
-  const name = (z) =>
-    zoneName(z) + " " + shortDateAt(now, z) + ", " + timeAt(now, z);
+  const name = (z) => zoneName(z) + " " + shortDateAt(now, z);
   const diff =
     other &&
     (Date.parse(partsAt(now, other).day) - Date.parse(partsAt(now, zone).day)) /
       86400000;
-  const badge = diff
-    ? ` <b aria-hidden="true">${diff > 0 ? "+" : "−"}${Math.abs(diff)}d</b>`
-    : "";
+  const dayOffset = diff ? `${diff > 0 ? "+" : "−"}${Math.abs(diff)}d` : "";
+  const badge = dayOffset ? ` <b aria-hidden="true">${dayOffset}</b>` : "";
   html(
     "hud-time",
-    `<i aria-hidden="true" data-zone="${esc(zoneTag(zone, now))}">${icon("earlier", "ic sm")}</i><span>${esc(label(zone))}</span>${other ? `<small>${esc(label(other))}${badge}</small>` : ""}`,
+    `<i aria-hidden="true" data-zone="${esc(zoneTag(zone, now))}">${icon("earlier", "ic sm")}</i><span>${esc(label(zone))}</span>${other ? ` <small>${esc(label(other))}${badge}</small>` : ""}`,
   );
   $("hud-time").setAttribute(
     "aria-label",
-    "Time zones. " + name(zone) + (other ? ". " + name(other) : ""),
+    ["Time zones.", label(zone), other && label(other), dayOffset]
+      .filter(Boolean)
+      .join(" "),
+  );
+  $("hud-time").setAttribute(
+    "aria-description",
+    name(zone) + (other ? ". " + name(other) : ""),
   );
 }
 

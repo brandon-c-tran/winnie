@@ -70,7 +70,7 @@ export function mountSpread(root) {
 function photo(data, p, label) {
   const original = data.days.get(p.day).find((e) => e.id === p.id);
   return `<button class="year-photo" data-replay-day="${p.day}" data-event="${esc(p.id)}" data-frame-photo="${esc(p.photo)}"
-    aria-label="Replay ${label}, ${labelDay(p.day)}">
+    aria-description="Replay ${label}, ${labelDay(p.day)}">
     ${frame(p, p.day)}
     <b>${shortDay(p.day)}</b>
     <small>${age(p.day)}</small>

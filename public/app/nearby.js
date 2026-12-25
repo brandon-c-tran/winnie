@@ -62,7 +62,7 @@ export function spotChart(pattern) {
       const sample = group.at(-1);
       const n = group.length;
       const value = top ? Math.max(1, Math.round((12 * n) / top)) : 0;
-      return `<button ${sample ? replayAttrs(sample) : "disabled"} aria-label="${range(i)} minutes, ${n} ${n === 1 ? "morning" : "mornings"}${sample ? ", replay " + calendarDate(sample) : ""}">
+      return `<button ${sample ? replayAttrs(sample) : "disabled"} aria-description="${n} ${n === 1 ? "morning" : "mornings"}${sample ? ", replay " + calendarDate(sample) : ""}">
     <span class="spot-bin"><b>${n}</b><i style="--steps:${sample ? value : 0}"></i></span>
     <span>${range(i)} min</span>
    </button>`;

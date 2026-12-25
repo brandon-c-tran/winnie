@@ -240,7 +240,7 @@ function together() {
         (minute < 720 ? " AM" : " PM")
       : "Time unknown";
     return `<button class="together-entry" data-replay-day="${pair.day}" data-event="${esc(e.id)}"
-      aria-label="Replay ${person(who)}’s ${names[e.type].toLowerCase()} log, ${time} on ${date(pair.day)}">
+      aria-description="Replay ${date(pair.day)}">
       ${face(who, "together-face")}
       <b>${person(who)}</b>
       <span>${glyph(e.type)}${names[e.type]}</span>
@@ -327,7 +327,7 @@ function places() {
       { length: 12 },
       (_, i) => `<i class="${s.months.includes(i + 1) ? "marked" : ""}"></i>`,
     ).join("");
-    return `<button class="city-stamp" data-replay-day="${s.day}" data-event="${esc(s.id)}" aria-label="${esc(s.name)}, ${s.count} ${unit}. Replay ${date(s.day)}">
+    return `<button class="city-stamp" data-replay-day="${s.day}" data-event="${esc(s.id)}" aria-description="Replay ${date(s.day)}">
      <span class="stamp-text">${label ? `<small>${label}</small>` : ""}<b>${esc(s.name)}</b></span>
      <span class="stamp-dates"><b>${s.count} ${unit}</b><span aria-hidden="true">${marks}</span></span>
      ${icon("play", "ic sm")}</button>`;
@@ -645,7 +645,7 @@ function drawPairWeek() {
       const stamps = pair
         ? `<span class="pair-track" style="--gap:${Math.round(12 + (pair.gap / 1200000) * 40)}px"><i></i></span>`
         : '<span class="pair-track"></span>';
-      return `<button aria-label="${esc(description)}" ${pair ? `data-replay-pair data-replay-day="${day}" data-event="${esc(pair.pee)}"` : "disabled"}>
+      return `<button aria-description="${esc(description)}" ${pair ? `data-replay-pair data-replay-day="${day}" data-event="${esc(pair.pee)}"` : "disabled"}>
       <b>${pair ? (pair.gap < 60000 ? "&lt;1m" : Math.round(pair.gap / 60000) + "m") : "–"}</b>
       ${stamps}${weekday}
     </button>`;
@@ -717,7 +717,7 @@ function drawWeek() {
           suffix +
           ", replay day"
         : "no exact " + period + " " + label + " time";
-      return `<button ${live ? 'class="week-live"' : ""} ${known ? `data-replay-day="${day}" data-event="${esc(id)}"` : "disabled"} aria-label="${date(day)}, ${desc}">
+      return `<button ${live ? 'class="week-live"' : ""} ${known ? `data-replay-day="${day}" data-event="${esc(id)}"` : "disabled"} aria-description="${date(day)}, ${desc}">
       <b>${stamp}</b><span>${known ? `<i style="top:${y}%"></i>` : ""}</span>${dayLabel}</button>`;
     })
     .join("");

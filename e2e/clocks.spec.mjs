@@ -20,6 +20,10 @@ test("Texas clocks agree across logging, handoff dates, replay, year switch and 
   const clock = page.locator("#hud-time");
   await expect(clock).toContainText("12:25 AM CT");
   await expect(clock).toContainText("10:25 PM PT");
+  await expect(clock).toHaveAccessibleName(/12:25 AM CT 10:25 PM PT/);
+  await expect(clock).toHaveAccessibleDescription(
+    /Central Dec 21.*Pacific Dec 20/,
+  );
   await expect(page.locator("#day-picker")).toHaveValue("2026-12-21");
   await clock.click();
   await expect(page.locator("#clocks-preview")).toContainText("Dec 20 PT");

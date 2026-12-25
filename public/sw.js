@@ -1,5 +1,5 @@
 // Versioned files are served cache-first: change a file, bump its ?v= tag and CACHE.
-const CACHE = "winnie-v4-20261225-two-clocks";
+const CACHE = "winnie-v4-20261225-two-clocks-r2";
 const SHELL = [
   "/photo-viewer.css?v=4.40",
   "/photo-zoom.js?v=4.40",

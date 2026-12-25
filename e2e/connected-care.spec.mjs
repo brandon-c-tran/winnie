@@ -51,7 +51,7 @@ test("care completion settles its reminder, supports yesterday, and Undo restore
     .locator('#care-plan-form button[type="submit"], #care-plan-form .primary')
     .click();
   await expect(page.locator("#up-next")).toContainText("Brush");
-  await page.getByRole("button", { name: "Record brush", exact: true }).click();
+  await page.getByRole("button", { name: "Done. Record brush", exact: true }).click();
   await expect(page.locator("#routine-form select")).not.toHaveValue("");
   await page.getByRole("button", { name: "Yesterday", exact: true }).click();
   await page.getByRole("button", { name: "Save brush", exact: true }).click();
@@ -64,7 +64,7 @@ test("care completion settles its reminder, supports yesterday, and Undo restore
     page.locator(".routine-row", { hasText: "Brush" }),
   ).toContainText("Not logged yet");
   await expect(page.locator("#up-next")).toContainText("Brush");
-  await page.getByRole("button", { name: "Record brush", exact: true }).click();
+  await page.getByRole("button", { name: "Done. Record brush", exact: true }).click();
   await page.getByRole("button", { name: "Save brush", exact: true }).click();
   await expect(page.locator("#dialog")).not.toBeVisible();
   await expect(page.locator("#up-next")).not.toContainText("Brush");

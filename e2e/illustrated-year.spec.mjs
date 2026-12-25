@@ -30,6 +30,15 @@ test("keepsakes, milestones, timed walks and named foods lead back to the chosen
   );
   await page.locator('[data-year-step="-1"]').click();
   await expect(page.locator(".year-photo").last()).toContainText("At home");
+  await expect(page.locator(".year-photo").last()).toHaveAccessibleName(
+    /At home/,
+  );
+  await expect(page.locator(".year-photo").last()).toHaveAccessibleDescription(
+    /Replay keepsake/,
+  );
+  await expect(page.locator("#annual-cover")).toHaveAccessibleName(
+    /2026.*Open year card/,
+  );
   await expect(reader.locator(".year-position")).toHaveText("Photo 2 of 3");
   await page.locator(".year-photo").last().click();
   await expect(page.locator("#replay-photo")).toHaveAttribute(

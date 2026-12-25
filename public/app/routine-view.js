@@ -184,7 +184,7 @@ const stamp = (m) => monthFormat.format(new Date(m + "-01T12:00Z"));
 const timed = (s) => s?.median != null;
 function timeCell(type, month, part, s) {
   if (!s?.rows.length) return '<span class="clock-missing">—</span>';
-  return `<button data-clock-source="${month}" data-period-key="${part}" data-clock-type="${type}" aria-label="${stamp(month)}, ${heading(type, part)}, ${s.rows.length} days">
+  return `<button data-clock-source="${month}" data-period-key="${part}" data-clock-type="${type}" aria-description="${stamp(month)}, ${heading(type, part)}">
     <b>${timed(s) ? fullTime(s.median) : "—"}</b>
     <small>${s.rows.length} ${s.rows.length === 1 ? "day" : "days"}</small>
   </button>`;
