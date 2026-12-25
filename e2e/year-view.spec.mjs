@@ -11,7 +11,7 @@ async function sample(page, who, shared) {
   await page.clock.setFixedTime(new Date("2026-12-05T17:30:00-08:00"));
   const errors = await join(page, shared, who);
   await page.evaluate(async (who) => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const put = (type, at) =>
       sync.enqueue("create", crypto.randomUUID(), {
         type,
@@ -44,7 +44,7 @@ test("shared days link both caregivers to their own replay, across folds and bac
     const errors = await sample(page, "brandon", shared);
     const snapshot = () =>
       page.evaluate(async () => {
-        const { sync } = await import("/app/services.js?v=4.39");
+        const { sync } = await import("/app/services.js?v=4.40");
         return sync.view().events.map((e) => [e.id, e.revision]);
       });
     const before = await snapshot();

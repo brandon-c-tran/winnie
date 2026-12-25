@@ -6,7 +6,10 @@ import {
   toileting,
   eraFor,
   destinationCollections,
-} from "./lifetime.js?v=4.39";
+} from "./lifetime.js?v=4.40";
+
+import { logSummary } from "./log-summary.js?v=4.40";
+import { viewDay } from "./time-zone.js?v=4.40";
 
 const median = (values) => {
   const a = values.toSorted((x, y) => x - y),
@@ -37,8 +40,17 @@ function hourOf(e) {
   }
 }
 export function lifetimeInsights(events, now = Date.now()) {
-  const today = recordDay({ time: now }),
-    end = today.slice(0, 7),
+  // An original calendar date can already be tomorrow on the main clock.
+  // Keep its original month without including future instants.
+  const latestLocalDay = new Date(now+86400000).toISOString().slice(0,10);
+  let today = viewDay(now);
+  for (const row of events) {
+    if (usable(row) && Number.isFinite(row.time) && row.time <= now) {
+      const day = recordDay(row);
+      if (day>today && day<=latestLocalDay) today = day;
+    }
+  }
+  const end = today.slice(0, 7),
     months = [];
   for (
     let d = new Date(BIRTHDAY.slice(0, 7) + "-01T12:00Z");
@@ -60,6 +72,7 @@ export function lifetimeInsights(events, now = Date.now()) {
       pee: { counts: new Map(), bins: Array(12).fill(0), timed: 0 },
       poop: { counts: new Map(), bins: Array(12).fill(0), timed: 0 },
       nights: [],
+      nightIds: [],
     });
   }
   const index = new Map(months.map((m) => [m.month, m]));
@@ -100,11 +113,14 @@ export function lifetimeInsights(events, now = Date.now()) {
       e.end_time <= now
     ) {
       const hours = (e.end_time - e.time) / 36e5;
-      if (hours > 0 && hours <= 20) m.nights.push(hours);
+      if (hours > 0 && hours <= 24) {
+        m.nights.push(hours);
+        m.nightIds.push(e.id);
+      }
     }
   }
   for (const p of selectedPhotos(rows))
-    if (p.day >= BIRTHDAY && p.day <= today)
+    if (p.time <= now && p.day >= BIRTHDAY && p.day <= today)
       index.get(p.day.slice(0, 7))?.photos.push(p);
   for (const place of destinationCollections(rows)) {
     const first = [...place.days]
@@ -133,4 +149,49 @@ export function lifetimeInsights(events, now = Date.now()) {
       (m.month === end ? Number(today.slice(8)) : last) - firstDay + 1;
   }
   return { months, today, rows };
+}
+
+// Each month has the same scale. Counts and sources travel together even
+// when one of two series has no logs. Photos belong to the capture month.
+export function monthProfile(months, topic, now = Date.now()) {
+  const topics = {
+    bathroom:["pee","poop"], sleep:["slumber"], memories:["photos"],
+  };
+  const types = topics[topic] || [topic];
+  const labels = {
+    pee:"Pee",poop:"Poop",meal:"Meals",walk:"Walks",
+    grooming:"Grooming",slumber:"Nights",photos:"Photos",
+  };
+  const unit = {
+    sleep:"Median length of completed night logs",
+    walk:"Median length of completed walks",
+    grooming:"Grooming entries each month",
+    memories:"Selected photos by capture date",
+  }[topic] || "Median logs per day with that activity";
+  const points = months.map(m=>{
+    const summary = logSummary(m.rows,now);
+    const values = types.map(type=>{
+      const rows = summary.types.get(type) || [];
+      const ids = rows.map(row=>row.id);
+      const days = new Map();
+      for (const row of rows) {
+        const day = recordDay(row);
+        days.set(day,(days.get(day)||0)+1);
+      }
+      if (type==="photos") return {
+        ids:[...new Set(m.photos.map(p=>p.event.id))],
+        sample:m.photos.length,value:m.photos.length || null,
+      };
+      if (type==="slumber") return { ids:m.nightIds, sample:m.nights.length,
+        value:m.nightMedian===null ? null : m.nightMedian*60 };
+      if (type==="walk") return {ids:summary.walks.rows.map(w=>w.id),
+        sample:summary.walks.rows.length,value:summary.walks.median};
+      if (type==="grooming") return {ids,sample:days.size,value:ids.length || null};
+      return {ids,sample:days.size,value:median([...days.values()])};
+    });
+    return {month:m.month,era:m.era,values};
+  });
+  const ceiling = Math.max(1, Math.ceil(Math.max(...points.flatMap(p=>p.values.map(v=>v.value || 0)))));
+  return {topic,unit,points,ceiling,labels:types.map(t=>labels[t]),types,
+    duration:["sleep","walk"].includes(topic)};
 }

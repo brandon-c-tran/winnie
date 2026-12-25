@@ -1,12 +1,12 @@
-import { albumChapters, ageMonth } from "../story-album.js?v=4.39";
-import { ageAt, recordDay, selectedPhotos } from "../lifetime.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { closeDialog, safe, toast } from "./ui.js?v=4.39";
-import { pickMemoryPhoto } from "./photo-picker.js?v=4.39";
-import { recollectionsHTML } from "./recollections.js?v=4.39";
-import { detail } from "./entries.js?v=4.39";
-import { download, addPhotos } from "./photos.js?v=4.39";
+import { albumChapters, ageMonth } from "../story-album.js?v=4.40";
+import { ageAt, recordDay, selectedPhotos } from "../lifetime.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { closeDialog, safe, toast } from "./ui.js?v=4.40";
+import { pickMemoryPhoto } from "./photo-picker.js?v=4.40";
+import { recollectionsHTML } from "./recollections.js?v=4.40";
+import { detail } from "./entries.js?v=4.40";
+import { download, addPhotos } from "./photos.js?v=4.40";
 
 let year = 0,
   chapterMonth = null;

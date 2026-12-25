@@ -7,7 +7,7 @@ test("a stalled connection loses the green signal and recovers in open sheets wi
   await page.locator("#sync-chip").click();
   await expect(page.locator("#dialog-title")).toHaveText("Up to date");
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     sync.lastChecked = Date.now() - 29500;
     sync.busy = true;
     sync.emit();
@@ -21,7 +21,7 @@ test("a stalled connection loses the green signal and recovers in open sheets wi
   await page.locator("#custom-food input").fill("Chicken");
   await expect(page.locator("#meal-connectivity")).toBeVisible();
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     sync.busy = false;
     await sync.flush();
   });
@@ -52,12 +52,12 @@ test("reconnecting after a short drop waits for the shared phone before showing 
   await expect
     .poll(() =>
       page.evaluate(
-        async () => (await import("/app/services.js?v=4.39")).sync.busy,
+        async () => (await import("/app/services.js?v=4.40")).sync.busy,
       ),
     )
     .toBe(false);
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const next = sync.request.bind(sync);
     const pending = new Promise((resolve) => (window.releaseCheck = resolve));
     sync.request = async (...args) => {

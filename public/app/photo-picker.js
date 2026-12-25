@@ -1,7 +1,7 @@
-import { filterPhotoChoices } from "../story-album.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { openDialog, safe } from "./ui.js?v=4.39";
-import { hydratePhotos } from "./entries.js?v=4.39";
+import { filterPhotoChoices } from "../story-album.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { openDialog, safe } from "./ui.js?v=4.40";
+import { hydratePhotos } from "./entries.js?v=4.40";
 
 // A bounded window over the complete library. No photo becomes unreachable as it grows.
 export function pickMemoryPhoto({

@@ -1,32 +1,30 @@
-import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.39';
-import { renderJournal } from "./journal-view.js?v=4.39";
-import { collectionsHTML } from './lifetime-view.js?v=4.39';
-import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.39';
-import { state } from './state.js?v=4.39';
+import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.40';
+import { renderJournal } from "./journal-view.js?v=4.40";
+import { collectionsHTML } from './lifetime-view.js?v=4.40';
+import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.40';
+import { state } from './state.js?v=4.40';
 // Memories: this week's postcard, on this day, milestones, and the year so far.
-import { memoryEvents } from "../keepsakes.js?v=4.39";
-import { placeLabel } from "../places.js?v=4.39";
+import { memoryEvents } from "../keepsakes.js?v=4.40";
+import { placeLabel } from "../places.js?v=4.40";
 import {
   milestones,
   weekStats,
   onThisDay,
   yearRecap,
-} from "../memories.js?v=4.39";
-import { cityFor } from "../places.js?v=4.39";
-import { icon, TYPES as TYPE_META } from "../icons.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { $, esc } from "./format.js?v=4.39";
-import { html, toast } from "./ui.js?v=4.39";
-import { hydratePhotos } from "./entries.js?v=4.39";
-import { download } from "./photos.js?v=4.39";
+} from "../memories.js?v=4.40";
+import { cityFor } from "../places.js?v=4.40";
+import { icon, TYPES as TYPE_META } from "../icons.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { $, esc } from "./format.js?v=4.40";
+import { html, toast } from "./ui.js?v=4.40";
+import { hydratePhotos } from "./entries.js?v=4.40";
+import { download } from "./photos.js?v=4.40";
 
 const DAY = 86400000;
-const short = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });
-const full = new Intl.DateTimeFormat([], {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
+import { clocks, dateAt, labelDay, viewDay, shortDateAt } from "../time-zone.js?v=4.40";
+import { activityDay, recordDay, usable } from "../lifetime.js?v=4.40";
+const photoDate = e => labelDay(e.photoDay || recordDay(e));
+const mainYear = () => Number(viewDay().slice(0,4));
 
 // ---------- milestones (memoised on the event list and on the city directory) ----------
 let msKey = null,
@@ -38,8 +36,8 @@ const cityOf = (e) => {
 export function allMilestones() {
   const events = facts(),
     pinned = events.find((e) => e.placePin || e.location),
-    key = [events, pinned ? !!cityFor(pinned) : false];
-  if (!msKey || msKey[0] !== key[0] || msKey[1] !== key[1]) {
+    key = [events, pinned ? !!cityFor(pinned) : false, clocks.zone, viewDay()];
+  if (!msKey || key.some((item,i) => msKey[i] !== item)) {
     msKey = key;
     msCache = milestones(events, { cityOf });
   }
@@ -49,7 +47,7 @@ export const recentTrophies = () =>
   allMilestones().filter((m) => Date.now() - m.time < 30 * DAY).length;
 
 // ---------- the view ----------
-let recapYear = new Date().getFullYear();
+let selectedYear;
 let postcardPhoto = "";
 export function renderMemories() {
   renderJournal();
@@ -62,8 +60,9 @@ export function renderMemories() {
     ago = onThisDay(memories),
     list = allMilestones(),
     years = [
-      ...new Set(events.map((e) => new Date(e.time).getFullYear())),
+      ...new Set(events.filter(e => usable(e) && e.time <= Date.now()).map(e => Number(activityDay(e).slice(0,4)))),
     ].sort((a, b) => b - a),
+    recapYear = years.includes(selectedYear) ? selectedYear : years[0] ?? mainYear(),
     recap = yearRecap(events, recapYear);
   const choices = memories
     .flatMap((e) => e.photos.map((p) => ({ e, p })));
@@ -80,7 +79,7 @@ export function renderMemories() {
   week.caption = chosen?.e.note || "";
   week.place = chosen ? placeLabel(chosen.e) : "";
   const range = chosen
-    ? chosen.e.photoDay || full.format(chosen.e.time)
+    ? photoDate(chosen.e)
     : "";
   const agoHTML = ago.length
     ? `<section class="card mem" aria-labelledby="ago-title"><div class="card-head"><h2 id="ago-title">On this day</h2></div>${ago
@@ -90,7 +89,7 @@ export function renderMemories() {
               .flatMap((e) =>
                 e.photos.map(
                   (p) =>
-                    `<button class="mem-photo" data-browse-photo="${esc(p.id)}" aria-label="Photo from ${full.format(e.time)}"><img data-photo="${esc(p.id)}" alt="" loading="lazy"></button>`,
+                    `<button class="mem-photo" data-browse-photo="${esc(p.id)}" aria-label="Photo from ${photoDate(e)}"><img data-photo="${esc(p.id)}" alt="" loading="lazy"></button>`,
                 ),
               )
               .join("")}</div>`,
@@ -119,12 +118,12 @@ export function renderMemories() {
     <details class="album-collections" ${collectionsOpen ? 'open' : ''}><summary>Saved trips & destinations</summary>${collectionsHTML()}</details>
     <details class="card mem"><summary>Care milestones and totals</summary><section aria-labelledby="ms-title">
       <div class="card-head"><h2 id="ms-title">Milestones</h2><span class="muted">${list.length}</span></div>
-      ${list.length ? `<div class="mem-list">${list.map((m) => `<button class="mem-row" data-open="${esc(m.eventId)}"><span class="sq" style="--c:var(--pee)">${icon("star", "ic sm")}</span><b>${esc(m.title)}</b><span class="muted">${full.format(m.time)}</span></button>`).join("")}</div>` : `<p class="muted">None yet.</p>`}
+      ${list.length ? `<div class="mem-list">${list.map((m) => `<button class="mem-row" data-open="${esc(m.eventId)}"><span class="sq" style="--c:var(--pee)">${icon("star", "ic sm")}</span><b>${esc(m.title)}</b><span class="muted">${dateAt(m.time)}</span></button>`).join("")}</div>` : `<p class="muted">None yet.</p>`}
     </section>
     <section aria-labelledby="year-title">
-      <div class="card-head"><h2 id="year-title">${recapYear === new Date().getFullYear() ? `${recapYear} so far` : recapYear}</h2>${years.length > 1 ? `<span class="seg">${years.map((y) => `<button class="px btn" data-recap-year="${y}" aria-pressed="${y === recapYear}">${y}</button>`).join("")}</span>` : ""}</div>
+      <div class="card-head"><h2 id="year-title">${recapYear === mainYear() ? `${recapYear} so far` : recapYear}</h2>${years.length > 1 ? `<span class="seg">${years.map((y) => `<button class="px btn" data-recap-year="${y}" aria-pressed="${y === recapYear}">${y}</button>`).join("")}</span>` : ""}</div>
       <div class="mem-counts">${recapRows.map(([n, label, type]) => count(n, label, type)).join("")}</div>
-      <p class="muted">${recap.entries.toLocaleString()} entries on ${recap.days.toLocaleString()} days${recap.busiestDay ? `. Busiest day ${short.format(new Date(recap.busiestDay.day + "T12:00"))}, ${recap.busiestDay.entries} entries.` : "."}</p>
+      <p class="muted">${recap.entries.toLocaleString()} entries on ${recap.days.toLocaleString()} days${recap.busiestDay ? `. Busiest day ${shortDateAt(Date.parse(recap.busiestDay.day + "T12:00Z"), "UTC")}, ${recap.busiestDay.entries} entries.` : "."}</p>
     </section></details>`,
   );
   if ($("postcard-photo"))
@@ -252,7 +251,7 @@ export async function postcard(share) {
   const canvas = $("postcard");
   if (!canvas || canvas.dataset.ready !== "true") return;
   const blob = await new Promise((r) => canvas.toBlob(r, "image/png")),
-    name = `winnie-week-${new Date().toISOString().slice(0, 10)}.png`,
+    name = `winnie-week-${viewDay()}.png`,
     file = new File([blob], name, { type: "image/png" });
   if (share && navigator.canShare?.({ files: [file] })) {
     try {
@@ -264,7 +263,7 @@ export async function postcard(share) {
   toast("Postcard saved");
 }
 export function setRecapYear(y) {
-  recapYear = y;
+  selectedYear = y;
   renderMemories();
 }
 
@@ -278,7 +277,7 @@ export function onThisDayToday(events) {
     e = g.items[0];
   html(
     "on-this-day",
-    `<div class="card-head"><h2>${`${g.ago === 1 ? "A" : g.ago} ${g.unit}${g.ago === 1 ? "" : "s"} ago today`}</h2></div><button class="mem-photo wide" data-open="${esc(e.id)}"><img data-photo="${esc(e.photos[0].id)}" alt="Photo from ${full.format(e.time)}"></button>`,
+    `<div class="card-head"><h2>${`${g.ago === 1 ? "A" : g.ago} ${g.unit}${g.ago === 1 ? "" : "s"} ago today`}</h2></div><button class="mem-photo wide" data-open="${esc(e.id)}"><img data-photo="${esc(e.photos[0].id)}" alt="Photo from ${photoDate(e)}"></button>`,
   );
   hydratePhotos();
 }

@@ -1,7 +1,7 @@
 // Hooks know only fixed action names. Never persist an input value, event
 // object, URL, free-form error, account/device identifier, or a location.
-import { careDay } from "../care-plans.js?v=4.39";
-import { createActivityStore, screenLayout } from "../activity.js?v=4.39";
+import { careDay } from "../care-plans.js?v=4.40";
+import { createActivityStore, screenLayout } from "../activity.js?v=4.40";
 const release = new URL(import.meta.url).searchParams.get("v");
 const layout = () => screenLayout(innerWidth, innerHeight);
 let store,

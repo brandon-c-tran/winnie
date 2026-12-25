@@ -2,26 +2,15 @@
 import { parse } from './vendor/exifr.mjs';
 import tzlookup from './vendor/tz-lookup.mjs';
 
-export function wallTime(time, timezone = 'America/Los_Angeles') {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(time).map(x => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
-// Return every matching instant: fall-back hours are ambiguous; spring gaps invalid.
-export function wallInstants(wall, zone) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(wall)) return [];
-  const naive = Date.parse(wall + ':00Z');
-  if (!Number.isFinite(naive)) return [];
-  try {
-    const offsets = new Set([-36, -12, 0, 12, 36].map(h => {
-      const t = naive + h * 3600000;
-      return Date.parse(wallTime(t, zone) + ':00Z') - t;
-    }));
-    return [...offsets].map(offset => naive - offset)
-      .filter(t => wallTime(t, zone) === wall).sort((a,b) => a-b);
-  } catch { return []; }
+import { fixedOffsetInstant, wallInstants, wallTime } from "./time-zone.js?v=4.40";
+export { wallInstants, wallTime };
+export function captureInstant({timezone,wall,offset,capturedAt}) {
+  const options=timezone ? wallInstants(wall,timezone) :
+    [fixedOffsetInstant(wall,offset)].filter(Number.isFinite);
+  // Retain the original seconds and any known occurrence of a repeated hour.
+  if (Number.isFinite(capturedAt) && options.includes(Math.floor(capturedAt/60000)*60000))
+    return capturedAt;
+  return options.length===1 ? options[0] : NaN;
 }
 export function metadataFromTags(tags = {}, { includeLocation = true } = {}) {
   const result = { wall: '', timezone: '', capturedAt: null, origin: 'missing', pin: null };
@@ -34,11 +23,14 @@ export function metadataFromTags(tags = {}, { includeLocation = true } = {}) {
   const match = typeof raw === 'string' && raw.match(/^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2})/);
   if (!match) return result;
   result.wall = `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}`;
+  if (!wallInstants(result.wall,"UTC").length) {
+    result.wall="";
+    return result;
+  }
   const offset = tags.OffsetTimeOriginal || tags.OffsetTimeDigitized;
   if (typeof offset === 'string' && /^[+-](0\d|1[0-4]):[0-5]\d$/.test(offset)) {
-    const time = Date.parse(result.wall + ':00' + offset);
-    if (Number.isFinite(time) && new Date(time + (offset[0] === '-' ? -1 : 1) *
-      (Number(offset.slice(1,3))*60 + Number(offset.slice(4))) * 60000).toISOString().slice(0,16) === result.wall) {
+    const time = fixedOffsetInstant(result.wall,offset);
+    if (Number.isFinite(time)) {
       result.capturedAt = time;
       result.offset = offset;
       result.origin = 'exif-offset';

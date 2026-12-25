@@ -13,7 +13,7 @@ test("Earlier’s exact meal path keeps familiar food, overlap checks and the ch
     await partner.clock.setFixedTime(at);
     await join(partner, shared, "kim");
     await partner.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.39");
+      const { sync } = await import("/app/services.js?v=4.40");
       await sync.enqueue("create", "test-dinner", {
         type: "meal",
         time: Date.now() - 27 * 60000,
@@ -45,7 +45,7 @@ test("Earlier’s exact meal path keeps familiar food, overlap checks and the ch
     await expect(toast(page)).toContainText("6:04 PM");
     await expect(page.locator("#sync-status")).toHaveText("Up to date");
     const mine = await page.evaluate(async () => {
-      const { facts } = await import("/app/services.js?v=4.39");
+      const { facts } = await import("/app/services.js?v=4.40");
       return facts().filter(
         (e) => e.type === "meal" && e.loggedBy === "brandon",
       );
@@ -103,21 +103,25 @@ test("estimated bathroom logs stay approximate across Today, photo, history and 
 
 test.describe("away from SF", () => {
   test.use({ timezoneId: "America/New_York" });
-  test("a travel log stays on the SF day on Today and preserves its original date and zone in Logbook", async ({
+  test("a travel log follows the phone and keeps its original zone after switching to Pacific", async ({
     page,
   }, info) => {
     await page.clock.setFixedTime(new Date("2026-12-10T23:55:00-08:00"));
     const errors = await join(page, code(info));
     await page.locator("#care-actions [data-log=pee]").click();
+    await expect(page.locator("#timeline .entry-time").first()).toHaveText("2:55 AM ET");
+    await page.locator("#hud-time").click();
+    await page.locator("#main-clock").selectOption("America/Los_Angeles");
+    await page.locator("#clock-form .primary").click();
     await expect(page.locator("#timeline .entry-time").first()).toHaveText(
-      "11:55 PM SF",
+      "11:55 PM PT",
     );
     await expect(page.locator("[data-log=pee] .tm")).toHaveText("11:55 PM");
     await page.locator(".status-entry").click();
     await expect(page.locator(".entry-dates")).toContainText("Dec 11, 2026");
     await expect(page.locator("#detail-time")).toContainText("2:55 AM");
     await expect(page.locator(".record-zone")).toContainText("Dec 10");
-    await expect(page.locator(".record-zone")).toContainText("11:55 PM SF");
+    await expect(page.locator(".record-zone")).toContainText("11:55 PM PT");
     await page.locator("#dialog-close").click();
     await page.locator("#logbook-tab").click();
     await expect(
@@ -135,7 +139,7 @@ test("a record without a clock never gives a made-up time or age on Today", asyn
   await page.clock.setFixedTime(new Date("2026-12-10T17:30:00-08:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     for (const type of ["pee", "meal"])
       await sync.enqueue("create", crypto.randomUUID(), {
         type,
@@ -161,7 +165,7 @@ test("at breakfast yesterday's clocks and people stay visible without filling to
   await page.clock.setFixedTime(new Date("2026-12-12T07:00:00-08:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     for (const [type, stamp] of [
       ["meal", "18:35"],
       ["poop", "19:00"],

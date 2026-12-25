@@ -1,6 +1,6 @@
-import { eventPosition, placeName } from "./places.js?v=4.39";
-import { localParts } from "./insights.js?v=4.39";
-import { advanceDay } from "./care-plans.js?v=4.39";
+import { eventPosition, placeName } from "./places.js?v=4.40";
+import { midnight, clocks, wallInstants } from "./time-zone.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.40";
 
 // The log may contain an unfinished walk and sleep at the same time. Neither
 // one should block access to the other or imply an end time we don't know.
@@ -19,19 +19,13 @@ export function openTimer(events, kind, now = Date.now()) {
 export const overdue = (entry, now = Date.now()) =>
   !!entry && entry.end_time == null && now - entry.time >= 36 * 3600000;
 
-// In San Francisco 08:00 UTC is midnight or 1am, before either DST change.
-// Use the next *calendar* midnight so the strip spans 23 or 25 hours on
-// transition days. All six-hour marks after midnight use the noon offset.
-function midnight(day) {
-  const anchor = Date.parse(day + "T08:00:00Z");
-  return anchor - localParts(anchor).minute * 60000;
-}
 export function dayWindow(day) {
   const start = midnight(day),
     end = midnight(advanceDay(day, 1, "day"));
   const percent = (time) =>
-    Math.max(0, Math.min(100, (100 * (time - start)) / (end - start)));
-  const marks = [0, ...[18, 12, 6].map((h) => percent(end - h * 3600000)), 100];
+    Math.max(0, Math.min(100, (100 * (time - start)) / Math.max(1, end - start)));
+  const marks = [0, ...["06", "12", "18"].map((h) =>
+    percent(wallInstants(day + "T" + h + ":00", clocks.zone)[0] ?? end)), 100];
   return { start, end, percent, marks };
 }
 

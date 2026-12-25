@@ -1,10 +1,11 @@
 // Tabs and day navigation.
-import { icon } from "../icons.js?v=4.39";
-import { careDay, advanceDay } from "../care-plans.js?v=4.39";
-import { $ } from "./format.js?v=4.39";
-import { render } from "./today.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import {bindMenu,opened} from "./menu.js?v=4.39";
+import { icon } from "../icons.js?v=4.40";
+import { viewDay as careDay } from "../time-zone.js?v=4.40";
+import { advanceDay } from "../care-plans.js?v=4.40";
+import { $ } from "./format.js?v=4.40";
+import { render } from "./today.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import {bindMenu,opened} from "./menu.js?v=4.40";
 
 let selectedDay = null;
 let historySection = "care",
@@ -13,7 +14,7 @@ let historySection = "care",
 let insightReturn = null;
 // Keep the chart and the selected period together on a phone. With two
 // pages, the year reader can stay on the left beside the current chart.
-const spread = matchMedia("(min-width:568px) and (orientation:landscape)");
+const spread = matchMedia("(min-width:640px) and (orientation:landscape)");
 function placeYear() {
   const frame = $("story-frame");
   const host = state.tab === "insights" && !spread.matches
@@ -192,10 +193,17 @@ document.addEventListener("click", (ev) => {
   if (b.dataset.careNav === "upcoming") setTab("plans");
   else {
     const insights = b.dataset.careNav === "patterns";
+    if (insights && b.dataset.insightTopic) {
+      state.insightView = "recent";
+      state.insightTopic = b.dataset.insightTopic;
+    }
     if (!insights) historySection = "care";
     setTab(insights ? "insights" : "history");
   }
 });
+export function followToday() {
+  selectedDay = null;
+}
 // A null selection follows Today through midnight and after a phone wakes.
 export function daySelection(today) {
   const picker = $("day-picker");

@@ -1,10 +1,10 @@
 // Food on hand: the Food section in Plans, "Order food" in Up next, restocking and editing.
-import { pantryState, emptyPantry, lastEaten } from "../pantry.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { $, esc, face, person } from "./format.js?v=4.39";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.39";
-import { render } from "./today.js?v=4.39";
+import { pantryState, emptyPantry, lastEaten } from "../pantry.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { $, esc, face, person } from "./format.js?v=4.40";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
+import { render } from "./today.js?v=4.40";
 
 const DAY = 86400000;
 const short = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });

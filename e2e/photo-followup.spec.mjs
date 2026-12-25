@@ -7,7 +7,7 @@ async function setup(page, info) {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
     localStorage.setItem("winnie:auto-place", "off");
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     for (const [id, type, ago] of [
       ["morning", "poop", 605],
       ["evening", "poop", 63],
@@ -27,7 +27,7 @@ async function setup(page, info) {
 const route = (page) => page.locator("#log-row [data-act=photo]").click();
 const read = (page) =>
   page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.39");
+    const { facts } = await import("/app/services.js?v=4.40");
     return facts()
       .filter((e) => e.photos?.length || e.type === "moment")
       .map((e) => [e.id, e.type, e.photos?.length]);
@@ -74,7 +74,7 @@ test("a correction underneath the system picker cannot attach the photo to a cha
   await route(page);
   await page.locator("[data-photo-recent=evening]").click();
   await page.evaluate(async () => {
-    const { facts, sync } = await import("/app/services.js?v=4.39");
+    const { facts, sync } = await import("/app/services.js?v=4.40");
     const original = facts().find((e) => e.id === "evening");
     await sync.enqueue(
       "edit",

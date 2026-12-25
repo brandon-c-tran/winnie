@@ -6,7 +6,7 @@ test("Previous follows care times, Compare follows pictures, and both keep the r
 }, info) => {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const photo = await (await fetch("/photos/winnie-wall.jpg")).blob();
     sync.photo = async () => photo;
     const start = Date.now() - 10000;
@@ -72,14 +72,14 @@ test("Previous follows care times, Compare follows pictures, and both keep the r
   await expect(page.locator(".detail-notes")).toHaveText("now");
   await page.locator("[data-compare-log]").click();
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     await sync.change((d) => {
       d.snapshot.events.find((e) => e.id === "first").tags = ["soft"];
     });
   });
   await expect(page.locator(".comparing .print-quality")).toHaveText("Soft");
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     await sync.change((d) => {
       d.snapshot.events.find((e) => e.id === "now").photos = [{ id: "new" }];
     });
@@ -94,7 +94,7 @@ test("a single quick camera save offers the last comparable photo on a narrow ph
 }, info) => {
   const errors = await join(page, code(info), "kim");
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
     const photo = await (await fetch("/photos/winnie-wall.jpg")).blob();
     await sync.enqueue("create", "before", {
       type: "poop",
@@ -129,7 +129,7 @@ test("a single quick camera save offers the last comparable photo on a narrow ph
   await expect(page.locator("#dialog")).toBeHidden();
   expect(
     await page.evaluate(async () => {
-      const { sync } = await import("/app/services.js?v=4.39");
+      const { sync } = await import("/app/services.js?v=4.40");
       return sync
         .view()
         .events.filter((e) => e.type === "poop")

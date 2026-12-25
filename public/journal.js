@@ -3,9 +3,9 @@ import {
   recordDay,
   BIRTHDAY,
   HOMECOMING,
-} from "./lifetime.js?v=4.39";
-import { hasClock } from "./care-context.js?v=4.39";
-import { localParts } from "./insights.js?v=4.39";
+} from "./lifetime.js?v=4.40";
+import { hasClock } from "./care-context.js?v=4.40";
+import { localParts } from "./insights.js?v=4.40";
 
 // Day pages use local calendar dates from the original records. The SF
 // room replay is offered only when the two calendars agree for a log.

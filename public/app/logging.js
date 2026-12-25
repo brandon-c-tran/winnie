@@ -1,11 +1,13 @@
 // Logging: one-tap logs, sleep and walks, grooming, Earlier, meals, More, press-and-hold.
-import { tileMark } from "./camera-option.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { careStates, completionId } from "../care-plans.js?v=4.39";
-import { elapsed, openTimer, overdue } from "../care-state.js?v=4.39";
-import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.39";
-import { durationLabel } from "../insights.js?v=4.39";
-import { sleepContext } from "../everyday.js?v=4.39";
+import { tileMark } from "./camera-option.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { advanceDay, careStates, completionId } from "../care-plans.js?v=4.40";
+import { elapsed, openTimer, overdue } from "../care-state.js?v=4.40";
+import { clocks, partsAt, validZone, wallInstants, wallTime, zoneTag, convertedTime } from "../time-zone.js?v=4.40";
+import { bindTimeField } from "./time-field.js?v=4.40";
+import { icon, GROOMING, typeIcon, typeColor } from "../icons.js?v=4.40";
+import { durationLabel } from "../insights.js?v=4.40";
+import { sleepContext } from "../everyday.js?v=4.40";
 import {
   autoPlace,
   autoPlaceEnabled,
@@ -13,7 +15,7 @@ import {
   facts,
   room,
   sync,
-} from "./services.js?v=4.39";
+} from "./services.js?v=4.40";
 import {
   $,
   TYPES,
@@ -23,7 +25,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.39";
+} from "./format.js?v=4.40";
 import {
   closeDialog,
   retainDialogDraft,
@@ -35,14 +37,14 @@ import {
   openDialog,
   safe,
   toast,
-} from "./ui.js?v=4.39";
-import { detail } from "./entries.js?v=4.39";
-import { editForm } from "./forms.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { QUALITY } from "../pantry.js?v=4.39";
-import { mealPicker } from "./meal.js?v=4.39";
-import { canUndoLog } from "../care-context.js?v=4.39";
-import { changeTime } from "./correction.js?v=4.39";
+} from "./ui.js?v=4.40";
+import { detail } from "./entries.js?v=4.40";
+import { editForm } from "./forms.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { QUALITY } from "../pantry.js?v=4.40";
+import { mealPicker } from "./meal.js?v=4.40";
+import { canUndoLog } from "../care-context.js?v=4.40";
+import { changeTime } from "./correction.js?v=4.40";
 
 function loggedAt(time, approximate) {
   const today = dayKey(time) === dayKey(Date.now());
@@ -149,7 +151,7 @@ export async function log(type, extra = {}, capture = null) {
     type,
     time,
     end_time: null,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: clocks.zone,
     who: "us",
     tags: [],
     note: "",
@@ -216,15 +218,16 @@ export function correctTimer(id) {
   openDialog(`<h2 id="dialog-title">Correct ${label.toLowerCase()} time</h2>
     <p>Started ${dateLabel(entry.time)} at ${clock(entry.time)}</p>
     <form id="timer-form">
-      <label>Ended<input type="datetime-local" name="end_time" min="${dateTime(entry.time)}" max="${dateTime(Date.now())}" required></label>
+      <label>Ended<input type="datetime-local" name="end_time" required></label>
       <p class="error" id="form-error" role="alert"></p>
       <div class="button-row"><button class="primary" type="submit">Save end time</button>
         <button type="button" class="text-button" data-open="${esc(id)}">Review entry</button></div>
     </form>`);
   const form = $("timer-form");
+  const endClock = bindTimeField(form.elements.end_time, clocks.zone, { pastOnly: true, earliest: entry.time });
   form.onsubmit = safe(async (ev) => {
     ev.preventDefault();
-    const end = Date.parse(form.elements.end_time.value);
+    const end = endClock.read();
     if (!Number.isFinite(end) || end < entry.time || end > Date.now())
       throw Error("Choose an end time between the start and now.");
     const button = form.querySelector("[type=submit]");
@@ -259,7 +262,7 @@ export async function logCare(type, title, approx = false) {
     type,
     time: Date.now(),
     end_time: null,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: clocks.zone,
     who: "us",
     tags: [],
     note: "",
@@ -302,14 +305,17 @@ export function routineSheet(
     `<h2 id="dialog-title">${esc(title)}</h2><form id="routine-form"><fieldset class="routine-when"><legend>When was it done?</legend><div class="button-row"><button type="button" class="px btn" data-routine-time="now" aria-pressed="true">Now</button><button type="button" class="px btn" data-routine-time="yesterday" aria-pressed="false">Yesterday</button><button type="button" class="px btn" data-routine-time="date" aria-pressed="false">Pick date</button></div><label id="routine-date" hidden>Done at<input type="datetime-local" name="time" value="${dateTime(Date.now())}" required></label></fieldset>${candidates.length ? `<label>Reminder to complete<select name="plan"><option value="">Just record care</option>${candidates.map((s) => `<option value="${esc(s.plan.id)}" ${s.plan.id === selected ? "selected" : ""}>${esc(s.plan.title)} — due ${s.due}</option>`).join("")}</select></label>` : ""}<label>Note <span class="fine">(optional)</span><textarea name="note" maxlength="2000"></textarea></label><p id="form-error" class="error" role="alert"></p><div class="button-row"><button class="primary" type="submit">Save ${title.toLowerCase()}</button><button type="button" class="secondary" data-act="close">Cancel</button></div></form>`,
   );
   const form = $("routine-form");
+  const zone = validZone(restored?.zone) ? restored.zone : clocks.zone;
   let timing = restored?.timing || (initialTime ? "date" : "now");
   if (initialTime) form.elements.time.value = dateTime(initialTime);
   applyDraftFields(form, restored?.fields);
   $("routine-date").hidden = timing !== "date";
+  const field = bindTimeField(form.elements.time, zone, { initial: initialTime });
   for (const b of form.querySelectorAll("[data-routine-time]"))
     b.setAttribute("aria-pressed", String(b.dataset.routineTime === timing));
   retainDialogDraft(draftKey, undefined, undefined, () => ({
     kind: "routine",
+    zone,
     title,
     planId,
     timing,
@@ -319,10 +325,15 @@ export function routineSheet(
   for (const button of form.querySelectorAll("[data-routine-time]"))
     button.onclick = () => {
       timing = button.dataset.routineTime;
-      const time = new Date();
-      if (timing === "yesterday") time.setDate(time.getDate() - 1);
-      if (timing !== "date") form.elements.time.value = dateTime(+time);
+      const now = Date.now();
+      if (timing === "now") form.elements.time.value = wallTime(now, zone);
+      if (timing === "yesterday") {
+        const day = advanceDay(partsAt(now, zone).day, -1, "day");
+        const wall = day + wallTime(now, zone).slice(10);
+        form.elements.time.value = wallInstants(wall, zone).length ? wall : day + "T12:00";
+      }
       $("routine-date").hidden = timing !== "date";
+      field.refresh(now);
       for (const b of form.querySelectorAll("[data-routine-time]"))
         b.setAttribute("aria-pressed", String(b === button));
       if (timing === "date") form.elements.time.focus();
@@ -336,7 +347,9 @@ export function routineSheet(
       const time =
         timing === "now"
           ? Date.now()
-          : new Date(form.elements.time.value).getTime();
+          : timing === "yesterday"
+            ? wallInstants(form.elements.time.value, zone)[0]
+            : field.read();
       if (!Number.isFinite(time) || time > Date.now() || time <= 0)
         throw Error("Choose when this actually happened.");
       const linked = candidates.find(
@@ -357,7 +370,7 @@ export function routineSheet(
         tags: [],
         time_precision: timing === "yesterday" ? "approx" : "exact",
         retroactive: timing !== "now",
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: timing === "now" ? clocks.zone : zone,
         ...(linked ? { carePlanId: linked.plan.id, careDue: linked.due } : {}),
       };
       const previous = sync.view().events.find((e) => e.id === id);
@@ -398,18 +411,18 @@ export function earlierSheet(next = {}) {
     state.early.time = Date.now() - state.early.ago * 60000;
   const time = state.early.time;
   const day = dayKey(time) === dayKey(Date.now()) ? "" : " yesterday";
-  const types = ["pee", "poop", "meal", "walk", "sleep", "grooming"],
+  const zone = clocks.other ? " " + zoneTag(clocks.zone,time) : "";
+  const types = ["pee", "poop", "meal", "walk", "nap", "slumber", "grooming"],
     name = (t) =>
-      t === "sleep" ? "Sleep" : t === "grooming" ? "Bath" : TYPES[t][1];
+      t === "grooming" ? "Bath" : TYPES[t][1];
   openDialog(
-    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${t === "sleep" ? "var(--sleep)" : typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>${state.early.type === "meal" ? "Choose food for meal" : "Log " + name(state.early.type).toLowerCase()}${day} at ${clock(time)}</button><button class="text-button" data-early-form>Pick an exact time</button></div><p id="form-error" class="error" role="alert"></p>`,
+    `<h2 id="dialog-title">Log earlier</h2><section class="sheet-section"><h3>What</h3><div class="offsets">${types.map((t) => `<button class="px" style="--c:${typeColor(t)}" aria-pressed="${t === state.early.type}" data-early-type="${t}">${name(t)}</button>`).join("")}</div></section><section class="sheet-section"><h3>When</h3><div class="offsets">${[5, 15, 30, 60, 120, 180].map((m) => `<button class="px" aria-pressed="${m === state.early.ago}" data-early-ago="${m}">${m < 60 ? m + " min" : m / 60 + (m === 60 ? " hour" : " hours")} ago</button>`).join("")}</div></section><div class="button-row"><button class="px btn ink" data-early-save>${state.early.type === "meal" ? "Choose food for meal" : "Log " + name(state.early.type).toLowerCase()}${day} at ${clock(time)}${zone}</button><button class="text-button" data-early-form>Pick an exact time</button></div>${clocks.other?`<p class="fine earlier-clock">${esc(convertedTime(time,clocks.other))}</p>`:""}<p id="form-error" class="error" role="alert"></p>`,
   );
 }
 export async function saveEarlier() {
   const time = state.early.time,
     eventId = uid(),
-    type =
-      state.early.type === "sleep" ? sleepContext(time).type : state.early.type;
+    type = state.early.type;
   if (type === "meal") return mealPicker({ time, precision: "approx" });
   if (type === "grooming") return routineSheet("Bath", null, time);
   if (["walk", "nap", "slumber"].includes(type) && openTimer(facts(), type))
@@ -420,7 +433,7 @@ export async function saveEarlier() {
     type,
     time,
     end_time: null,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: clocks.zone,
     who: "us",
     tags: [],
     note: "",
@@ -529,11 +542,9 @@ export function exploreRoom() {
 function timerButton(kind) {
   const entry = openTimer(facts(), kind);
   const walk = kind === "walk";
-  const start = walk
-    ? "Start walk"
-    : sleepContext().type === "nap"
-      ? "Start nap"
-      : "Start night sleep";
+  if (!walk && !entry) return `<button class="px" style="--c:var(--sleep)" data-act="start-nap">${icon("sleep")}Start nap</button>
+    <button class="px" style="--c:var(--sleep)" data-act="start-sleep">${icon("moon")}Start night sleep</button>`;
+  const start = "Start walk";
   const finish = walk
     ? "Finish walk"
     : entry?.type === "nap"
@@ -555,6 +566,6 @@ export function moreCare() {
       return e ? elapsed(e.time) : "Not yet";
     };
   openDialog(
-    `<h2 id="dialog-title">More</h2><section class="sheet-section"><h3>Grooming</h3><div class="type-grid">${GROOMING.map(([t, i]) => `<button class="px" style="--c:var(--groom)" data-groom="${t}">${icon(i)}${t}<small>${lastOf((x) => x.type === "grooming" && (x.careTitle || "").toLowerCase() === t.toLowerCase())}</small></button>`).join("")}</div></section><section class="sheet-section"><h3>Walks and sleep</h3><div class="type-grid">${timerButton("walk")}${timerButton("sleep")}<button class="px" style="--c:var(--walk)" data-new-type="outing">${icon("walk")}Outing</button></div></section><section class="sheet-section"><h3>Health and training</h3><div class="type-grid">${["medication", "enrichment", "appointment", "vomit", "episode", "travel", "covered_gap", "note"].map((t) => `<button class="px" style="--c:${typeColor(t)}" data-new-type="${t}">${icon(typeIcon(t))}${TYPES[t][1]}</button>`).join("")}<button class="px" style="--c:var(--care)" data-act="trainer">${icon("whistle")}Trainer visit</button></div></section>${roomActionsHTML}`,
+    `<h2 id="dialog-title">More</h2><section class="sheet-section"><h3>Grooming</h3><div class="type-grid">${GROOMING.map(([t, i]) => `<button class="px" style="--c:var(--groom)" data-groom="${t}">${icon(i)}${t}<small>${lastOf((x) => x.type === "grooming" && (x.careTitle || "").toLowerCase() === t.toLowerCase())}</small></button>`).join("")}</div></section><section class="sheet-section"><h3>Walks and sleep</h3><div class="type-grid${openTimer(events,"sleep") ? "" : " sleep-options"}">${timerButton("walk")}${timerButton("sleep")}<button class="px" style="--c:var(--walk)" data-new-type="outing">${icon("walk")}Outing</button></div></section><section class="sheet-section"><h3>Health and training</h3><div class="type-grid">${["medication", "enrichment", "appointment", "vomit", "episode", "travel", "covered_gap", "note"].map((t) => `<button class="px" style="--c:${typeColor(t)}" data-new-type="${t}">${icon(typeIcon(t))}${TYPES[t][1]}</button>`).join("")}<button class="px" style="--c:var(--care)" data-act="trainer">${icon("whistle")}Trainer visit</button></div></section>${roomActionsHTML}`,
   );
 }

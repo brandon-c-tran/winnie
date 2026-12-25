@@ -1,6 +1,8 @@
 // Evidence-based views over Winnie's records. Missing logs never mean no activity.
-import { cityFor, placeName } from './places.js?v=4.39';
-import { winniePhotos } from './keepsakes.js?v=4.39';
+import { recordDay } from "./care-context.js?v=4.40";
+export { recordDay, activityDay } from "./care-context.js?v=4.40";
+import { cityFor, placeName } from './places.js?v=4.40';
+import { winniePhotos } from './keepsakes.js?v=4.40';
 export const BIRTHDAY = '2025-07-25';
 export const HOMECOMING = '2025-10-04';
 export const ERAS = [
@@ -11,19 +13,6 @@ export const ERAS = [
   ['2026-04-30','App logging','First sustained full days in the app.'],
   ['2026-09-09','Richer app records','Food names, photos and place pins. Newer fields have shorter histories.'],
 ];
-const dayFormats=new Map(), dayCache=new Map();
-export function recordDay(e) {
-  const m=e.type === "moment" && e.photos?.length === 1 ? e.photos[0].metadata : null;
-  if(m?.wall && m.capturedAt === e.time)return m.wall.slice(0,10);
-  if (e.time_precision === 'date' && e.provenance?.calendarDate && !e.provenance.reviewed) return e.provenance.calendarDate;
-  const zone=e.timezone || 'America/Los_Angeles',key=zone+'|'+e.time;
-  if(dayCache.has(key))return dayCache.get(key);
-  try {
-    if(!dayFormats.has(zone))dayFormats.set(zone,new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}));
-    const day=dayFormats.get(zone).format(e.time);
-    if(dayCache.size>20000)dayCache.clear();dayCache.set(key,day);return day;
-  } catch { return new Date(e.time).toISOString().slice(0,10); }
-}
 export const eraFor = e => ERAS.filter(([date]) => date <= recordDay(e)).at(-1)?.[1] || 'Before Notes';
 export const usable = e => !e.deletedAt && !e.analysisExcluded && !e.tags?.includes('_diagnostic');
 export function ageAt(day) {
@@ -78,14 +67,35 @@ export function comparePeriods(events, monthA, monthB, type='pee', now=Date.now(
   const period = month => {
     const rows=events.filter(e=>usable(e) && e.time<=now && !e.pending &&
       !e.provenance?.uncertainType && ['pee','poop','meal'].includes(e.type) && recordDay(e).startsWith(month));
-    const days=new Set(rows.map(recordDay));
-    const entries=rows.filter(e=>e.type===type);
-    const counts=[...days].map(day=>entries.filter(e=>recordDay(e)===day).length);
-    return {month, days:days.size, count:entries.length, median:median(counts), ids:entries.map(e=>e.id),
+    const days=new Map();
+    const entries=[];
+    for (const row of rows) {
+      const day=recordDay(row);
+      if (!days.has(day)) days.set(day,{all:[],matches:[]});
+      const group=days.get(day);
+      group.all.push(row.id);
+      if (row.type===type) {
+        entries.push(row.id);
+        group.matches.push(row.id);
+      }
+    }
+    // A zero is specific to a day with another kind of care in the log.
+    // Keep its source entries so the denominator is always inspectable.
+    const frequencies=new Map();
+    const counts=[];
+    for (const [day,{matches,all}] of days) {
+      const n=matches.length;
+      if (!frequencies.has(n)) frequencies.set(n,{days:[],ids:[]});
+      frequencies.get(n).days.push(day);
+      frequencies.get(n).ids.push(...(n ? matches : all));
+      counts.push(n);
+    }
+    return {month, days:days.size, loggedDays:counts.filter(Boolean).length,
+      count:entries.length, median:median(counts), ids:entries, frequencies,
       eras:[...new Set(rows.map(eraFor))]};
   };
   const a=period(monthA),b=period(monthB);
-  const comparable=monthA!==monthB && a.days>=14 && b.days>=14 && a.eras.length===1 && b.eras.length===1 && a.eras[0]===b.eras[0] && Math.abs(a.days-b.days)<=5;
+  const comparable=monthA!==monthB && a.days>=14 && b.days>=14 && a.loggedDays>=5 && b.loggedDays>=5 && a.eras.length===1 && b.eras.length===1 && a.eras[0]===b.eras[0] && Math.abs(a.days-b.days)<=5;
   return {a,b,comparable,change:comparable ? b.median-a.median : null};
 }
 export function milestoneCandidates(events) {

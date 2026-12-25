@@ -1,14 +1,15 @@
-import { loadCities, placeDay } from "./places.js?v=4.39";
+import { recordDay } from "./lifetime.js?v=4.40";
+import { loadCities } from "./places.js?v=4.40";
 import {
   travelAtlas,
   regionKey,
   regionName,
   travelDate,
   travelRange,
-} from "./travel.js?v=4.39";
-import { ageAt } from "./lifetime.js?v=4.39";
-import { icon } from "./icons.js?v=4.39";
-import { createTravelMap } from "./travel-map.js?v=4.39";
+} from "./travel.js?v=4.40";
+import { ageAt } from "./lifetime.js?v=4.40";
+import { icon } from "./icons.js?v=4.40";
+import { createTravelMap } from "./travel-map.js?v=4.40";
 
 export function createPlacesView({ root, esc, entry, hydratePhotos }) {
   let events = [],
@@ -220,7 +221,7 @@ export function createPlacesView({ root, esc, entry, hydratePhotos }) {
       ...new Set(
         events
           .filter((e) => !e.deletedAt && e.time <= Date.now())
-          .map((e) => placeDay(e.time).slice(0, 4)),
+          .map((e) => recordDay(e).slice(0, 4)),
       ),
     ]
       .sort()

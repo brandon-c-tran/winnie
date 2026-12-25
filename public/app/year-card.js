@@ -1,10 +1,10 @@
 // A local 4:5 print. Its only inputs are the calendar year, number of
-// recorded days, selected outfit and palette. No event, photo or pin data.
-import { FRAMES, stripeHappyInset } from "../room.js?v=4.39";
-import { $ } from "./format.js?v=4.39";
-import { openDialog, safe } from "./ui.js?v=4.39";
-import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
+// recorded days, selected outfit, pose and palette. No event, photo or pin data.
+import { FRAMES, stripeHappyInset } from "../room.js?v=4.40";
+import { $ } from "./format.js?v=4.40";
+import { openDialog, safe } from "./ui.js?v=4.40";
+import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
 
 const paintJobs = new WeakMap();
 function random(seed) {
@@ -38,8 +38,10 @@ function landscape(c, card, sprite, night) {
   const ink = "#18193b",
     white = "#fff4df",
     gold = "#ffdc70";
-  const palette = night
-    ? [
+  const aurora = night === "aurora";
+  const palette = aurora
+    ? ["#101733","#122451","#173767","#175279","#287694","#5babbe","#8fd6be","#e9e7b3"]
+    : night ? [
         "#111332",
         "#202151",
         "#303674",
@@ -87,6 +89,21 @@ function landscape(c, card, sprite, night) {
   c.imageSmoothingEnabled = false;
   box(0, 0, 216, 270, ink);
   for (let y = 4; y <= 157; y += 2) box(4, y, 208, 2, colorAt(y));
+  if (aurora) {
+    // The aurora passes under the stars and leaves the type clear.
+    for (let col = 4; col < 212; col += 2) {
+      const arc = Math.round(92 + 12*Math.sin(col/31) + 5*Math.cos(col/13));
+      const height = 12 + rand(18);
+      const color = blend("#71ffd6","#b29dfd",(1 + Math.sin(col/42))/2);
+      for (let i = 0; i < height; i += 2) {
+        c.globalAlpha = (1-i/height) * .62;
+        box(col,arc-i,2,2,color);
+      }
+      c.globalAlpha = .45;
+      box(col,arc+2,2,1,"#89fdea");
+    }
+    c.globalAlpha = 1;
+  }
   // A striped sunset or a crescent over the lake.
   const x = 164,
     y = night ? 118 : 137;
@@ -151,7 +168,7 @@ function landscape(c, card, sprite, night) {
       [212, 135],
     ],
     163,
-    night ? "#5f5491" : "#ad6087",
+    aurora ? "#497491" : night ? "#5f5491" : "#ad6087",
   );
   ridge(
     [
@@ -166,7 +183,7 @@ function landscape(c, card, sprite, night) {
       [212, 142],
     ],
     165,
-    night ? "#393974" : "#69457c",
+    aurora ? "#274974" : night ? "#393974" : "#69457c",
   );
   box(4, 163, 208, 36, night ? "#56528e" : "#cc7089");
   for (let row = 0; row < 35; row++) {
@@ -176,7 +193,7 @@ function landscape(c, card, sprite, night) {
       208,
       1,
       blend(
-        night ? "#8278b0" : "#ef977f",
+        aurora ? "#67b0b4" : night ? "#8278b0" : "#ef977f",
         night ? "#322e68" : "#584378",
         row / 34,
       ),
@@ -291,8 +308,9 @@ function landscape(c, card, sprite, night) {
     box(x, y - 2, 1, 1, white);
   }
   // One unmodified pose from the room.
-  const [fx, fy] = FRAMES.happy;
-  const inset = sprite === shirtSprite ? stripeHappyInset : 0;
+  const pose = card.pose || "happy";
+  const [fx, fy] = FRAMES[pose];
+  const inset = pose === "happy" && sprite === shirtSprite ? stripeHappyInset : 0;
   c.drawImage(
     sprite,
     fx * 64 + inset,
@@ -395,10 +413,16 @@ export async function previewCard(canvas, card, night = false) {
 export function openCard(card) {
   openDialog(`<h2 id="dialog-title">Year card</h2>
  <div id="year-print">
-   <div class="annual-print"><img alt="Winnie under a sky of ${card.count} ${card.count === 1 ? "star" : "stars"}" hidden><span role="status">Drawing the sky…</span></div>
+   <div class="annual-print"><span role="status">Drawing the sky…</span></div>
    <div class="annual-palettes" role="group" aria-label="Sky">
      <button aria-pressed="true">Sunset</button>
      <button aria-pressed="false">Moonlight</button>
+     <button aria-pressed="false">Aurora</button>
+   </div>
+   <div class="annual-palettes year-poses" role="group" aria-label="Pose">
+     <button data-pose="happy" aria-pressed="true">Happy</button>
+     <button data-pose="tilt" aria-pressed="false">Head tilt</button>
+     <button data-pose="sleepToy" aria-pressed="false">Asleep</button>
    </div>
    <p>One star per day in his log. The card leaves out photos, places and caregiver names.</p>
    <div class="annual-actions">
@@ -411,11 +435,14 @@ export function openCard(card) {
   const root = $("year-print"),
     save = $("save-year-card"),
     share = $("share-year-card");
-  const picture = root.querySelector("img"),
-    status = root.querySelector("[role=status]");
+  const picture = new Image(), status = root.querySelector("[role=status]");
+  picture.alt = `Winnie under a sky of ${card.count} ${card.count === 1 ? "star" : "stars"}`;
+  picture.hidden = true;
+  status.before(picture);
   const canvas = document.createElement("canvas");
-  const choices = [...root.querySelectorAll(".annual-palettes button")];
-  let run = 0;
+  const choices = [...root.querySelectorAll(".annual-palettes:not(.year-poses) button")];
+  const poses = [...root.querySelectorAll("[data-pose]")];
+  let sky = 0, pose = "happy", run = 0;
   function release() {
     save.removeAttribute("href");
     share.hidden = true;
@@ -432,17 +459,18 @@ export function openCard(card) {
   save.onclick = () => {
     if (save.hasAttribute("href")) track("year_card_save");
   };
-  async function paint(index) {
+  async function paint() {
     const id = ++run;
     release();
     picture.hidden = true;
     status.textContent = "Drawing the sky…";
     status.hidden = false;
     choices.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(i === index)),
+      b.setAttribute("aria-pressed", String(i === sky)),
     );
+    poses.forEach(b => b.setAttribute("aria-pressed",String(b.dataset.pose===pose)));
     try {
-      if (!(await previewCard(canvas, card, index === 1)) || run !== id) return;
+      if (!(await previewCard(canvas, {...card,pose}, [false,true,"aurora"][sky])) || run !== id) return;
       // WebKit can block even same-origin blob URLs while offline. A local
       // data URL also lets an iPhone user long-press the picture to save.
       const src = canvas.toDataURL("image/png");
@@ -473,6 +501,7 @@ export function openCard(card) {
         status.textContent = "Couldn’t draw this card. Tap a sky to retry.";
     }
   }
-  choices.forEach((b, i) => (b.onclick = () => paint(i)));
-  void paint(0);
+  choices.forEach((b, i) => (b.onclick = () => { sky = i; void paint(); }));
+  poses.forEach(b => (b.onclick = () => { pose = b.dataset.pose; void paint(); }));
+  void paint();
 }

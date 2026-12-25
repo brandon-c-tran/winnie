@@ -1,11 +1,10 @@
 // The medication form reviews entries, never schedules or recommends care.
-import { sharedStatus } from "../sync-status.js?v=4.39";
-import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.39";
-import { sync, facts } from "./services.js?v=4.39";
-import { medRows } from "./meal-history.js?v=4.39";
+import { sharedStatus } from "../sync-status.js?v=4.40";
+import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.40";
+import { sync, facts } from "./services.js?v=4.40";
+import { medRows } from "./meal-history.js?v=4.40";
 
-const away =
-  Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
+import { clocks } from "../time-zone.js?v=4.40";
 
 // Keep the sheet up to date while either phone logs. Only an explicit tap
 // on the separate-entry control can acknowledge an overlapping log.
@@ -54,7 +53,7 @@ export function watchMedLog(form) {
     if (logs.length) {
       details.querySelector("summary").innerHTML =
         `Medication log <small>${logs.length} in the last 48 hours</small>`;
-      const next = medRows(logs, Date.now(), away);
+      const next = medRows(logs, Date.now(), !!clocks.other);
       if (next !== prior) list.innerHTML = prior = next;
     }
     statusLine();
@@ -117,7 +116,7 @@ export function watchMedLog(form) {
       return [];
     }
     reviewed = key;
-    check.querySelector(".med-matches").innerHTML = medRows(matches, now, away);
+    check.querySelector(".med-matches").innerHTML = medRows(matches, now, !!clocks.other);
     check.hidden = false;
     save.hidden = true;
     const heading = check.querySelector("h3");

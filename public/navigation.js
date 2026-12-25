@@ -1,8 +1,8 @@
 // Navigation preferences & distinct open days belong only to this local
 // household profile. Never add them to sync data or to a care export.
-import { advanceDay } from "./care-plans.js?v=4.39";
-import { localParts } from "./insights.js?v=4.39";
-import { usable } from "./lifetime.js?v=4.39";
+import { advanceDay } from "./care-plans.js?v=4.40";
+import { localParts } from "./insights.js?v=4.40";
+import { usable } from "./lifetime.js?v=4.40";
 
 export const shortcuts = ["plans", "insights", "photos", "timeline", "places"];
 const tracked = ["logbook", ...shortcuts];

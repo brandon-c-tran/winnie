@@ -59,6 +59,24 @@ async function fixture(count = 8) {
 const action = (f, action, input = {}) =>
   photoAIAction({ ...f, action, input });
 
+test("automatic scans continue beyond the first hundred eligible photos without rescanning them",async()=>{
+  const f=await fixture(102);
+  const doc=await f.main.get(key);
+  doc.photoAI={
+    enabled:true,auto:true,includeCare:false,autoSince:now,reviewed:true,generation:1,
+    jobs:[],usage:{day:"",calls:0,inputTokens:0,outputTokens:0},
+    results:Object.fromEntries(Array.from({length:100},(_,i)=>["photo-"+(i+1),good])),
+  };
+  await f.main.setJSON(key,doc);
+  assert.equal(await runPhotoAI(f.main,f.photos,key,{apiKey:f.apiKey,fetcher:response,now}),true);
+  const stored=await f.main.get(key);
+  assert.equal(stored.photoAI.results["photo-101"].description,good.description);
+  assert.equal(stored.photoAI.usage.calls,1);
+  const row=await f.main.getMetadata(key);
+  assert.equal(await runPhotoAI(f.main,f.photos,key,{apiKey:f.apiKey,fetcher:response,now}),false);
+  assert.equal((await f.main.getMetadata(key)).etag,row.etag);
+});
+
 test("scan requires consent and provider configuration; excludes care by default", async () => {
   const f = await fixture();
   await assert.rejects(action(f, "sample"), /Confirm/);
@@ -351,4 +369,22 @@ test("collections validate references and share via versioned profile commands",
       ),
     /available/,
   );
+});
+
+test("photo scanning never records provider errors or sends altered image data",async()=>{
+  const f=await fixture(2);
+  await action(f,"sample",{consent:true});
+  f.fetcher=async()=>{throw Error("private-feed and private photo details");};
+  await runPhotoAI(f.main,f.photos,key,f);
+  const doc=await f.main.get(key);
+  assert.doesNotMatch(JSON.stringify(doc),/private-feed/);
+  assert.match(publicPhotoAI(doc).lastError,/could not finish/);
+  doc.photoAI.lastError="legacy private-feed URL";
+  assert.doesNotMatch(JSON.stringify(snapshot(doc)),/private-feed/);
+  const id=doc.photoAI.jobs[0].id;
+  await f.photos.set(key.slice(5)+"/"+id,Buffer.from([255,216,255,0]),{metadata:{type:"image/jpeg",sha256:hash("different")}});
+  let sent=0;
+  await runPhotoAI(f.main,f.photos,key,{...f,now:Date.now()+500000,fetcher:async()=>{sent++;return response();}});
+  assert.equal(sent,0);
+  assert.match(publicPhotoAI(await f.main.get(key)).lastError,/could not be loaded/);
 });

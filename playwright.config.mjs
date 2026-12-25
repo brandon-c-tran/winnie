@@ -12,7 +12,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",
-    // The household (and the app's care dates) run on San Francisco time.
+    // Base fixtures use Pacific. Travel tests opt into the phone's other zones.
     timezoneId: "America/Los_Angeles",
   },
   webServer: {

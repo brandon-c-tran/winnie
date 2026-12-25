@@ -1,20 +1,20 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
-import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.39";
-import { resetPhotos } from "./photo-display.js?v=4.39";
-import { mealPicker } from "./meal.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { careDay } from "../care-plans.js?v=4.39";
-import { sleepContext } from "../everyday.js?v=4.39";
+import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.40";
+import { familyCopy } from "./family-copy.js?v=4.40";
+import { resetPhotos } from "./photo-display.js?v=4.40";
+import { mealPicker } from "./meal.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { viewDay } from "../time-zone.js?v=4.40";
 import {
   closeDialog,
   finishDraftWrites,
   openDialog,
   safe,
   requestCloseDialog,
-} from "./ui.js?v=4.39";
-import { $, clock, dayKey, esc } from "./format.js?v=4.39";
+} from "./ui.js?v=4.40";
+import { $, clock, dayKey, esc } from "./format.js?v=4.40";
 import {
   earlierSheet,
   correctTimer,
@@ -25,23 +25,22 @@ import {
   routineSheet,
   moreCare,
   saveEarlier,
-} from "./logging.js?v=4.39";
-import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.39";
-import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.39";
-import { showEvidence } from "./library.js?v=4.39";
-import { detail, confirmRemoval } from "./entries.js?v=4.39";
+} from "./logging.js?v=4.40";
+import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.40";
+import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.40";
+import { detail, confirmRemoval } from "./entries.js?v=4.40";
 import {
   autoPlace,
   autoPlaceEnabled,
   sync,
-} from "./services.js?v=4.39";
-import { addPhotos, choosePhoto, download } from "./photos.js?v=4.39";
-import { review, settings, updatePushStatus } from "./settings.js?v=4.39";
-import { openHistory } from "./nav.js?v=4.39";
-import { render, roomObject } from "./today.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { QUALITY } from "../pantry.js?v=4.39";
-import { postcard, setRecapYear } from "./memories-view.js?v=4.39";
+} from "./services.js?v=4.40";
+import { addPhotos, choosePhoto, download } from "./photos.js?v=4.40";
+import { review, settings, updatePushStatus } from "./settings.js?v=4.40";
+import { openHistory } from "./nav.js?v=4.40";
+import { render, roomObject } from "./today.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { QUALITY } from "../pantry.js?v=4.40";
+import { postcard, setRecapYear } from "./memories-view.js?v=4.40";
 
 // Disable the button while an async handler runs, so a double tap can't repeat it.
 const busy = (fn) => async (b) => {
@@ -101,7 +100,7 @@ const BY_ATTRIBUTE = [
       if (state.early.type === "grooming")
         return routineSheet("Bath", null, time);
       return editForm(
-        state.early.type === "sleep" ? sleepContext(time).type : state.early.type,
+        state.early.type,
         null,
         { time, retroactive: true },
       );
@@ -126,24 +125,7 @@ const BY_ATTRIBUTE = [
     (b) => has(b, "recapYear"),
     (b) => setRecapYear(Number(b.dataset.recapYear)),
   ],
-  [(b) => has(b, "evidence"), (b) => showEvidence(b.dataset.evidence)],
-  [
-    (b) => flag(b, "data-evidence-more"),
-    () => showEvidence(state.evidenceKey, true),
-  ],
-  [(b) => flag(b, "data-evidence-back"), () => showEvidence(state.evidenceKey)],
-  [
-    (b) => has(b, "open"),
-    (b) => {
-      const fromEvidence = !!b.closest(".evidence-list");
-      detail(b.dataset.open);
-      if (fromEvidence)
-        $("dialog-content").insertAdjacentHTML(
-          "afterbegin",
-          '<button class="text-button" data-evidence-back>Back to the pattern</button>',
-        );
-    },
-  ],
+  [(b) => has(b, "open"), b => detail(b.dataset.open)],
   [(b) => has(b, "place"), (b) => placePicker(b.dataset.place)],
   [(b) => has(b, "edit"), (b) => editForm(null, b.dataset.edit)],
   [(b) => has(b, "newType"), (b) => editForm(b.dataset.newType)],
@@ -277,9 +259,13 @@ const ACTIONS = {
     closeDialog();
     await finishTimer("walk", b.dataset.timer);
   }),
+  "start-nap": async () => {
+    closeDialog();
+    await log("nap");
+  },
   "start-sleep": async () => {
     closeDialog();
-    await log("sleep");
+    await log("slumber");
   },
   "end-sleep": busy(async b => {
     closeDialog();
@@ -287,7 +273,7 @@ const ACTIONS = {
   }),
   "also-done": () => {
     try {
-      localStorage.setItem("winnie:also-done", careDay());
+      localStorage.setItem("winnie:also-done", viewDay());
     } catch {}
     render();
   },
@@ -330,6 +316,7 @@ const ACTIONS = {
   },
   "postcard-share": () => postcard(true),
   "postcard-save": () => postcard(false),
+  "family-copy": familyCopy,
   export: () => {
     const { home, token, person, ...shared } = sync.data.snapshot;
     download(

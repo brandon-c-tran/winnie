@@ -1,9 +1,11 @@
 // Change a timestamp on the original log, even before its first sync.
 // Never ask for a new location, and do not overwrite the entry's other fields.
-import { canAdjustTime } from "../care-context.js?v=4.39";
-import { validPin } from "../care-state.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
+import { canAdjustTime } from "../care-context.js?v=4.40";
+import { bindTimeField } from "./time-field.js?v=4.40";
+import { clocks, zoneTag } from "../time-zone.js?v=4.40";
+import { validPin } from "../care-state.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
 import {
   $,
   TYPES,
@@ -12,9 +14,9 @@ import {
   dayKey,
   dateTime,
   esc,
-} from "./format.js?v=4.39";
-import { autoPlace, facts, sync } from "./services.js?v=4.39";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.39";
+} from "./format.js?v=4.40";
+import { autoPlace, facts, sync } from "./services.js?v=4.40";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
 
 const stamp = (time) =>
   (dayKey(time) === dayKey(Date.now()) ? "" : dateLabel(time) + " at ") +
@@ -30,7 +32,7 @@ export function changeTime(id, back = null) {
   const type = TYPES[e.type][1],
     pin = validPin(e.placePin),
     awaitingPin = autoPlace.isPending(e.id);
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = clocks.zone;
   const previous = `${e.time_precision === "approx" ? "About " : ""}${stamp(e.time)}`;
   const buttons = [5, 15, 30, 60]
     .map(
@@ -40,9 +42,9 @@ export function changeTime(id, back = null) {
     .join("");
   openDialog(`<h2 id="dialog-title">Change ${type.toLowerCase()} time</h2>
   <form id="time-correction">
-    <p class="saved-time">${icon("earlier", "ic sm")}${esc(previous)}${zone !== "America/Los_Angeles" ? " on this phone" : ""}<span id="time-preview" role="status"></span></p>
+    <p class="saved-time">${icon("earlier", "ic sm")}${esc(previous)}${clocks.other ? " " + zoneTag(zone, e.time) : ""}<span id="time-preview" role="status"></span></p>
     <fieldset><legend>How much earlier?</legend><div class="time-shifts">${buttons}</div></fieldset>
-    <label id="correct-label"><span>Or choose an exact time</span><input type="datetime-local" required id="correct-at" max="${dateTime(Date.now())}" value="${dateTime(e.time)}"></label>
+    <label id="correct-label"><span>Or choose an exact time</span><input type="datetime-local" required id="correct-at" value="${dateTime(e.time)}"></label>
     ${pin || awaitingPin ? `<label class="keep-place"><input type="checkbox" checked id="keep-place">${pin ? "Keep the saved location" : "Keep location if available"}</label>` : ""}
     <div class="button-row"><button class="px btn ink" type="submit" aria-disabled="true">Save time</button>
       <button type="button" class="text-button" id="cancel-time">Cancel</button></div>
@@ -52,17 +54,18 @@ export function changeTime(id, back = null) {
     input = $("correct-at"),
     save = form.querySelector("[type=submit]"),
     cancel = $("cancel-time");
+  const field = bindTimeField(input, zone, { initial: e.time, pastOnly: true });
   let selected = null;
   // Preserve the original seconds and offset for a relative correction.
   // Only parse a wall time when the caregiver entered an exact value.
   const picked = () =>
     selected !== null
       ? e.time - selected * 60000
-      : new Date(input.value).getTime();
+      : field.read();
   function refresh() {
     $("form-error").textContent = "";
     const time = picked();
-    const unchanged = input.value === dateTime(e.time);
+    const unchanged = Math.floor(time / 60000) === Math.floor(e.time / 60000);
     const valid =
       Number.isFinite(time) &&
       time <= Date.now() &&
@@ -89,10 +92,10 @@ export function changeTime(id, back = null) {
     if (!b) return;
     selected = Number(b.dataset.shift);
     input.value = dateTime(picked());
+    field.refresh(picked());
     refresh();
   };
-  input.onfocus = () => (input.max = dateTime(Date.now()));
-  input.oninput = () => {
+  input.onchange = input.oninput = () => {
     selected = null;
     refresh();
   };

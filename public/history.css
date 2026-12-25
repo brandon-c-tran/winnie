@@ -798,7 +798,7 @@
     overflow: visible;
   }
 }
-@media (min-width: 568px) and (orientation: landscape) {
+@media (min-width: 640px) and (orientation: landscape) {
   #story-view #insights-year {
     display: none;
   }

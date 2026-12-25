@@ -1,70 +1,61 @@
-import { sharedStatus } from "../sync-status.js?v=4.39";
+import { sharedStatus } from "../sync-status.js?v=4.40";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.39";
-import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.39";
-import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.39";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.39";
+import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.40";
+import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.40";
+import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.40";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.40";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.39";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.39";
+} from "../care-state.js?v=4.40";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.39";
+import { weatherKind } from "../room.js?v=4.40";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.39";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.39";
+} from "./weather.js?v=4.40";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.40";
 import {
   recentMealGaps,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.39";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.39";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.39";
-import { pantryHTML } from "./pantry-view.js?v=4.39";
-import { QUALITY } from "../pantry.js?v=4.39";
-import { finishTimer, log } from "./logging.js?v=4.39";
-import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.39";
-import { html, renderedHTML, toast } from "./ui.js?v=4.39";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.39";
-import { legacyDiff } from "./settings.js?v=4.39";
-import { renderLastTimes, renderStory } from "./library.js?v=4.39";
-import { state } from "./state.js?v=4.39";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.39";
-import { suppliesHTML } from "./supplies-view.js?v=4.39";
-import { trainingHTML } from "./trainer.js?v=4.39";
-import { openGraduation } from "./room-memory-view.js?v=4.39";
-import { openCloset } from "./room-closet.js?v=4.39";
-import { chooseRoom, roomChoice } from "./room-design.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { weekOf } from "../replay.js?v=4.39";
-import { refreshReplay } from "./replay.js?v=4.39";
-import { renderWrapped } from "./wrapped.js?v=4.39";
-import { timingComparison } from "../wrapped.js?v=4.39";
-import { refreshCards } from "./activity.js?v=4.39";
-import { renderNearby } from "./nearby.js?v=4.39";
-import { syncNavigation } from "./menu.js?v=4.39";
-import { updateRecap } from "./recap.js?v=4.39";
-import { careStamp, hasClock } from "../care-context.js?v=4.39";
+} from "../insights.js?v=4.40";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.40";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.40";
+import { pantryHTML } from "./pantry-view.js?v=4.40";
+import { QUALITY } from "../pantry.js?v=4.40";
+import { finishTimer, log } from "./logging.js?v=4.40";
+import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.40";
+import { html, renderedHTML, toast } from "./ui.js?v=4.40";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.40";
+import { legacyDiff } from "./settings.js?v=4.40";
+import { renderLastTimes, renderStory } from "./library.js?v=4.40";
+import { state } from "./state.js?v=4.40";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.40";
+import { suppliesHTML } from "./supplies-view.js?v=4.40";
+import { trainingHTML } from "./trainer.js?v=4.40";
+import { openGraduation } from "./room-memory-view.js?v=4.40";
+import { openCloset } from "./room-closet.js?v=4.40";
+import { chooseRoom, roomChoice } from "./room-design.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { activityDay } from "../lifetime.js?v=4.40";
+import { weekOf } from "../replay.js?v=4.40";
+import { refreshReplay } from "./replay.js?v=4.40";
+import { renderWrapped } from "./wrapped.js?v=4.40";
+import { timingComparison } from "../wrapped.js?v=4.40";
+import { refreshCards } from "./activity.js?v=4.40";
+import { renderNearby } from "./nearby.js?v=4.40";
+import { syncNavigation } from "./menu.js?v=4.40";
+import { updateRecap } from "./recap.js?v=4.40";
+import { careStamp, hasClock } from "../care-context.js?v=4.40";
 
-const sfDate = new Intl.DateTimeFormat([], {
-  timeZone: "America/Los_Angeles",
-  month: "short",
-  day: "numeric",
-});
-const sfClock = new Intl.DateTimeFormat([], {
-  timeZone: "America/Los_Angeles",
-  hour: "numeric",
-  minute: "2-digit",
-});
-const away = Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Los_Angeles";
-const dayKey = (time) => localParts(time).day;
+import { clocks, PACIFIC, shortDateAt, timeAt, viewDay as dayKey, zoneTag } from "../time-zone.js?v=4.40";
+import { renderClocks, syncClocks } from "./clocks.js?v=4.40";
 const weekDay = new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"});
 const wallClock = minute => `${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,"0")} ${minute>=720?"PM":"AM"}`;
 let shownWeather = 0;
@@ -103,7 +94,7 @@ export function roomObject(what) {
       w = cachedWeather(),
       words = weatherWords(weatherKind(w), w);
     toast(
-      `${words ? words + "\n" : ""}Sunrise at ${sfClock.format(t.sunrise)}\nSunset at ${sfClock.format(t.sunset)}${away ? " SF" : ""}`,
+      `San Francisco\n${words ? words + "\n" : ""}Sunrise at ${timeAt(t.sunrise, PACIFIC)} PT\nSunset at ${timeAt(t.sunset, PACIFIC)} PT`,
     );
   }
   if (what === "toy") return room.react("toy");
@@ -157,7 +148,7 @@ function greetPartner(theirs, events, now) {
   const label = row.type === "meal" && row.foods?.length
     ? "Logged " + row.foods.join(" + ") + " for Winnie"
     : "Logged " + eventLabel(row).toLowerCase();
-  const stamp = careStamp(row, now, away);
+  const stamp = careStamp(row, now, !!clocks.other);
   html(
     "partner-box",
     `<img class="dlg-face" src="/photos/${who}-pixel.png" alt="">
@@ -196,7 +187,7 @@ let insightCache = { key: "", data: null };
 function poopHint(events, {meal,poop}, now) {
   if (!meal || (poop && poop.time > meal.time) || now - meal.time > 6 * 3600000)
     return "";
-  const key = Math.floor(now / 60000);
+  const key = clocks.zone + Math.floor(now / 60000);
   if (insightCache.key !== key || insightCache.source !== events)
     insightCache = { key, source: events, data: recentMealGaps(events, now) };
   const a = insightCache.data;
@@ -235,6 +226,7 @@ export function render() {
   $("connect").hidden = paired;
   $("experience").hidden = !paired;
   $("tabbar").hidden = !paired;
+  if (paired) syncClocks(sync.session);
   syncNavigation();
   if (!paired) { updateRecap(null, [], Date.now()); return; }
   const view = sync.view(),
@@ -251,8 +243,8 @@ export function render() {
   if (oldCount)
     $("pending-banner").innerHTML =
       `${oldCount} older ${oldCount === 1 ? "entry" : "entries"} from this phone to review. <button data-act="review">Review</button>`;
-  $("hud-time").textContent = sfClock.format(Date.now()) + (away ? " SF" : "");
   const now = Date.now();
+  renderClocks(now);
   const timers = [
     openTimer(events, "walk", now),
     openTimer(events, "sleep", now),
@@ -352,10 +344,16 @@ function actionRow(id, value) {
 // Keep the log controls anchored as the room, status and timers resize.
 // A nested size container here can leave WebKit in the previous orientation.
 const historyBox = $("console-history");
+// Changing the number of visible buttons can resize the observed grid
+// during a fold. Apply only the last measurement on the next paint.
+let historyFrame;
 const historySize = new ResizeObserver(([entry]) => {
+  cancelAnimationFrame(historyFrame);
   const capacity = Math.min(4, Math.floor(entry.contentRect.height / 46));
-  if (Number(historyBox.dataset.rows) !== capacity)
+  if (Number(historyBox.dataset.rows) === capacity) return;
+  historyFrame = requestAnimationFrame(() => {
     historyBox.dataset.rows = String(capacity);
+  });
 });
 historySize.observe(historyBox);
 function consoleHistory(events, now, shown) {
@@ -376,7 +374,7 @@ function consoleHistory(events, now, shown) {
       <span class="status-icon">${icon(typeIcon(e.type), "ic sm")}</span>
       <span class="console-label">${food ? `<span class="sr-only">Meal </span>${esc(food)}` : esc(eventLabel(e))}</span>
       <span class="console-person">${actor ? `<span class="sr-only">logged by </span>${esc(actor)}` : ""}</span>
-      <span class="console-clock">${careClock(e, now, away)}</span>${icon("right", "ic sm")}
+      <span class="console-clock">${careClock(e, now, !!clocks.other)}</span>${icon("right", "ic sm")}
     </button>`);
     if (rows.length === 4) break;
   }
@@ -407,9 +405,9 @@ function tileAge(e, now) {
 function tileClock(e, now) {
   if (!e) return "None yet";
   if (dayKey(e.time) !== dayKey(now) && !overnight(e, now))
-    return sfDate.format(e.time);
+    return shortDateAt(e.time);
   if (!hasClock(e)) return "Today";
-  return (e.time_precision === "approx" ? "≈" : "") + sfClock.format(e.time);
+  return (e.time_precision === "approx" ? "≈" : "") + timeAt(e.time);
 }
 function renderToday(events, timers, running, now) {
   const last = events.find(
@@ -418,7 +416,7 @@ function renderToday(events, timers, running, now) {
   renderNearby(events, timers.length ? null : last, now);
   const typical = !timers.length && timingComparison(events,last,now);
   const comparison = typical ?
-    `<small class="timing-comparison">Median first ${typical.period} ${last.type} at <b>${wallClock(typical.minute)}${away?" SF":""}</b> over ${typical.count} days</small>` : "";
+    `<small class="timing-comparison">Median first ${typical.period} ${last.type} at <b>${wallClock(typical.minute)}${clocks.other ? " "+zoneTag(clocks.zone) : ""}</b> over ${typical.count} days</small>` : "";
   const shortcut = timers.length ? "" : mealShortcut(now);
   const compact = shortcut && last ? `<span class="status-compact" aria-hidden="true">
     <strong>${esc(eventLabel(last))}</strong>
@@ -449,7 +447,7 @@ function renderToday(events, timers, running, now) {
   const tile = (type) => {
     const l = latest[type],
       tm = tileClock(l,now),
-      accessible = l ? careStamp(l,now,away) : tm,
+      accessible = l ? careStamp(l,now,!!clocks.other) : tm,
       meta = l ? tileAge(l,now) : "",
       logged = l && state.flashEntry === l.id;
     return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-label="Log ${type}${type==="poop" && cameraOnPoop()?" and open camera":""}. Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span></span><span class="tm">${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
@@ -465,7 +463,7 @@ function renderToday(events, timers, running, now) {
   const mealContext = prior
     ? `Yesterday${meal.pending ? "<br>Not sent" : ""}`
     : esc(meal?.pending ? "Not sent" : mealAgo);
-  const mealInfo = meal ? [careStamp(meal,now,away), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
+  const mealInfo = meal ? [careStamp(meal,now,!!clocks.other), food, recordedAge(meal,now), servedBy, meal.pending ? "Not sent" : ""].filter(Boolean) : [];
   actionRow(
     "log-row",
     [
@@ -521,7 +519,7 @@ function renderAlso(events) {
   $("also-today").hidden = !show;
   if (!show) return;
   const today = events.filter(
-    (e) => e.time <= Date.now() && dayKey(e.time) === key,
+    (e) => e.time <= Date.now() && activityDay(e) === key,
   );
   const items = [
     ["medication", "Meds", "pill"],
@@ -562,7 +560,7 @@ function renderDay(events) {
   const pct = (t) => percent(t).toFixed(2);
   const SPAN = ["nap", "slumber", "walk", "outing"];
   const day = events.filter(
-    (e) => e.time >= start && e.time < end && e.time <= now,
+    (e) => e.time <= now && (hasClock(e) ? e.time >= start && e.time < end : activityDay(e) === key),
   );
   const spans = events.filter(
     (e) =>
@@ -575,7 +573,7 @@ function renderDay(events) {
   );
   const allToday = isToday
     ? day
-    : events.filter((e) => e.time <= now && dayKey(e.time) === today);
+    : events.filter((e) => e.time <= now && activityDay(e) === today);
   const counts = ["pee", "poop", "meal"].map((type) => {
     const count = allToday.filter((e) => e.type === type).length;
     return `<span class="day-count"><span style="--c:${typeColor(type)}">${icon(type, "ic sm")}</span>${count}<span class="sr-only"> ${TYPES[type][1]}</span></span>`;

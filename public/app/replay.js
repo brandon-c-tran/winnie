@@ -1,31 +1,27 @@
-import { pairedStops, gapLabel } from "../paired-care.js?v=4.39";
-import { suspendForReplay } from "./ui.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { placeLabel } from "../places.js?v=4.39";
-import { $, esc, face, person } from "./format.js?v=4.39";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.39";
-import { createRoom } from "../room.js?v=4.39";
+import { pairedStops, gapLabel } from "../paired-care.js?v=4.40";
+import { suspendForReplay } from "./ui.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { placeLabel } from "../places.js?v=4.40";
+import { $, esc, face, person } from "./format.js?v=4.40";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.40";
+import { createRoom } from "../room.js?v=4.40";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.39";
+} from "../replay.js?v=4.40";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.39";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.39";
+} from "./services.js?v=4.40";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.40";
 
-const clock = new Intl.DateTimeFormat([], {
-  timeZone: "America/Los_Angeles",
-  hour: "numeric",
-  minute: "2-digit",
-});
+import { clocks, timeAt, zoneTag } from "../time-zone.js?v=4.40";
 const date = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",
@@ -48,7 +44,7 @@ let stage,
 
 function time(e) {
   if (untimed(e)) return "Time unknown";
-  return (e.time_precision === "approx" ? "About " : "") + clock.format(e.time);
+  return (e.time_precision === "approx" ? "About " : "") + timeAt(e.time);
 }
 function context(e) {
   const parts = [];
@@ -155,7 +151,8 @@ function showDay(key, keepId) {
   const n = keys.indexOf(day);
   $("replay-prev").disabled = n === 0;
   $("replay-next").disabled = n === keys.length - 1;
-  $("replay-date").textContent = date.format(Date.parse(day + "T12:00Z"));
+  $("replay-date").textContent = date.format(Date.parse(day + "T12:00Z")) +
+    (clocks.other ? " " + zoneTag(clocks.zone, records[0].time) : "");
   $("scrub").max = records.length - 1;
   $("scrub").disabled = $("play-pause").disabled = records.length < 2;
   const list = $("replay-list");

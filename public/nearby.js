@@ -1,11 +1,11 @@
 // Compare already saved records locally. Only recent, precise phone fixes
 // are strong enough for an individual spot or possible walk.
-import { advanceDay } from "./care-plans.js?v=4.39";
-import { replayDays } from "./replay.js?v=4.39";
-import { validPin } from "./care-state.js?v=4.39";
-import { localParts } from "./insights.js?v=4.39";
-import { usable } from "./lifetime.js?v=4.39";
-import { cityFor, distanceKm, eventPosition } from "./places.js?v=4.39";
+import { advanceDay } from "./care-plans.js?v=4.40";
+import { replayDays } from "./replay.js?v=4.40";
+import { validPin } from "./care-state.js?v=4.40";
+import { localParts } from "./insights.js?v=4.40";
+import { usable } from "./lifetime.js?v=4.40";
+import { cityFor, distanceKm, eventPosition } from "./places.js?v=4.40";
 
 const minute = 60000;
 const potty = (e) => e.type === "pee" || e.type === "poop";
@@ -100,7 +100,7 @@ export function possibleWalk(events, anchor, person, now) {
   return { previous, anchor, meters: Math.round(meters / 10) * 10 };
 }
 
-// Annual counts are per city and SF day, using the same entries as Replay.
+// Annual counts are per city and selected day, using the same entries as Replay.
 // Do not expose individual coordinates or a person's custom place labels.
 export function hasCityPin(e) {
   return (

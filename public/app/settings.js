@@ -1,18 +1,21 @@
-import { sharedStatus } from "../sync-status.js?v=4.39";
+import { recoverySheet, bindRecovery } from "./recovery-view.js?v=4.40";
+import { clocks, zoneName } from "../time-zone.js?v=4.40";
+import { sharedStatus } from "../sync-status.js?v=4.40";
 // Settings, sync status, review of conflicting or older changes, and joining.
-import { changeReview, watchReview } from "./change-review.js?v=4.39";
-import { cameraOption } from "./camera-option.js?v=4.39";
-import { placeLabel } from "../places.js?v=4.39";
-import { autoPlaceEnabled, sync } from "./services.js?v=4.39";
-import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.39";
-import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.39";
-import { eventLabel } from "./entries.js?v=4.39";
-import { render } from "./today.js?v=4.39";
+import { changeReview, watchReview } from "./change-review.js?v=4.40";
+import { cameraOption } from "./camera-option.js?v=4.40";
+import { placeLabel } from "../places.js?v=4.40";
+import { autoPlaceEnabled, sync } from "./services.js?v=4.40";
+import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.40";
+import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.40";
+import { eventLabel } from "./entries.js?v=4.40";
+import { render } from "./today.js?v=4.40";
 
 function syncSheet() {
   openDialog(
-    '<h2 id="dialog-title"></h2><p id="sync-explanation" role="status"></p><p id="sync-checked" class="fine"></p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button><button class="px btn" data-act="review" hidden>Review changes</button></div>',
+    '<h2 id="dialog-title"></h2><p id="sync-explanation" role="status"></p><p id="sync-checked" class="fine"></p><div class="button-row"><button class="px btn ink" data-act="sync-now">Check now</button><button class="px btn" data-act="review" hidden>Review changes</button></div>' + recoverySheet(),
   );
+  bindRecovery();
   const message = $("sync-explanation");
   const review = $("dialog-content").querySelector('[data-act="review"]');
   const update = () => {
@@ -50,7 +53,7 @@ export function settings() {
     me = sync.session.token.split(".")[0],
     entries = sync.data.snapshot.events.filter((e) => !e.deletedAt).length;
   openDialog(
-    `<h2 id="dialog-title">Settings</h2><div class="setting-block"><h3>${person(sync.session.person)}</h3><button class="px btn" id="push-toggle" data-act="push" disabled>Checking notifications</button><p id="push-status" class="fine" role="status"></p></div><div class="setting-block"><h3>Logging</h3>${cameraOption()}</div><div class="setting-block"><h3>Location</h3><button class="px btn" data-act="auto-place">Automatic location: ${autoPlaceEnabled() ? "on" : "off"}</button><p class="fine">Nothing is tracked between logs. Turning this off also skips location data in new care photos.</p></div><div class="setting-block"><h3>Plans</h3><div class="button-row"><button class="px btn" data-act="plan">Shared plan</button><button class="px btn" data-act="trainer-schedule">Trainer visits</button></div></div><div class="setting-block"><h3>History</h3><p>${entries.toLocaleString()} entries. Old entries keep who logged them.</p><dl class="history-counts">${["brandon", "kim"].map((who) => `<div><dt>Logged by ${person(who)}</dt><dd>${Number(sync.data.snapshot.usage?.[who]) || 0}</dd></div>`).join("")}</dl><div class="button-row"><button class="px btn" data-act="export">Export history</button><button class="text-button" data-act="review">Review changes</button></div></div><div class="setting-block"><h3>Devices</h3>${devices
+    `<h2 id="dialog-title">Settings</h2><div class="setting-block"><h3>${person(sync.session.person)}</h3><button class="px btn" id="push-toggle" data-act="push" disabled>Checking notifications</button><p id="push-status" class="fine" role="status"></p></div><div class="setting-block"><h3>Time zones</h3><button class="px btn" data-clock-settings>${esc([clocks.zone,clocks.other].filter(Boolean).map(zoneName).join(" / "))}</button></div><div class="setting-block"><h3>Logging</h3>${cameraOption()}</div><div class="setting-block"><h3>Location</h3><button class="px btn" data-act="auto-place">Automatic location: ${autoPlaceEnabled() ? "on" : "off"}</button><p class="fine">Nothing is tracked between logs. Turning this off also skips location data in new care photos.</p></div><div class="setting-block"><h3>Plans</h3><div class="button-row"><button class="px btn" data-act="plan">Shared plan</button><button class="px btn" data-act="trainer-schedule">Trainer visits</button></div></div><div class="setting-block"><h3>History</h3><p>${entries.toLocaleString()} entries. Old entries keep who logged them.</p><dl class="history-counts">${["brandon", "kim"].map((who) => `<div><dt>Logged by ${person(who)}</dt><dd>${Number(sync.data.snapshot.usage?.[who]) || 0}</dd></div>`).join("")}</dl><div class="button-row"><button class="px btn" data-act="family-copy">Log &amp; photos</button><button class="text-button" data-act="export">Export history</button><button class="text-button" data-act="review">Review changes</button></div></div><div class="setting-block"><h3>Devices</h3>${devices
       .filter((d) => !d.revoked)
       .map(
         (d) =>

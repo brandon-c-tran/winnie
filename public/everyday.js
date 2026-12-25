@@ -1,3 +1,5 @@
+import { hasClock } from "./care-context.js?v=4.40";
+import { clocks, timeAt, zoneTag } from "./time-zone.js?v=4.40";
 import { getTimes } from "./vendor/suncalc.js";
 
 export function normalizeFood(value) {
@@ -64,11 +66,10 @@ export function photoCaption(e) {
     slumber: "Night sleep",
     covered_gap: "Trainer visit",
   };
-  const time = new Date(e.time).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${labels[e.type] || e.type[0].toUpperCase() + e.type.slice(1)} at ${time}`;
+  const label=labels[e.type] || e.type[0].toUpperCase() + e.type.slice(1);
+  if(!hasClock(e)) return label;
+  const time=timeAt(e.time)+(clocks.other ? " "+zoneTag(clocks.zone,e.time) : "");
+  return label+" at "+(e.time_precision==="approx"?"about ":"")+time;
 }
 export function validateTrainerImport(value) {
   if (

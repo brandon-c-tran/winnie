@@ -1,9 +1,9 @@
-import { rooms, roomName } from "../room-art.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $ } from "./format.js?v=4.39";
-import { sync, room } from "./services.js?v=4.39";
-import { closeDialog, openDialog, toast } from "./ui.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
+import { rooms, roomName } from "../room-art.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $ } from "./format.js?v=4.40";
+import { sync, room } from "./services.js?v=4.40";
+import { closeDialog, openDialog, toast } from "./ui.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
 
 // Per person on this device. Both caregivers still see the shared outfit,
 // wall photo, notes, clocks and timers.

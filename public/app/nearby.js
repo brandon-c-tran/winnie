@@ -1,26 +1,23 @@
-import { gapLabel } from "../paired-care.js?v=4.39";
-import { quantile } from "../insights.js?v=4.39";
-import { track } from "./activity.js?v=4.39";
-import { openReplay } from "./replay.js?v=4.39";
+import { gapLabel } from "../paired-care.js?v=4.40";
+import { quantile } from "../insights.js?v=4.40";
+import { track } from "./activity.js?v=4.40";
+import { openReplay } from "./replay.js?v=4.40";
 import {
   morningNearby,
   nearSpot,
   possibleWalk,
   radius,
-} from "../nearby.js?v=4.39";
-import { icon } from "../icons.js?v=4.39";
-import { $, TYPES, clock, esc } from "./format.js?v=4.39";
-import { facts, sync } from "./services.js?v=4.39";
-import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.39";
-import { editForm } from "./forms.js?v=4.39";
-import { detail } from "./entries.js?v=4.39";
+} from "../nearby.js?v=4.40";
+import { icon } from "../icons.js?v=4.40";
+import { $, TYPES, clock, esc } from "./format.js?v=4.40";
+import { facts, sync } from "./services.js?v=4.40";
+import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.40";
+import { editForm } from "./forms.js?v=4.40";
+import { detail } from "./entries.js?v=4.40";
 
 const typeLabel = (e) => TYPES[e.type][1];
-const labelDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-});
-const stamp = (e) => labelDate.format(e.time) + " at " + clock(e.time);
+import { clocks, shortDateAt, zoneName } from "../time-zone.js?v=4.40";
+const stamp = (e) => shortDateAt(e.time) + " at " + clock(e.time);
 let dismissed;
 function card(id, action, ic, title, ...details) {
   return `<button class="spot-row" data-${action}="${esc(id)}"><span class="spot-glyph">${icon(ic)}</span>
@@ -95,7 +92,7 @@ function showMorning(anchor) {
   if (!pattern) return showNearby(anchor);
   openDialog(`<h2 id="dialog-title">Mornings near this spot</h2>
     ${spotChart(pattern)}
-    <p class="fine">We checked the first pee logged between 4 AM and noon in SF over the previous 28 days, within ${radius} m of this pin. A missing log leaves the outcome unknown.</p>
+    <p class="fine">We checked the first pee logged between 4 AM and noon in ${esc(zoneName(clocks.zone))} time over the previous 28 days, within ${radius} m of this pin. A missing log leaves the outcome unknown.</p>
     <button class="text-button" data-nearby="${esc(anchor.id)}">See all nearby pee logs</button>`);
 }
 function morningCard(anchor, pattern) {

@@ -1,9 +1,8 @@
-// Replays follow the same San Francisco day as Today. They never start
+// Replays follow the same selected day as Today. They never start
 // timers or complete care. An entry without a known clock stays untimed.
-import { localParts } from "./insights.js?v=4.39";
-import { advanceDay } from "./care-plans.js?v=4.39";
-import { winniePhotos } from "./keepsakes.js?v=4.39";
-import { usable } from "./lifetime.js?v=4.39";
+import { advanceDay } from "./care-plans.js?v=4.40";
+import { winniePhotos } from "./keepsakes.js?v=4.40";
+import { usable, activityDay } from "./lifetime.js?v=4.40";
 
 export const untimed = (e) =>
   ["date", "day", "unknown", "interval"].includes(e.time_precision);
@@ -16,7 +15,7 @@ export function replayDays(events, now) {
   const days = new Map();
   for (const e of events) {
     if (!recorded(e, now)) continue;
-    const day = localParts(e.time).day;
+    const day = activityDay(e);
     if (!days.has(day)) days.set(day, []);
     days.get(day).push(e);
   }
@@ -36,7 +35,7 @@ export function weekOf(selected, today, events, now) {
   const byDay = new Map(week.map((d) => [d.day, d]));
   for (const e of events) {
     if (!recorded(e, now)) continue;
-    const bucket = byDay.get(localParts(e.time).day);
+    const bucket = byDay.get(activityDay(e));
     if (bucket) bucket.count++;
   }
   return week;
@@ -64,7 +63,7 @@ export function illustration(e) {
     }[e.type] || "sit";
   const harness = ["pee", "poop", "walk", "outing", "travel"].includes(e.type);
   return {
-    epoch: untimed(e) ? Date.parse(localParts(e.time).day + "T20:00Z") : e.time,
+    epoch: untimed(e) ? Date.parse(activityDay(e) + "T20:00Z") : e.time,
     illustration: pose,
     walk: e.type === "walk",
     sleep: ["nap", "slumber"].includes(e.type) ? e.type : null,

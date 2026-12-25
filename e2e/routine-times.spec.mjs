@@ -4,9 +4,9 @@ import { code, join, goMenu } from "./helpers.mjs";
 async function routine(page, info) {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.39");
-    const { advanceDay, careDay } = await import("/care-plans.js?v=4.39");
-    const { wallInstants } = await import("/photo-metadata.js?v=4.39");
+    const { sync } = await import("/app/services.js?v=4.40");
+    const { advanceDay, careDay } = await import("/care-plans.js?v=4.40");
+    const { wallInstants } = await import("/photo-metadata.js?v=4.40");
     const rows = [];
     for (let i = 1; i <= 96; i++) {
       if (i === 2) continue;

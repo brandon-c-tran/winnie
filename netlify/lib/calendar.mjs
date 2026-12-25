@@ -2,6 +2,7 @@ import ICAL from "ical.js";
 import { randomUUID } from "node:crypto";
 import {
   assert,
+  Fault,
   hash,
   transact,
   authenticate,
@@ -21,10 +22,7 @@ export function calendarFeedURL(value) {
   try {
     url = new URL(value);
   } catch {
-    throw Object.assign(
-      new Error("Paste the Google Calendar secret iCal address."),
-      { status: 400 },
-    );
+    throw new Fault(400,"Paste the Google Calendar secret iCal address.");
   }
   assert(
     url.protocol === "https:" &&
@@ -52,12 +50,7 @@ export function parseCalendar(text, now = Date.now()) {
   try {
     root = new ICAL.Component(ICAL.parse(text));
   } catch {
-    throw Object.assign(
-      new Error(
-        "Google did not return a readable calendar. Check the calendar link.",
-      ),
-      { status: 422 },
-    );
+    throw new Fault(422,"Google did not return a readable calendar. Check the calendar link.");
   }
   assert(root.name === "vcalendar", "Choose a valid calendar feed.", 422);
   // Definitions belong to this feed. Parsing is synchronous so registrations cannot interleave.
@@ -70,10 +63,7 @@ export function parseCalendar(text, now = Date.now()) {
   try {
     new Intl.DateTimeFormat("en", { timeZone: calendarZone }).format(now);
   } catch {
-    throw Object.assign(
-      new Error("This calendar has an unsupported timezone."),
-      { status: 422 },
-    );
+    throw new Fault(422,"This calendar has an unsupported timezone.");
   }
   const through = new Date(now + 366 * 86400000).toISOString().slice(0, 10);
   const components = root.getAllSubcomponents("vevent"),
@@ -236,12 +226,7 @@ export async function readCalendar(url, fetcher = fetch, now = Date.now()) {
       headers: { Accept: "text/calendar" },
     });
   } catch {
-    throw Object.assign(
-      new Error(
-        "Google Calendar could not be reached. Try again; the saved calendar is unchanged.",
-      ),
-      { status: 502 },
-    );
+    throw new Fault(502,"Google Calendar could not be reached. Try again. The saved calendar is unchanged.");
   }
   assert(
     response.ok,
@@ -253,6 +238,7 @@ export async function readCalendar(url, fetcher = fetch, now = Date.now()) {
     "This calendar is too large.",
     413,
   );
+  assert(response.body,"Google did not return a calendar. Try again.",502);
   const reader = response.body.getReader(),
     chunks = [];
   let size = 0;
@@ -303,7 +289,7 @@ export async function refreshCalendar(
         d.calendarConnection?.generation !== connection.generation ||
         d.calendar?.checkedAt > now
       )
-        return {};
+        return {duplicate:true};
       d.calendar = mergeCalendar(d.calendar, incoming);
       d.revision++;
       return {};
@@ -314,10 +300,10 @@ export async function refreshCalendar(
         d.calendarConnection?.generation !== connection.generation ||
         d.calendar?.checkedAt > now
       )
-        return {};
-      if (d.calendar)
-        d.calendar.error =
-          "Calendar refresh failed. Saved entries are still available. Check the connection and try again.";
+        return {duplicate:true};
+      const message="Calendar refresh failed. Saved entries are still available. Check the connection and try again.";
+      if(!d.calendar || d.calendar.error===message) return {duplicate:true};
+      d.calendar.error=message;
       d.revision++;
       return {};
     });
@@ -331,6 +317,7 @@ export async function calendarAction({
   main,
   key,
   token,
+  present = snapshot,
   fetcher = fetch,
 }) {
   if (action === "calendar-connect") {
@@ -347,11 +334,13 @@ export async function calendarAction({
       d.revision++;
       return {};
     });
-    return snapshot(result.doc);
+    return present(result.doc);
   }
   if (action === "calendar-refresh") {
     await refreshCalendar(main, key, { fetcher });
-    return snapshot(await main.get(key, { type: "json" }));
+    const latest=await main.get(key,{type:"json"});
+    authenticate(latest,token);
+    return present(latest);
   }
   const result = await transact(main, key, (d) => {
     const actor = authenticate(d, token);
@@ -380,7 +369,7 @@ export async function calendarAction({
       "A care record already matches this visit. Open that record instead.",
       409,
     );
-    if (match?.exact) return {};
+    if (match?.exact) return {duplicate:true};
     assert(
       !d.events.some((e) => e.id === "visit-" + v.id),
       "This visit was previously logged and deleted. Restore it from Recently deleted.",
@@ -418,5 +407,5 @@ export async function calendarAction({
     );
     return {};
   });
-  return snapshot(result.doc);
+  return present(result.doc);
 }

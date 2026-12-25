@@ -1,14 +1,16 @@
 // Memories built from the log: milestones, the week's postcard numbers, on this day, and the
 // year recap. Everything is counted from saved entries; nothing is inferred or invented.
+import { midnight, viewDay } from "./time-zone.js?v=4.40";
+import { activityDay, recordDay, usable } from "./lifetime.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.40";
+
 const DAY = 86400000;
 const live = (events) =>
   events
-    .filter((e) => !e.deletedAt && Number.isFinite(e.time))
+    .filter((e) => usable(e) && Number.isFinite(e.time))
     .sort((a, b) => a.time - b.time);
-export const localDay = (time) => {
-  const d = new Date(time);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+export const localDay = viewDay;
+const memoryDay = e => e.photoDay || (e.photos?.length ? recordDay(e) : activityDay(e));
 const groomTitle = (e) =>
   String(e.careTitle || "")
     .trim()
@@ -51,7 +53,7 @@ export function milestones(events, { cityOf = null, now = Date.now() } = {}) {
       if (PHOTOS.includes(photos))
         add(`photo-${photos}`, `${nth(photos)} photo`, e);
     }
-    const day = localDay(e.time);
+    const day = activityDay(e);
     if (!days.has(day)) {
       days.add(day);
       if (DAYS.includes(days.size))
@@ -70,14 +72,15 @@ export function milestones(events, { cityOf = null, now = Date.now() } = {}) {
   const first = all[0];
   if (first)
     for (let years = 1; years <= 20; years++) {
-      const date = new Date(first.time);
-      date.setFullYear(date.getFullYear() + years);
-      if (+date > now) break;
+      const date = new Date(activityDay(first) + "T12:00Z");
+      date.setUTCFullYear(date.getUTCFullYear() + years);
+      const anniversary = midnight(date.toISOString().slice(0,10));
+      if (anniversary > now) break;
       add(
         `years-${years}`,
         years === 1 ? "One year of logs" : `${years} years of logs`,
         first,
-        +date,
+        anniversary,
       );
     }
   return out.sort((a, b) => b.time - a.time);
@@ -85,14 +88,15 @@ export function milestones(events, { cityOf = null, now = Date.now() } = {}) {
 
 // Monday-to-Sunday week containing `now`, with counts and the best photo.
 export function weekStats(events, now = Date.now()) {
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  const start = +d,
-    end = start + 7 * DAY;
-  const week = live(events).filter(
-    (e) => e.time >= start && e.time < end && e.time <= now,
-  );
+  const today = viewDay(now);
+  const weekday = new Date(today + "T12:00Z").getUTCDay();
+  const monday = advanceDay(today, -((weekday + 6) % 7), "day");
+  const next = advanceDay(monday, 7, "day");
+  const start = midnight(monday), end = midnight(next);
+  const week = live(events).filter(e => {
+    const day = memoryDay(e);
+    return day >= monday && day < next && e.time <= now;
+  });
   const count = (pred) => week.filter(pred).length;
   const withPhotos = week.filter((e) => e.photos?.length);
   const reactions = (e) => Object.keys(e.reactions || {}).length;
@@ -110,7 +114,7 @@ export function weekStats(events, now = Date.now()) {
       grooming: count((e) => e.type === "grooming"),
       photos: withPhotos.reduce((n, e) => n + e.photos.length, 0),
     },
-    days: new Set(week.map((e) => localDay(e.time))).size,
+    days: new Set(week.map(memoryDay)).size,
     byPerson: {
       brandon: count((e) => e.loggedBy === "brandon"),
       kim: count((e) => e.loggedBy === "kim"),
@@ -123,25 +127,21 @@ export function weekStats(events, now = Date.now()) {
 
 // Photos from this date in earlier years; if there are none yet, the same date in earlier months.
 export function onThisDay(events, now = Date.now()) {
-  const today = new Date(now),
-    photos = live(events).filter(
-      (e) => e.photos?.length && e.time < now - DAY / 2,
-    );
-  const sameDay = (e, months) => {
-    const t = e.photoDay ? new Date(e.photoDay+"T12:00") : new Date(e.time),
-      target = new Date(today);
-    target.setMonth(target.getMonth() - months);
-    return (
-      t.getFullYear() === target.getFullYear() &&
-      t.getMonth() === target.getMonth() &&
-      t.getDate() === target.getDate() &&
-      target.getDate() === today.getDate()
-    );
-  };
+  const today = new Date(viewDay(now) + "T12:00Z");
+  const photos = new Map();
+  for (const e of live(events)) {
+    if (!e.photos?.length || e.time >= now - DAY / 2) continue;
+    const day = memoryDay(e);
+    if (!photos.has(day)) photos.set(day, []);
+    photos.get(day).push(e);
+  }
   for (const unit of [12, 1]) {
     const groups = [];
     for (let k = 1; k <= (unit === 12 ? 30 : 11); k++) {
-      const items = photos.filter((e) => sameDay(e, k * unit));
+      const target = new Date(today);
+      target.setUTCMonth(target.getUTCMonth() - k * unit);
+      if (target.getUTCDate() !== today.getUTCDate()) continue;
+      const items = photos.get(target.toISOString().slice(0, 10)) || [];
       if (items.length)
         groups.push({
           ago: k,
@@ -156,7 +156,7 @@ export function onThisDay(events, now = Date.now()) {
 
 export function yearRecap(events, year, { now = Date.now() } = {}) {
   const inYear = live(events).filter(
-    (e) => new Date(e.time).getFullYear() === year && e.time <= now,
+    (e) => Number(activityDay(e).slice(0,4)) === year && e.time <= now,
   );
   const byType = {};
   for (const e of inYear) {
@@ -165,7 +165,7 @@ export function yearRecap(events, year, { now = Date.now() } = {}) {
   }
   const perDay = new Map();
   for (const e of inYear)
-    perDay.set(localDay(e.time), (perDay.get(localDay(e.time)) || 0) + 1);
+    perDay.set(activityDay(e), (perDay.get(activityDay(e)) || 0) + 1);
   const busiest = [...perDay].sort((a, b) => b[1] - a[1])[0] || null;
   const photos = inYear.filter((e) => e.photos?.length);
   return {

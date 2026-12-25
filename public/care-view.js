@@ -4,9 +4,11 @@ import {
   planState,
   completionId,
   validateCarePlans,
-} from "./care-plans.js?v=4.39";
-import { ROUTINE } from "./routine.js?v=4.39";
-import { icon } from "./icons.js?v=4.39";
+} from "./care-plans.js?v=4.40";
+import { clocks, PACIFIC, viewTime } from "./time-zone.js?v=4.40";
+import { bindTimeField } from "./app/time-field.js?v=4.40";
+import { ROUTINE } from "./routine.js?v=4.40";
+import { icon } from "./icons.js?v=4.40";
 
 export function createCare({
   root,
@@ -28,7 +30,7 @@ export function createCare({
       month: "short",
       day: "numeric",
       year: "numeric",
-    });
+    }) + (clocks.zone === PACIFIC ? "" : " PT");
   const cadence = (p) =>
     p.unit === "once"
       ? "Once"
@@ -210,20 +212,19 @@ export function createCare({
       detail(eventId);
       return;
     }
-    const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16);
+    const local = viewTime(Date.now());
     openDialog(
-      `<h2 id="dialog-title">${esc(s.plan.title)}</h2><p class="fine">Scheduled for ${date(s.due)}${s.claimedBy ? `<br>${esc(person(s.claimedBy))} has it` : ""}</p>${s.plan.instructions ? `<p class="detail-notes">${esc(s.plan.instructions)}</p>` : ""}<form id="care-complete-form"><label>Done at<input type="datetime-local" name="time" value="${local}" max="${local}" required></label><label>Note <span class="fine">(optional)</span><textarea name="note" maxlength="2000" placeholder="Optional"></textarea></label><div class="button-row"><button class="primary">Save</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
+      `<h2 id="dialog-title">${esc(s.plan.title)}</h2><p class="fine">Scheduled for ${date(s.due)}${s.claimedBy ? `<br>${esc(person(s.claimedBy))} has it` : ""}</p>${s.plan.instructions ? `<p class="detail-notes">${esc(s.plan.instructions)}</p>` : ""}<form id="care-complete-form"><label>Done at<input type="datetime-local" name="time" value="${local}" required></label><label>Note <span class="fine">(optional)</span><textarea name="note" maxlength="2000" placeholder="Optional"></textarea></label><div class="button-row"><button class="primary">Save</button><button type="button" class="secondary" data-act="close">Cancel</button></div><p id="form-error" class="error" role="alert"></p></form>`,
     );
     const form = $("care-complete-form");
+    const field = bindTimeField(form.elements.time, clocks.zone, { initial: Date.now(), pastOnly: true });
     form.onsubmit = safe(async (ev) => {
       ev.preventDefault();
       const button = form.querySelector(".primary");
       button.disabled = true;
       try {
         const f = new FormData(form),
-          time = new Date(f.get("time")).getTime();
+          time = field.read();
         if (!Number.isFinite(time) || time > Date.now() || time <= 0)
           throw Error("Choose when this actually happened.");
         if (s.done && time <= s.done.time)
@@ -236,7 +237,7 @@ export function createCare({
           careDue: s.due,
           careTitle: s.plan.title,
           who: "us",
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          timezone: clocks.zone,
         });
         attachLocation(eventId);
         closeDialog();
