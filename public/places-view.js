@@ -1,15 +1,15 @@
-import { recordDay } from "./lifetime.js?v=4.40";
-import { loadCities } from "./places.js?v=4.40";
+import { recordDay } from "./lifetime.js?v=4.41";
+import { loadCities } from "./places.js?v=4.41";
 import {
   travelAtlas,
   regionKey,
   regionName,
   travelDate,
   travelRange,
-} from "./travel.js?v=4.40";
-import { ageAt } from "./lifetime.js?v=4.40";
-import { icon } from "./icons.js?v=4.40";
-import { createTravelMap } from "./travel-map.js?v=4.40";
+} from "./travel.js?v=4.41";
+import { ageAt } from "./lifetime.js?v=4.41";
+import { icon } from "./icons.js?v=4.41";
+import { createTravelMap } from "./travel-map.js?v=4.41";
 
 export function createPlacesView({ root, esc, entry, hydratePhotos }) {
   let events = [],

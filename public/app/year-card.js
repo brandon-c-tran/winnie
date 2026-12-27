@@ -1,10 +1,10 @@
 // A local 4:5 print. Its only inputs are the calendar year, number of
 // recorded days, selected outfit, pose and palette. No event, photo or pin data.
-import { FRAMES, stripeHappyInset } from "../room.js?v=4.40";
-import { $ } from "./format.js?v=4.40";
-import { openDialog, safe } from "./ui.js?v=4.40";
-import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
+import { FRAMES, stripeHappyInset } from "../room.js?v=4.41";
+import { $ } from "./format.js?v=4.41";
+import { cardFonts, openDialog, safe } from "./ui.js?v=4.41";
+import { roomSprite, harnessSprite, shirtSprite } from "./services.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
 
 const paintJobs = new WeakMap();
 function random(seed) {
@@ -33,7 +33,7 @@ function skyLights(year, count) {
   return cells.slice(0, count);
 }
 
-function landscape(c, card, sprite, night) {
+function landscape(c, card, sprite, night, fonts) {
   const rand = random(57435);
   const ink = "#18193b",
     white = "#fff4df",
@@ -360,13 +360,13 @@ function landscape(c, card, sprite, night) {
   c.restore();
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
-  const text = (t, size, y, color, font = "Pixelify Sans", weight = 700) => {
+  const text = (t, size, y, color, font = fonts.display, weight = 700) => {
     c.fillStyle = color;
-    c.font = `${weight} ${size}px "${font}",monospace`;
+    c.font = `${weight} ${size}px ${font}`;
     c.fillText(t, 540, y, 940);
   };
-  text("Winnie", 222, 258, ink);
-  text("Winnie", 222, 246, white);
+  text("Winnie", 222, 258, ink, fonts.wordmark);
+  text("Winnie", 222, 246, white, fonts.wordmark);
   text(
     card.year + " WRAPPED" + (card.ongoing ? " SO FAR" : ""),
     53,
@@ -374,7 +374,7 @@ function landscape(c, card, sprite, night) {
     gold,
   );
   text(card.count + (card.count === 1 ? " star" : " stars"), 84, 1226, gold);
-  text("One for every day in his log", 38, 1290, white, "Rubik", 500);
+  text("One for every day in his log", 38, 1290, white, fonts.ui, 500);
   return lights.length;
 }
 
@@ -388,13 +388,12 @@ export async function previewCard(canvas, card, night = false) {
       : card.outfit === "stripes"
         ? shirtSprite
         : roomSprite;
-  await Promise.all([
+  const [fonts] = await Promise.all([
+    cardFonts(),
     sprite.decode().catch(() => {
       sprite = roomSprite;
       return sprite.decode();
     }),
-    document.fonts.load('700 222px "Pixelify Sans"'),
-    document.fonts.load('500 38px "Rubik"'),
   ]);
   if (paintJobs.get(canvas) !== job) return false;
   canvas.width = 1080;
@@ -404,6 +403,7 @@ export async function previewCard(canvas, card, night = false) {
     card,
     sprite,
     night,
+    fonts,
   );
   canvas.dataset.ready = "true";
   canvas.hidden = false;

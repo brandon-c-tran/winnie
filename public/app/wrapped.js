@@ -1,16 +1,16 @@
-import { clocks, zoneName, zoneTag } from "../time-zone.js?v=4.40";
-import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.40";
-import { $, esc, face, person } from "./format.js?v=4.40";
-import { localParts } from "../insights.js?v=4.40";
-import { hasClock } from "../care-context.js?v=4.40";
-import { html } from "./ui.js?v=4.40";
-import { icon, typeColor, typeIcon, TYPES } from "../icons.js?v=4.40";
-import { spotChart } from "./nearby.js?v=4.40";
-import { loadCities } from "../places.js?v=4.40";
-import { cityYear, hasCityPin } from "../nearby.js?v=4.40";
-import { eveningStart, wrapped, weekRhythm } from "../wrapped.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { paintScene, sceneColor, settleScene } from "./year-scene.js?v=4.40";
+import { clocks, zoneName, zoneTag } from "../time-zone.js?v=4.41";
+import { gapLabel, weeklyPairs } from "../paired-care.js?v=4.41";
+import { $, esc, face, person } from "./format.js?v=4.41";
+import { localParts } from "../insights.js?v=4.41";
+import { hasClock } from "../care-context.js?v=4.41";
+import { html } from "./ui.js?v=4.41";
+import { icon, typeColor, typeIcon, TYPES } from "../icons.js?v=4.41";
+import { spotChart } from "./nearby.js?v=4.41";
+import { loadCities } from "../places.js?v=4.41";
+import { cityYear, hasCityPin } from "../nearby.js?v=4.41";
+import { eveningStart, wrapped, weekRhythm } from "../wrapped.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { paintScene, sceneColor, settleScene } from "./year-scene.js?v=4.41";
 import {
   heading,
   example,
@@ -21,11 +21,11 @@ import {
   milestones,
   totals,
   mountSpread,
-} from "./year-details.js?v=4.40";
-import { bindYearPlayer, stopPlayback, toTop } from "./year-player.js?v=4.40";
-import { openYear, paintYear, stories } from "./year-view.js?v=4.40";
-import { hydratePhotos } from "./entries.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
+} from "./year-details.js?v=4.41";
+import { bindYearPlayer, stopPlayback, toTop } from "./year-player.js?v=4.41";
+import { openYear, paintYear, stories } from "./year-view.js?v=4.41";
+import { hydratePhotos } from "./entries.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
 
 const names = { pee: "Pee", poop: "Poop", meal: "Meal" };
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;

@@ -1,12 +1,12 @@
-import { graduationMemory } from '../room-memory.js?v=4.40';
-import { ageAt, recordDay, selectedPhotos } from '../lifetime.js?v=4.40';
-import { facts, sync } from './services.js?v=4.40';
-import { $, esc } from './format.js?v=4.40';
-import { openDialog } from './ui.js?v=4.40';
-import { detail, hydratePhotos } from './entries.js?v=4.40';
-import { recollectionsHTML, remember } from './recollections.js?v=4.40';
-import { pickMemoryPhoto } from './photo-picker.js?v=4.40';
-import { addPhotos } from './photos.js?v=4.40';
+import { graduationMemory } from '../room-memory.js?v=4.41';
+import { ageAt, recordDay, selectedPhotos } from '../lifetime.js?v=4.41';
+import { facts, sync } from './services.js?v=4.41';
+import { $, esc } from './format.js?v=4.41';
+import { openDialog } from './ui.js?v=4.41';
+import { detail, hydratePhotos } from './entries.js?v=4.41';
+import { recollectionsHTML, remember } from './recollections.js?v=4.41';
+import { pickMemoryPhoto } from './photo-picker.js?v=4.41';
+import { addPhotos } from './photos.js?v=4.41';
 
 export function openGraduation() {
   const memory = graduationMemory(facts(), sync.view().profile);

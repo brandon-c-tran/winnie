@@ -1,7 +1,7 @@
 // Food on hand, worked out from the log. Each food has a count taken at some moment
 // (servings on hand then); every meal logged with that food since takes a serving off.
 // Shared by the app and the server (validation).
-import { hasClock } from "./care-context.js?v=4.40";
+import { hasClock } from "./care-context.js?v=4.41";
 const DAY = 86400000;
 export const QUALITY = ["firm", "soft", "loose"];
 const norm = (s) => String(s || "").trim().toLowerCase();

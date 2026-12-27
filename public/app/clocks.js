@@ -11,13 +11,13 @@ import {
   zoneName,
   zoneTag,
   wallTime,
-} from "../time-zone.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { closeDialog, openDialog, toast, html } from "./ui.js?v=4.40";
-import { followToday } from "./nav.js?v=4.40";
-import { render } from "./today.js?v=4.40";
-import { bindTimeField, zoneOptions } from "./time-field.js?v=4.40";
+} from "../time-zone.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { closeDialog, openDialog, toast, html } from "./ui.js?v=4.41";
+import { followToday } from "./nav.js?v=4.41";
+import { render } from "./today.js?v=4.41";
+import { bindTimeField, zoneOptions } from "./time-field.js?v=4.41";
 
 let activeKey,
   checkedAt = 0;

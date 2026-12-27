@@ -4,7 +4,7 @@ description: Winnie's shared care log, set in a 16-bit bedroom where pixel Winni
 colors:
   ink: "#22264a"
   text: "#1d2146"
-  muted: "#555c88"
+  muted: "#475179"
   ground: "#eef1fb"
   surface: "#ffffff"
   sunk: "#e3e7f6"
@@ -35,7 +35,7 @@ colors:
   toast-rim: "#070818"
   tabbar-text: "#c9d1ff"
   dark-text: "#eef0ff"
-  dark-muted: "#a9b0dc"
+  dark-muted: "#bec8f1"
   dark-ground: "#11143a"
   dark-surface: "#1c2150"
   dark-sunk: "#171b46"
@@ -53,46 +53,62 @@ colors:
   room-crate-cover: "#ecd59e"
   room-gingham: "#5c7ad6"
 typography:
+  wordmark:
+    fontFamily: "Pixelify Sans, ui-rounded, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "26px"
+    fontWeight: 700
+    lineHeight: 1
   display:
-    fontFamily: "Pixelify Sans, ui-monospace, SF Mono, monospace"
-    fontSize: "34px"
-    fontWeight: 700
-    lineHeight: 1.1
-  headline:
-    fontFamily: "Pixelify Sans, ui-monospace, SF Mono, monospace"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: 1.1
-  title:
-    fontFamily: "Pixelify Sans, ui-monospace, SF Mono, monospace"
-    fontSize: "18px"
-    fontWeight: 700
-    lineHeight: 1.1
-  numeral:
-    fontFamily: "Pixelify Sans, ui-monospace, SF Mono, monospace"
+    fontFamily: "ui-rounded, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
     fontSize: "30px"
     fontWeight: 700
-    lineHeight: 1.05
+    lineHeight: 1.15
+  headline:
+    fontFamily: "ui-rounded, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 700
+    lineHeight: 1.2
+  title:
+    fontFamily: "ui-rounded, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.2
+  numeral:
+    fontFamily: "ui-rounded, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "25px"
+    fontWeight: 700
+    lineHeight: 1.12
     fontFeature: "tnum"
   label:
-    fontFamily: "Pixelify Sans, ui-monospace, SF Mono, monospace"
-    fontSize: "14px"
-    fontWeight: 600
-    lineHeight: 1
-  body:
-    fontFamily: "Rubik, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
     fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.42
-  body-small:
-    fontFamily: "Rubik, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.3
-  input:
-    fontFamily: "Rubik, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontWeight: 600
+    lineHeight: 1.2
+  body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
+    lineHeight: 1.5
+  body-small:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  caption:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.3
+  compact:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1.3
+  input:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Rubik, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.35
 rounded:
   none: "0px"
 spacing:
@@ -225,7 +241,7 @@ Personality lives in the room, the motion, and the family's own words. The inter
 - One colour per care type, identical everywhere.
 - Square corners only; pixel edges drawn with four 3px ink box-shadow sides.
 - Pressable things sit on a 7px ledge and press down 3px; flat things (cards, lists) do not.
-- Pixelify Sans for short labels and numbers, Rubik for running UI text, both self-hosted.
+- Native type for care and reading, rounded system headings, and a pixel Winnie wordmark.
 - Stepped motion (`steps()`) throughout; no eased tweens.
 - Light and dark schemes; the care colours and ink do not change between them.
 
@@ -285,27 +301,20 @@ The map lives in `public/icons.js` (`TYPES`), resolved through `typeColor(type)`
 
 ## Typography
 
-**Display / Label Font:** Pixelify Sans (with ui-monospace, SF Mono, monospace), self-hosted at `/fonts/pixelify-sans-latin.woff2`, weights 400-700.
-**Body Font:** Rubik (with system-ui, -apple-system, Segoe UI, sans-serif), self-hosted at `/fonts/rubik-latin.woff2`, weights 300-800.
+Use the phone’s native type for reading and actions. Keep the pixel art in the room, icons, and Winnie wordmark. A narrow panel should still show the whole time, including the approximation sign and AM or PM.
 
-Both are preloaded in `index.html` with `font-display: swap`, and `font-synthesis: none` is set on the root.
-
-**Character:** Pixelify Sans is the room's voice on the UI: every heading, button, tile name, time and count. Rubik carries anything that reads as a sentence or a name list, so the pixel face never has to set a paragraph.
+- `--ui` uses the platform’s sans serif for prose, inputs, navigation, labels and secondary numbers. The self-hosted Rubik file covers devices without the preferred system faces.
+- `--display` uses a rounded system face where available, with the reading face as its fallback. Use bold for headings and important numbers. Let the letter shapes stand on their own without offset shadows.
+- `--wordmark` uses self-hosted Pixelify Sans for “Winnie” at the top of Today, when joining a household, and on exported cards. Both card renderers read the same three families from CSS.
 
 ### Hierarchy
-- **Display** (Pixelify 700, 34px, 1.1): view titles on Plans, Logbook and Insights. The join screen uses the same face at 52px.
-- **Headline** (Pixelify 700, 22px): the day heading in the Today log; sheet titles at 24px.
-- **Title** (Pixelify 700, 17-20px): card heads (18px), section heads (19px), tile names (20px), status line lead (17px), empty-state heads (17px).
-- **Numeral** (Pixelify 700, 30px, 1.05, tabular figures): the last-time on the Pee and Poop tiles (26px under 370px wide). Entry times in the timeline use Pixelify 600 13.5px, tabular.
-- **Label** (Pixelify 600, 12.5-14px, line-height 1): buttons, chips, HUD pills, tab labels, form labels, legends.
-- **Body** (Rubik 400, 15px, 1.42): running text, row titles at weight 600.
-- **Body small** (Rubik 400, 12-13px): meta lines (elapsed, who), fine print, captions.
-- **Input** (Rubik 400, 16px): every input, select and textarea (16px avoids iOS zoom).
 
-### Named Rules
-**The Short Words Rule.** Pixelify Sans sets words and numbers, never sentences. If it wraps to a second line of prose, it should be Rubik.
-
-**The Sentence Case Rule.** All UI text is sentence case. No all-caps labels.
+- **Display** uses 30px bold text for page titles. Wrapped titles scale from 25 to 38px with the reader width.
+- **Headings** use 22 to 26px in sheets and 18 to 20px in sections.
+- **Times and counts** use tabular figures. Size quick log times against the width of the controls. Preserve a single line for the full time in portrait and landscape.
+- **Buttons and labels** use 15 to 16px semibold text. Tabs use 14px, with 12 to 13px on the landscape rail.
+- **Body text** follows the browser’s default size, normally 16px, with 1.5 line spacing. Use 14px for supporting copy and 13px medium text for attribution. Reserve 12px for compact controls, chart ticks and secondary clocks.
+- **Form fields** start at 16px and grow with the root size. Keep labels in sentence case.
 
 ## Layout
 
@@ -368,23 +377,23 @@ Every corner is square (`rounded.none`). Pixel buttons get their notched, steppe
 ### Pixel buttons
 Chunky, physical, satisfying to press.
 - **Shape:** square, pixel-edged (3px ink sides), 3px margin so the edge has room, ledge underneath.
-- **Plain:** `btn` fill, ink text, Pixelify 600 14px, `9px 12px 8px`, min height 36px. Small: 13px, `7px 10px 6px`, 30px.
+- **Plain buttons** use the `btn` fill, ink text, 15px semibold labels, `9px 12px 8px` padding and a minimum height of 36px. Small buttons use 14px text, `7px 10px 6px` padding and a minimum height of 30px.
 - **Primary:** ink fill, white text in light; Sun Yellow fill, ink text in dark.
 - **Press:** `translateY(3px)`, ledge 7px to 4px, `60ms steps(2)`. Hover (pointer devices only): `brightness(1.04) saturate(1.05)`. Disabled: 55% opacity.
-- **Text button:** Pixelify 600 14px, underlined 2px thick at 4px offset, no box. Used for card-head actions ("All plans", "Saved (0)", "Close").
+- **Text buttons** have 15px semibold text and a 2px underline with a 4px offset. Use them for actions like All plans, Saved and Close.
 - **Segmented:** a row of plain pixel buttons; the selected one takes the primary fill.
 
 ### Log tiles (Pee, Poop)
 The biggest targets on Today.
 - Pixel button filled with the care colour, min height 128px, `11px 12px 13px`.
-- Top row: 22px icon, name (Pixelify 700 20px), and a "+ Log" tag pushed right (Pixelify 600 12px, white 70% fill, 2px ink border).
-- Then the last time as a numeral (30px), or "None yet"; a date instead of a clock when the last one was not today.
-- Meta line: elapsed age and who logged it (Rubik 13px, ink at 86%); "not sent" appended while pending. Poop may carry a dotted-rule hint below.
+- Place the icon and bold name together. Align the semibold “+ Log” tag to the right on a translucent white fill.
+- Show the last time in bold tabular figures, a date for older entries, or “None yet” before the first log.
+- Use dark ink for elapsed time, caregiver and any pending status. A dotted rule separates the optional Poop hint.
 - On log: `pop 420ms steps(6)` and the "+ Log" tag inverts to ink.
 
 ### Chips (Today row and More sheet)
-- **Log chips:** pixel buttons, min 64px tall, centred icon over a Pixelify 600 13px label, optional Rubik 11px small lines (Meal shows clock, age, who). Coloured by care type; Earlier and More are plain.
-- **Sheet type grid:** the same construction at 70px, three across, grouped under small muted Pixelify section labels (Grooming; Walks and sleep; Health and training).
+- **Log chips** show an icon above a semibold action. Meal also shows the time, food, age and caregiver. Earlier and More use a plain fill.
+- **Sheet type grids** arrange 70px buttons three across under muted section labels.
 - **Also today chips:** inline pixel buttons in Aqua; pressed state (done today) swaps to Grass with a check icon.
 - **Pills and reaction chips:** flat 2px-ink-bordered squares; selected fills Sun Yellow.
 
@@ -414,7 +423,7 @@ The navy header keeps its 44px touch targets clear of the artwork. The yellow pa
 ### People (Brandon and Kim)
 Their own Stardew-style portraits, restored to true pixel art (`scripts/clean-portrait.mjs`). All placements use the existing full-bust `brandon-pixel.png` and `kim-pixel.png` artwork. Today, Care log and Care photos contain the whole portrait in a frameless 24×24px area inline beside the author's name, below the event, result and optional note. Entry details retain a 64×64px portrait area beside the title and logger attribution. Portraits use `object-fit: contain`, a bottom baseline and pixelated rendering; the close-cropped head assets are not used.
 - Other placements retain the full artwork: `xs` and `sm` occupy 28×32px, Notes byline portraits occupy 28×28px, `md` occupies 44×52px, and the room's Settings portrait occupies 32×32px, centred inside its 44×44px target. Names remain separate text and portraits are decorative.
-- **Dialogue box.** When the other phone logs something, a game dialogue box rises over the bottom of the room: the 48px full portrait, the name in Pixelify 700, "Logged meal 12:40 PM" in Rubik. Cream paper, 3px ink edge, gold inner rim. Tap opens the entry; it leaves on its own after 7 seconds. It replaces the old "Kim logged" toast.
+- **Dialogue box.** When the other phone logs something, a game dialogue box rises over the bottom of the room: the 48px full portrait, a bold name and a plain “Logged meal 12:40 PM”. Cream paper, 3px ink edge, gold inner rim. Tap opens the entry; it leaves on its own after 7 seconds. It replaces the old "Kim logged" toast.
 - The weekly postcard puts both faces on the footer line with each person's count for the week.
 
 ### Food card (Plans) and Order food (Up next)
@@ -428,32 +437,32 @@ Right after a poop, a bar under the tiles: poop icon, the time, and Firm, Soft a
 
 ### Toast
 The receipt after every action.
-- Ink bar, white Rubik 14px, the event name in Pixelify 700 15px, a 3px darker rim (`toast-rim`) as a pixel edge.
-- Actions are flat white squares in Pixelify 600 13px, min 40px tall ("+ Photo", "+ Note"); Undo is Sun Yellow; a 44px close cross.
+- Ink bar, white 14px text, the event name in bold 15px type, a 3px darker rim (`toast-rim`) as a pixel edge.
+- Use flat white squares with 13px semibold labels for photo and note actions. Undo is Sun Yellow. The close button has a 44px target.
 - Sits above the tab bar; enters with `toast-in 220ms steps(5)` from below. Never covers the tab bar.
 
 ### Bottom sheet (the one dialog)
-Every form and detail opens in the same native `<dialog>` as a bottom sheet: full column width, max 90dvh, `surface`, 3px ink lip on top, a 44x5px grab bar and a "Close" text button, backdrop `rgb(10 12 36 / 0.5)`. Opens with `sheet-up 220ms steps(6)`. Title in Pixelify 700 24px.
+Every form and detail opens in the same native `<dialog>` as a bottom sheet: full column width, max 90dvh, `surface`, 3px ink lip on top, a 44x5px grab bar and a "Close" text button, backdrop `rgb(10 12 36 / 0.5)`. Opens with `sheet-up 220ms steps(6)`. Use a bold 24px title.
 
 ### Inputs / Fields
-- **Style:** `ground` fill, 2px `edge` border, square, Rubik 16px, `10px 11px`, min 44px; textarea min 92px.
-- **Labels:** Pixelify 600 14px above the field.
+- **Fields** use a `ground` fill, a square 2px `edge` border, at least 16px text, `10px 11px` padding and a minimum height of 44px. Text areas start at 92px.
+- **Labels** sit above the field in 15px semibold text.
 - **Focus:** 3px Focus Pink ring at 0 offset, border goes to ink.
-- **Person radios:** hidden native radio over a bordered Pixelify label; checked fills Sun Yellow.
+- **Person radios** place a native radio over a bordered label. The selected option fills Sun Yellow.
 - **Containment:** dialog content and forms use `minmax(0, 1fr)` tracks; labels, forms and controls allow shrinking with `min-width: 0`. Controls occupy their column with `width: 100%` and `max-width: 100%`. Native date and date-time inputs use `appearance: none` (including the WebKit prefix), `min-inline-size: 0` and `max-inline-size: 100%`; WebKit values align left and hide overflow. Preserve native date editing and 16px field text at 320px, 390px and 560px widths.
 
 ### Permanent Care and Plans rows
-Care uses a two-column divided list inside Today's card. Each row aligns an icon, a flexible text column and a 44px-minimum Done target. Rubik carries the task name and smaller underlined last-entry age; missing history reads “Not logged yet.” Below 370px, the gap narrows and the icon hides so text and actions retain room.
+Care uses a two-column divided list inside Today's card. Each row aligns an icon, a flexible text column and a 44px-minimum Done target. Use the reading face for the task name and the smaller underlined time since the last entry. Missing history reads “Not logged yet.” Below 370px, the gap narrows and the icon hides so text and actions retain room.
 
-Plans orders Supplies, Winnie’s calendar and Reminders as flat sections. Supplies pair a Rubik name and stock state with right-aligned update and optional reorder actions; food inventory follows within the same section. The Heartgard dose-reminder link is separate from its stock state. The calendar shows connection status and up to three upcoming entries. Its rows align a Pixelify month/day block with a flexible Rubik title, separate date, time and location lines, and the available action or state beneath. Thin dividers keep the agenda flat. Reminder rows use thin bottom dividers and separate due date, cadence and owner placement.
+Plans orders Supplies, Winnie’s calendar and Reminders as flat sections. Supplies pair an item name and stock state with right-aligned update and optional reorder actions; food inventory follows within the same section. The Heartgard dose-reminder link is separate from its stock state. The calendar shows connection status and up to three upcoming entries. Its rows align a bold month/day block with a flexible title, separate date, time and location lines, and the available action or state beneath. Thin dividers keep the agenda flat. Reminder rows use thin bottom dividers and separate due date, cadence and owner placement.
 
 Reminder creation uses a two-column named-task chooser. Known tasks omit the entry-kind selector; custom reminders label it Kind. Stock editing uses a two-column radio grid with a distinct selected border and sunk fill. These extensions reuse the incumbent palette, square edges and type families.
 
 ### Navigation (tab bar)
-The fixed ink bar gives equal width to Today, Logbook and Menu. An optional shortcut fits between Logbook and Menu. Use 24px pixel icons over 14px Pixelify 600 labels in pale periwinkle (`tabbar-text`), min 52px. Sun Yellow marks the active destination. Menu opens a sheet with Plans, Insights, Settings and Navigation & usage. Logbook opens on Care log.
+The fixed ink bar gives equal width to Today, Logbook and Menu. An optional shortcut fits between Logbook and Menu. Use 24px pixel icons over 14px semibold labels in pale periwinkle (`tabbar-text`), min 52px. Sun Yellow marks the active destination. Menu opens a sheet with Plans, Insights, Settings and Navigation & usage. Logbook opens on Care log.
 
 ### Day strip
-A 52px bordered lane per day: care spans and ticks as small care-colour blocks with 2px ink borders, a red "now" post with a square flag, and Pixelify 10px hour labels (12a, 6a, 12p, 6p, 12a).
+Use a 52px lane with 2px ink borders on care blocks, a red flag for the current time and 13px hour labels.
 
 ### Winnie's Room (signature)
 A canvas diorama, the centre of the identity. Care behavior follows recorded facts; the sky follows San Francisco time and weather, and Room lights is a separate device-local presentation preference.
@@ -504,7 +513,7 @@ All motion is stepped. CSS uses `steps()` timing only: button press `60ms steps(
 - **Do** colour every appearance of a care type with its one token from `TYPES` in `public/icons.js` (`typeColor(type)`), in tiles, chips, icon squares, strip ticks and charts.
 - **Do** draw pressable controls with the pixel edge, the 7px ledge and the 3px press; draw cards and lists flat with a 2px `edge` border.
 - **Do** keep every corner square.
-- **Do** set short labels, headings, times and counts in Pixelify Sans and sentences in Rubik; set inputs at 16px.
+- **Do** use native type for actions, schedules and reading, with at least 16px for form fields.
 - **Do** use short sentence-case labels. In a confirmation, show “Pee logged” above a separate editable time. Buttons name exactly what they do.
 - **Do** let Winnie respond to a log with an action in the room while the toast offers Undo.
 - **Do** derive care behavior in the room from recorded facts: an active sleep, an active walk, a logged meal, pending changes, notes on the fridge, a plan due. Keep device-local lighting separate from care state and preserve the real sky.
@@ -520,7 +529,7 @@ All motion is stepped. CSS uses `steps()` timing only: button press `60ms steps(
 - **Don't** use eased or springy CSS curves; use stepped timing.
 - **Don't** use taglines, "our / together / moments / little", exclamation marks, em dashes or rhetorical questions in UI copy. Logbook is the functional destination label for the combined history and photo views; warm abstractions such as "His story" remain retired.
 - **Don't** write copy that explains how the interface works: no hint lines, tutorials, or sentences about what a tap does, where something will show up, or how a date is worked out ("One tap logs it", "Shows up here when it's due", "Tap a group to zoom"). Labels and results speak for themselves. Keep a sentence only when it states a fact the person cannot see and that changes what they do: an error and its fix, when a code expires, that nothing is tracked between logs.
-- **Don't** set paragraphs in Pixelify Sans or use all-caps labels.
+- **Don't** use pixel lettering outside the Winnie wordmark or use all-caps labels.
 - **Don't** smooth-scale pixel art or draw it off the art grid; scale by integers with `image-rendering: pixelated`.
 - **Don't** replace navy UI outlines with brown or black; room material shading is separate from the UI palette.
 - **Don't** lead with a hero photo or a pastel card grid; the room is the top of Today.
@@ -540,7 +549,7 @@ preference for future interfaces as well as the care log.
 Story owns Timeline, Photos, Places and Care log beneath one shared heading.
 Timeline is the initial view. Search, type and date filters belong to Care log;
 Timeline's More menu opens Milestones & dates with Back to Timeline. The drilldown
-uses the same flat sections, Pixelify labels and Rubik reading text for source search,
+uses the same flat sections, semibold labels and regular text for source search,
 monthly photos and recorded days, milestones and source notes. Its age label explicitly
 describes age at mid-month. Insights is an independent bottom destination with a
 Recent, Over time and Compare navigation row. Recent is the initial view, with
@@ -581,7 +590,7 @@ or dismissing the sheet preserves the saved log. The prompt does not replace an
 already-open dialog, and pee and earlier logging retain their existing flow.
 
 Entry details pair an uncropped full portrait in a 64px area with the event title
-in Pixelify Sans 700 at 24px and logger attribution. Labeled date/time fields,
+in 24px bold type and logger attribution. Labeled date/time fields,
 full notes, recorded facts, consistency, place and photos follow. Logger and
 care-provider attribution remain distinct.
 
@@ -610,16 +619,16 @@ adding opens a searchable picker of existing
 poop and meal entries so each photo stays attached to its care record. Entry
 detail sheets also offer Take photo and Choose photo beside the Photos heading.
 
-Timeline uses a continuous chronological photo stream in the existing Pixelify,
-Rubik, ink and paper vocabulary. A wrapping toolbar holds Jump to an age, Latest
+Timeline uses a continuous chronological photo stream with the same native type,
+ink and paper colours. A wrapping toolbar holds Jump to an age, Latest
 and More. More opens Make an album, Make a postcard and Milestones & dates;
 it closes on selection, outside click, Escape or navigation. Birthday-based age
 headings use square markers beside a fine
 vertical chronology line; each dated group pairs its date with the age calculated
 from that day. Birth, homecoming, saved milestones and named trips remain in context.
 The lead photo spans the stream, followed by subordinate pairs, all contained
-without cropping against the sunk ground. Dates, age headings and places use Pixelify;
-captions and attributed recollections use Rubik. Each photo opens its source entry.
+without cropping against the sunk ground. Use bold dates, age headings and places
+with regular captions and attributed recollections. Each photo opens its source entry.
 Age headings are 28px, reducing to 25px at 360px and below; the stream inset reduces
 from 24px to 18px, and date/age rows wrap. Photo presses move two whole pixels with
 stepped timing and settle without that motion when reduced motion is requested.
@@ -633,7 +642,7 @@ selected photos form a two-column bookend row with age labels. A horizontally
 scrollable month strip precedes one active chapter cover, its date and place,
 saved caption and separately attributed caregiver words. Covers and bookends
 contain the original photograph; this differs from the room's filled wall frame.
-Recollections use readable Rubik text with preserved line breaks and a quiet
+Recollections use the reading face with preserved line breaks and a quiet
 author line. The picker uses three columns, reducing to two at 360px and below,
 with month/search fields and explicit Previous and Next controls. The album title
 and year selector wrap on narrow phones. These are surface-specific additions,
@@ -647,7 +656,7 @@ PRODUCT.md and `.impeccable/surfaces/public-app-library-js.md`.
 
 Places leads with region controls and a bordered local atlas beneath the Story heading
 and the Timeline / Photos / Places / Care log row. Natural Earth geography uses restrained
-land and water fills; pink destination markers, square map controls and Pixelify
+land and water fills. Pink destination markers, square map controls and semibold
 labels connect it to the incumbent world. Selected destinations and dated replay
 appear below the map, followed by a horizontal outing list and a divided directory.
 The directory initially shows six destinations per region, with expansion and full
@@ -668,7 +677,7 @@ First saved refers to the available records, never a first-ever visit; year-filt
 views say Earliest shown. This extension introduces no new identity or token set.
 
 Over time in Insights uses full-width, divided sections within the selected chart
-group, with Pixelify headings and Rubik
+group, with bold headings and legible
 chart labels, units, legends and values. Separate monthly dots preserve gaps in
 bathroom and recorded-night data; hollow dots mark fewer than five samples, with
 dashed logging-era lines explained by the key and source-history disclosure.

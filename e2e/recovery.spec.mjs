@@ -79,7 +79,7 @@ test("an incomplete or stale backup doesn't show as a recent complete one", asyn
 
 async function addPicture(page) {
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.40");
+    const { sync } = await import("/app/services.js?v=4.41");
     const blob = await (await fetch("/photos/winnie-wall.jpg")).blob();
     await sync.enqueue("create", "garden", {
       type: "moment",

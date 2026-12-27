@@ -4,7 +4,7 @@
   width: 100%;
   padding: 0 12px;
   border-top: 2px solid var(--edge);
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
   gap: 9px;
   background: var(--sunk);
 }
@@ -52,7 +52,7 @@
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  font: 600 17px var(--px);
+  font: 600 16px/1.25 var(--ui);
   padding: 0;
 }
 #annual-top #annual-return {
@@ -99,7 +99,7 @@
   font: 500 14px var(--ui);
 }
 #annual-cover strong {
-  font: 700 clamp(20px, 5.5vw, 25px)/1.1 var(--px);
+  font: 700 clamp(20px, 5.5vw, 25px)/1.1 var(--display);
   color: #ffdc70;
   text-wrap: balance;
 }
@@ -107,12 +107,12 @@
   font-weight: 500;
 }
 #annual-cover > span span {
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 #annual-directory h2 {
-  font: 700 23px var(--px);
+  font: 700 23px var(--display);
   margin: 18px 0 8px;
   scroll-margin: 64px;
 }

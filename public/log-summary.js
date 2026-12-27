@@ -1,8 +1,8 @@
 // Summaries retain the original IDs. The reader and Insights both use
 // these groups, so an illustrated number can lead back to the same log.
-import { usable } from "./lifetime.js?v=4.40";
-import { viewDay } from "./time-zone.js?v=4.40";
-import { hasClock } from "./care-context.js?v=4.40";
+import { usable } from "./lifetime.js?v=4.41";
+import { viewDay } from "./time-zone.js?v=4.41";
+import { hasClock } from "./care-context.js?v=4.41";
 
 const ascending = (a, b) =>
   a.time - b.time || String(a.id).localeCompare(String(b.id));

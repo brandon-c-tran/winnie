@@ -1,22 +1,22 @@
-import { gapLabel } from "../paired-care.js?v=4.40";
-import { quantile } from "../insights.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
+import { gapLabel } from "../paired-care.js?v=4.41";
+import { quantile } from "../insights.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
 import {
   morningNearby,
   nearSpot,
   possibleWalk,
   radius,
-} from "../nearby.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, TYPES, clock, esc } from "./format.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.40";
-import { editForm } from "./forms.js?v=4.40";
-import { detail } from "./entries.js?v=4.40";
+} from "../nearby.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, TYPES, clock, esc } from "./format.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { openDialog, closeDialog, html, toast } from "./ui.js?v=4.41";
+import { editForm } from "./forms.js?v=4.41";
+import { detail } from "./entries.js?v=4.41";
 
 const typeLabel = (e) => TYPES[e.type][1];
-import { clocks, shortDateAt, zoneName } from "../time-zone.js?v=4.40";
+import { clocks, shortDateAt, zoneName } from "../time-zone.js?v=4.41";
 const stamp = (e) => shortDateAt(e.time) + " at " + clock(e.time);
 let dismissed;
 function card(id, action, ic, title, ...details) {

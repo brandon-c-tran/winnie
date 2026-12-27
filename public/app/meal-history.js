@@ -1,7 +1,7 @@
 // Keep the evidence in the picker, one disclosure away from a new log.
-import { clocks, zoneName, zoneTag } from "../time-zone.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { careClock, esc, person } from "./format.js?v=4.40";
+import { clocks, zoneName, zoneTag } from "../time-zone.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { careClock, esc, person } from "./format.js?v=4.41";
 
 function clock(minute) {
   const h = Math.floor(minute / 60);

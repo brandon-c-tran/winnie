@@ -8,17 +8,17 @@ import {
   partsAt,
   zoneName,
   zoneTag,
-} from "../time-zone.js?v=4.40";
-import { usable, activityDay } from "../lifetime.js?v=4.40";
-import { hasClock } from "../care-context.js?v=4.40";
-import { durationLabel } from "../insights.js?v=4.40";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.40";
-import { mealName } from "../log-summary.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { detail, eventLabel } from "./entries.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
-import { openDialog } from "./ui.js?v=4.40";
+} from "../time-zone.js?v=4.41";
+import { usable, activityDay } from "../lifetime.js?v=4.41";
+import { hasClock } from "../care-context.js?v=4.41";
+import { durationLabel } from "../insights.js?v=4.41";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.41";
+import { mealName } from "../log-summary.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { detail, eventLabel } from "./entries.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
+import { openDialog } from "./ui.js?v=4.41";
 
 function sourceTitle(e) {
   if (e.type === "meal") return mealName(e) || "Meal";

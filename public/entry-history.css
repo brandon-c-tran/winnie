@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font: 600 15px/1 var(--px);
+  font: 600 15px/1 var(--ui);
   background: var(--sunk);
   color: var(--ink);
   border: none;

@@ -1,11 +1,11 @@
 // Wrapped uses the same dates as Today and Replay. A blank day only means
 // there's no record. Care order is only known when all three times are clear.
-import { localParts, quantile } from "./insights.js?v=4.40";
-import { advanceDay } from "./care-plans.js?v=4.40";
-import { morningSpot } from "./nearby.js?v=4.40";
-import { replayDays } from "./replay.js?v=4.40";
-import { logSummary, perMonth } from "./log-summary.js?v=4.40";
-import { winniePhotos } from "./keepsakes.js?v=4.40";
+import { localParts, quantile } from "./insights.js?v=4.41";
+import { advanceDay } from "./care-plans.js?v=4.41";
+import { morningSpot } from "./nearby.js?v=4.41";
+import { replayDays } from "./replay.js?v=4.41";
+import { logSummary, perMonth } from "./log-summary.js?v=4.41";
+import { winniePhotos } from "./keepsakes.js?v=4.41";
 
 const median = (values) => Math.round(quantile(values, 0.5));
 const activities = ["pee", "poop", "meal"];

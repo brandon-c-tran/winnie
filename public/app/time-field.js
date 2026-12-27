@@ -12,9 +12,9 @@ import {
   wallTime,
   fixedOffsetInstant,
   validZone,
-} from "../time-zone.js?v=4.40";
+} from "../time-zone.js?v=4.41";
 
-import { esc } from "./format.js?v=4.40";
+import { esc } from "./format.js?v=4.41";
 
 const zones = [
   [PACIFIC, "Pacific (San Francisco)"],

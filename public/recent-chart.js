@@ -1,9 +1,9 @@
-import { icon, typeIcon, typeColor } from "./icons.js?v=4.40";
-import { activities } from "./recent.js?v=4.40";
-import { durationLabel, clockMinute } from "./insights.js?v=4.40";
-import { activityDay } from "./lifetime.js?v=4.40";
-import { labelDay, shortDateAt } from "./time-zone.js?v=4.40";
-import { esc } from "./app/format.js?v=4.40";
+import { icon, typeIcon, typeColor } from "./icons.js?v=4.41";
+import { activities } from "./recent.js?v=4.41";
+import { durationLabel, clockMinute } from "./insights.js?v=4.41";
+import { activityDay } from "./lifetime.js?v=4.41";
+import { labelDay, shortDateAt } from "./time-zone.js?v=4.41";
+import { esc } from "./app/format.js?v=4.41";
 
 const modeTitles = {
   time: "Time of day",

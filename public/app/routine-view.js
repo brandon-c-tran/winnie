@@ -1,12 +1,12 @@
-import { clocks, zoneName } from "../time-zone.js?v=4.40";
-import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.40";
-import { clockMinute, durationLabel } from "../insights.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, esc, person } from "./format.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
-import { html, openDialog } from "./ui.js?v=4.40";
-import { facts } from "./services.js?v=4.40";
-import { detail } from "./entries.js?v=4.40";
+import { clocks, zoneName } from "../time-zone.js?v=4.41";
+import { routineTimes, monthlyTimes } from "../routine-times.js?v=4.41";
+import { clockMinute, durationLabel } from "../insights.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, esc, person } from "./format.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
+import { html, openDialog } from "./ui.js?v=4.41";
+import { facts } from "./services.js?v=4.41";
+import { detail } from "./entries.js?v=4.41";
 
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",

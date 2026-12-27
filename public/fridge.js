@@ -1,6 +1,6 @@
-import { clocks, shortDateAt as day, timeAt, zoneTag } from "./time-zone.js?v=4.40";
-import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.40";
-import { icon } from "./icons.js?v=4.40";
+import { clocks, shortDateAt as day, timeAt, zoneTag } from "./time-zone.js?v=4.41";
+import { fridgeState, onFridge, fridgeDay } from "./fridge-model.js?v=4.41";
+import { icon } from "./icons.js?v=4.41";
 const face = (id, size = "sm") =>
   id === "brandon" || id === "kim"
     ? `<img class="face ${size}" src="/photos/${id}-pixel.png" alt="" aria-hidden="true">`

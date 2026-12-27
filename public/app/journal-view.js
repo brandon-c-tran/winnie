@@ -1,17 +1,17 @@
-import { journalGrid, journalMonths } from "../journal.js?v=4.40";
-import { ageAt } from "../lifetime.js?v=4.40";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.40";
-import { bay } from "./bay.js?v=4.40";
-import { facts } from "./services.js?v=4.40";
+import { journalGrid, journalMonths } from "../journal.js?v=4.41";
+import { ageAt } from "../lifetime.js?v=4.41";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.41";
+import { bay } from "./bay.js?v=4.41";
+import { facts } from "./services.js?v=4.41";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
-import { html, openDialog } from "./ui.js?v=4.40";
-import { $, esc, person } from "./format.js?v=4.40";
+} from "./entries.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
+import { html, openDialog } from "./ui.js?v=4.41";
+import { $, esc, person } from "./format.js?v=4.41";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -19,7 +19,7 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 const title = (month) => monthFormat.format(new Date(month + "-01T12:00Z"));
-import { labelDay as date } from "../time-zone.js?v=4.40";
+import { labelDay as date } from "../time-zone.js?v=4.41";
 const paint = ["pee", "poop", "meal"];
 const dayTypes = { pee: "Pee", poop: "Poop", meal: "Meal" };
 let source,

@@ -1,10 +1,10 @@
-import { bindMonths, monthReader } from "./month-reader.js?v=4.40";
-import { lifetimeInsights, monthProfile } from "../life-insights.js?v=4.40";
-import { clocksHTML } from "./routine-view.js?v=4.40";
-import { ageAt, ERAS } from "../lifetime.js?v=4.40";
-import { facts } from "./services.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { openHistory } from "./nav.js?v=4.40";
+import { bindMonths, monthReader } from "./month-reader.js?v=4.41";
+import { lifetimeInsights, monthProfile } from "../life-insights.js?v=4.41";
+import { clocksHTML } from "./routine-view.js?v=4.41";
+import { ageAt, ERAS } from "../lifetime.js?v=4.41";
+import { facts } from "./services.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { openHistory } from "./nav.js?v=4.41";
 
 let profile, visibleMonths;
 const saved = new Map();

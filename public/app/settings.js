@@ -1,15 +1,15 @@
-import { recoverySheet, bindRecovery } from "./recovery-view.js?v=4.40";
-import { clocks, zoneName } from "../time-zone.js?v=4.40";
-import { sharedStatus } from "../sync-status.js?v=4.40";
+import { recoverySheet, bindRecovery } from "./recovery-view.js?v=4.41";
+import { clocks, zoneName } from "../time-zone.js?v=4.41";
+import { sharedStatus } from "../sync-status.js?v=4.41";
 // Settings, sync status, review of conflicting or older changes, and joining.
-import { changeReview, watchReview } from "./change-review.js?v=4.40";
-import { cameraOption } from "./camera-option.js?v=4.40";
-import { placeLabel } from "../places.js?v=4.40";
-import { autoPlaceEnabled, sync } from "./services.js?v=4.40";
-import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.40";
-import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.40";
-import { eventLabel } from "./entries.js?v=4.40";
-import { render } from "./today.js?v=4.40";
+import { changeReview, watchReview } from "./change-review.js?v=4.41";
+import { cameraOption } from "./camera-option.js?v=4.41";
+import { placeLabel } from "../places.js?v=4.41";
+import { autoPlaceEnabled, sync } from "./services.js?v=4.41";
+import { $, clock, dateLabel, esc, person, when } from "./format.js?v=4.41";
+import { openDialog, restoreDrafts, safe } from "./ui.js?v=4.41";
+import { eventLabel } from "./entries.js?v=4.41";
+import { render } from "./today.js?v=4.41";
 
 function syncSheet() {
   openDialog(

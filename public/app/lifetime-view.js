@@ -1,11 +1,11 @@
-import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.40';
+import { BIRTHDAY, HOMECOMING, ERAS, recordDay, ageAt, chapters, selectedPhotos, trainingMonths, milestoneCandidates, destinationCollections, answerRecords } from '../lifetime.js?v=4.41';
 
-import { facts, sync } from './services.js?v=4.40';
-import { $, esc, uid } from './format.js?v=4.40';
-import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.40';
-import { entry, hydratePhotos } from './entries.js?v=4.40';
-import { openHistory } from './nav.js?v=4.40';
-import { clocks, midnight, viewDay, zoneName } from "../time-zone.js?v=4.40";
+import { facts, sync } from './services.js?v=4.41';
+import { $, esc, uid } from './format.js?v=4.41';
+import { html, openDialog, closeDialog, safe, toast } from './ui.js?v=4.41';
+import { entry, hydratePhotos } from './entries.js?v=4.41';
+import { openHistory } from './nav.js?v=4.41';
+import { clocks, midnight, viewDay, zoneName } from "../time-zone.js?v=4.41";
 let month = '', question = '', answerLimit = 20;
 const monthName = value => new Date(value+'-15T12:00Z').toLocaleDateString([], {month:'long',year:'numeric',timeZone:'UTC'});
 const photosHTML = photos => `<div class="chapter-photos">${photos.map(p => `<button data-open="${esc(p.event.id)}" aria-label="Photo from ${esc(p.day)}"><img data-photo="${esc(p.photo.id)}" alt="${esc(p.event.note || 'Winnie')}" loading="lazy"></button>`).join('')}</div>`;

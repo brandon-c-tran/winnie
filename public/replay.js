@@ -1,8 +1,8 @@
 // Replays follow the same selected day as Today. They never start
 // timers or complete care. An entry without a known clock stays untimed.
-import { advanceDay } from "./care-plans.js?v=4.40";
-import { winniePhotos } from "./keepsakes.js?v=4.40";
-import { usable, activityDay } from "./lifetime.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.41";
+import { winniePhotos } from "./keepsakes.js?v=4.41";
+import { usable, activityDay } from "./lifetime.js?v=4.41";
 
 export const untimed = (e) =>
   ["date", "day", "unknown", "interval"].includes(e.time_precision);

@@ -1,8 +1,8 @@
 // Memories built from the log: milestones, the week's postcard numbers, on this day, and the
 // year recap. Everything is counted from saved entries; nothing is inferred or invented.
-import { midnight, viewDay } from "./time-zone.js?v=4.40";
-import { activityDay, recordDay, usable } from "./lifetime.js?v=4.40";
-import { advanceDay } from "./care-plans.js?v=4.40";
+import { midnight, viewDay } from "./time-zone.js?v=4.41";
+import { activityDay, recordDay, usable } from "./lifetime.js?v=4.41";
+import { advanceDay } from "./care-plans.js?v=4.41";
 
 const DAY = 86400000;
 const live = (events) =>

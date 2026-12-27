@@ -1,8 +1,8 @@
 // Evidence-based views over Winnie's records. Missing logs never mean no activity.
-import { recordDay } from "./care-context.js?v=4.40";
-export { recordDay, activityDay } from "./care-context.js?v=4.40";
-import { cityFor, placeName } from './places.js?v=4.40';
-import { winniePhotos } from './keepsakes.js?v=4.40';
+import { recordDay } from "./care-context.js?v=4.41";
+export { recordDay, activityDay } from "./care-context.js?v=4.41";
+import { cityFor, placeName } from './places.js?v=4.41';
+import { winniePhotos } from './keepsakes.js?v=4.41';
 export const BIRTHDAY = '2025-07-25';
 export const HOMECOMING = '2025-10-04';
 export const ERAS = [

@@ -1,8 +1,8 @@
-import { ageAt, BIRTHDAY, activityDay } from "../lifetime.js?v=4.40";
-import { durationLabel } from "../insights.js?v=4.40";
-import { labelDay, shortDateAt } from "../time-zone.js?v=4.40";
-import { icon, typeColor, typeIcon, TYPES } from "../icons.js?v=4.40";
-import { esc } from "./format.js?v=4.40";
+import { ageAt, BIRTHDAY, activityDay } from "../lifetime.js?v=4.41";
+import { durationLabel } from "../insights.js?v=4.41";
+import { labelDay, shortDateAt } from "../time-zone.js?v=4.41";
+import { icon, typeColor, typeIcon, TYPES } from "../icons.js?v=4.41";
+import { esc } from "./format.js?v=4.41";
 
 const pretty = (n) => n.toLocaleString("en-US");
 const count = (n, one, many = one + "s") =>

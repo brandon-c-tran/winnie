@@ -17,7 +17,7 @@
   .is-insights #wrapped .wrap-hero p {
     grid-area: 2/1/4/2;
     align-self: start;
-    font-size: 14px;
+    font-size: 15px;
     padding-bottom: 12px;
   }
   .is-insights #wrapped .year-scene {
@@ -43,13 +43,15 @@
   content: none;
 }
 #wrapped .wrap-hero h3 {
-  font: 700 clamp(26px, 9.6cqw, 42px)/1.05 var(--px);
+  font: 700 clamp(25px, 8.4cqw, 38px)/1.14 var(--display);
   padding: 15px 12px 0;
   overflow-wrap: anywhere;
-  text-shadow: 0 3px #14142f;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
 }
 #wrapped .wrap-hero p {
-  font: 400 clamp(14px, 4cqw, 16px)/1.35 var(--ui);
+  font: 400 clamp(15px, 4.5cqw, 17px)/1.45 var(--ui);
   margin: 9px auto 0;
   padding: 0 14px;
   max-width: 44ch;
@@ -235,7 +237,7 @@
 #wrap-month,
 #walk-month {
   width: auto;
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
   margin: 0;
 }
 .wrap-month-row > span {
@@ -318,7 +320,7 @@
 }
 .year-milestone strong {
   display: block;
-  font: 700 22px/1.1 var(--px);
+  font: 700 22px/1.1 var(--display);
   margin-bottom: 3px;
 }
 .year-milestone p {
@@ -373,7 +375,7 @@
   gap: 1px;
 }
 .walk-total b {
-  font: 700 18px/1.15 var(--px);
+  font: 700 18px/1.15 var(--display);
 }
 .year-foods,
 .year-totals {
@@ -408,7 +410,7 @@
   text-align: left;
   color: var(--text);
   gap: 10px;
-  font: 600 17px var(--px);
+  font: 600 17px var(--ui);
   padding: 5px 0;
 }
 #wrapped .year-record + .year-record {
@@ -447,7 +449,7 @@
     display: none;
   }
   #wrap-month-total {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (max-width: 370px), (max-width: 680px) and (orientation: landscape) {
@@ -464,7 +466,7 @@
     padding-inline: 6px;
   }
   #annual-links small {
-    font-size: 12px;
+    font-size: 13px;
   }
   #annual-links button[aria-pressed="true"]::after {
     display: none;

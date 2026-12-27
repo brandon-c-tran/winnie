@@ -1,6 +1,6 @@
 // Formatting helpers and type metadata. No app imports: evaluated first.
-import { careTime } from "../care-context.js?v=4.40";
-import { TYPES as TYPE_META } from "../icons.js?v=4.40";
+import { careTime } from "../care-context.js?v=4.41";
+import { TYPES as TYPE_META } from "../icons.js?v=4.41";
 
 export const $ = (id) => document.getElementById(id);
 export const TYPES = TYPE_META;
@@ -23,7 +23,7 @@ export const face = (id, size = "sm") =>
   id === "brandon" || id === "kim"
     ? `<img class="face ${size}" src="/photos/${id}-pixel.png" alt="" aria-hidden="true">`
     : "";
-import { viewDay as dayKey, timeAt as clock, dateAt as dateLabel, shortDateAt, viewTime as dateTime } from "../time-zone.js?v=4.40";
+import { viewDay as dayKey, timeAt as clock, dateAt as dateLabel, shortDateAt, viewTime as dateTime } from "../time-zone.js?v=4.41";
 export { clock, dateLabel, dayKey, dateTime };
 export const when = (time) => {
   const age = Date.now() - time;

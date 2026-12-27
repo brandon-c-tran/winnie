@@ -1,11 +1,11 @@
-import { comparePeriods } from "../lifetime.js?v=4.40";
-import { comparisonDefault } from "../routine-times.js?v=4.40";
-import { compareClocks } from "./routine-view.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { openSources } from "./insight-source.js?v=4.40";
-import { facts } from "./services.js?v=4.40";
-import { $ } from "./format.js?v=4.40";
-import { html } from "./ui.js?v=4.40";
+import { comparePeriods } from "../lifetime.js?v=4.41";
+import { comparisonDefault } from "../routine-times.js?v=4.41";
+import { compareClocks } from "./routine-view.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { openSources } from "./insight-source.js?v=4.41";
+import { facts } from "./services.js?v=4.41";
+import { $ } from "./format.js?v=4.41";
+import { html } from "./ui.js?v=4.41";
 
 let choice = null;
 const monthName = (value) =>

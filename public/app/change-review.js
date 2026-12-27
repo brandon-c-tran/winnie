@@ -1,8 +1,8 @@
 // Only the change shown here is authorized when the user picks a version.
-import { includesNewPin, reviewEntry, separateCare } from "../sync.js?v=4.40";
-import { $, clock, dateLabel, esc, face, person } from "./format.js?v=4.40";
-import { eventLabel, hydratePhotos } from "./entries.js?v=4.40";
-import { sync } from "./services.js?v=4.40";
+import { includesNewPin, reviewEntry, separateCare } from "../sync.js?v=4.41";
+import { $, clock, dateLabel, esc, face, person } from "./format.js?v=4.41";
+import { eventLabel, hydratePhotos } from "./entries.js?v=4.41";
+import { sync } from "./services.js?v=4.41";
 
 function stamp(time, precision) {
   if (!Number.isFinite(time)) return "";

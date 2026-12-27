@@ -1,5 +1,5 @@
-import { collectSnapshot, mergeSnapshot, SnapshotMismatch, syncQuery } from "./snapshot.js?v=4.40";
-import { notificationState } from "./everyday.js?v=4.40";
+import { collectSnapshot, mergeSnapshot, SnapshotMismatch, syncQuery } from "./snapshot.js?v=4.41";
+import { notificationState } from "./everyday.js?v=4.41";
 const SESSION = "winnie:v4:session";
 const API = "/.netlify/functions/api";
 const empty = () => ({

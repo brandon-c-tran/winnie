@@ -1,7 +1,7 @@
 // A portable copy of live, shared entries. This is never a raw storage
 // dump and is never used to replace the active household.
-import { esc, person, TYPES } from "./app/format.js?v=4.40";
-import { hasClock, recordDay } from "./care-context.js?v=4.40";
+import { esc, person, TYPES } from "./app/format.js?v=4.41";
+import { hasClock, recordDay } from "./care-context.js?v=4.41";
 import {
   dateAt,
   labelDay,
@@ -9,10 +9,10 @@ import {
   zoneTag,
   validZone,
   PACIFIC,
-} from "./time-zone.js?v=4.40";
-import { icon } from "./icons.js?v=4.40";
-import { sha256 } from "./snapshot.js?v=4.40";
-import { saveZip } from "./zip.js?v=4.40";
+} from "./time-zone.js?v=4.41";
+import { icon } from "./icons.js?v=4.41";
+import { sha256 } from "./snapshot.js?v=4.41";
+import { saveZip } from "./zip.js?v=4.41";
 
 const extensions = new Map([
   ["image/png", "png"],
