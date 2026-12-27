@@ -561,6 +561,13 @@
   font: 700 clamp(15px, 4.8cqw, 21px)/1.12 var(--display);
   font-variant-numeric: tabular-nums;
 }
+/* Allow for the extra ≈ on an estimated time, including a two-digit hour. */
+.tile .tm.approximate {
+  font-size: clamp(17px, 6cqw, 29px);
+}
+.meal-time.approximate {
+  font-size: clamp(14px, 4.55cqw, 21px);
+}
 .meal-details {
   max-width: 100%;
 }
@@ -641,6 +648,10 @@
     font: 700 clamp(21px, 4.1vw, 27px)/1.12 var(--display);
     font-variant-numeric: tabular-nums;
     margin-top: 5px;
+  }
+  .quick-actions .tile .tm.approximate,
+  .quick-actions .meal-time.approximate {
+    font-size: clamp(19px, 3.8vw, 27px);
   }
   .meal-head {
     font: 700 18px var(--display);
@@ -839,6 +850,15 @@
   .quick-actions .chip {
     font-size: 12px;
   }
+  .quick-actions .meal-head {
+    gap: 2px;
+  }
+}
+@container (max-width: 305px) {
+  .quick-actions .log-big {
+    padding-inline: 4px;
+    gap: 6px;
+  }
   .today-console .quick-actions .log-row {
     grid-template-columns: minmax(0, 1fr) repeat(3, minmax(48px, 0.51fr));
     padding-inline: 3px;
@@ -848,8 +868,8 @@
     margin-inline: 2px;
     padding-inline: 1px;
   }
-  .quick-actions .meal-head {
-    gap: 2px;
+  .quick-actions .log-row .meal-chip {
+    padding-inline: 0;
   }
 }
 @media (min-width: 640px) and (max-width: 739px) and (min-height: 520px) and (orientation: landscape) {

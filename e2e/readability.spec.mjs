@@ -47,6 +47,9 @@ test("both clocks and approximate log times stay readable through rotation", asy
     await document.fonts.ready;
   });
   await expect(page.locator(".meal-time")).toHaveText("≈12:26 AM");
+  await expect(page.locator(".meal-chip")).toHaveAccessibleName(
+    /About 12:26 AM/i,
+  );
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   await expect(page.locator("#hud-time span")).toContainText("CT");
   await expect(page.locator("#hud-time small")).toContainText("PT");
@@ -61,7 +64,9 @@ test("both clocks and approximate log times stay readable through rotation", asy
     [320, 568],
     [366, 749],
     [390, 844],
+    [500, 890],
     [640, 520],
+    [660, 605],
     [667, 375],
     [740, 520],
     [951, 669],
@@ -84,7 +89,12 @@ test("both clocks and approximate log times stay readable through rotation", asy
                   item.scrollWidth > item.clientWidth + 1
                 );
               })
-              .map((item) => item.className);
+              .map((item) => ({
+                role: item.className,
+                size: getComputedStyle(item).fontSize,
+                width: item.clientWidth,
+                height: item.clientHeight,
+              }));
           }),
         { message: `${width}×${height} log times` },
       )
