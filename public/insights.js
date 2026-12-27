@@ -1,5 +1,5 @@
-import { activityDay, eraFor, usable } from './lifetime.js?v=4.40';
-import { partsAt as localParts } from "./time-zone.js?v=4.40";
+import { activityDay, eraFor, usable } from './lifetime.js?v=4.41';
+import { partsAt as localParts } from "./time-zone.js?v=4.41";
 export { localParts };
 // The selected day drives both Today and recent summaries.
 const DAY = 86400000;

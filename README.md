@@ -10,7 +10,8 @@ Run `npm run dev:showcase` to explore two calendar years of sample entries, all 
 
 ## Project
 
-- Start with [Winnie 4.40](docs/release-v4.40.md) for the two clocks, illustrated year, Insights and family copies. [Backend operations](docs/backend-v4.40.md) covers sync, backups, recovery and release checks.
+- [Winnie 4.41](docs/release-v4.41.md) improves reading across Today, Insights, Wrapped and saved cards.
+- See [Winnie 4.40](docs/release-v4.40.md) for the two clocks, illustrated year, Insights and family copies. [Backend operations](docs/backend-v4.40.md) covers sync, backups, recovery and release checks.
 - See the release guides for [daily care](docs/release-v4.35.md), [photos, Timeline and Insights](docs/release-v4.36.md), [room art and play](docs/release-v4.37.md), [care history](docs/release-v4.38.md) and [full-screen photo viewing](docs/release-v4.39.md).
 
 - The Duo layouts in `public/styles.css` and `public/duo.css` use the available viewport. Preview the two open orientations at 951×669 and 669×951, then folded at 390×844 and 812×375. The checks in `e2e/duo.spec.mjs` and `e2e/wrapped.spec.mjs` exercise the fold, rotation and logging.

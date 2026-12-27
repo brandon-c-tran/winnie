@@ -53,7 +53,7 @@
   background: var(--ink);
 }
 .recent-lead > div {
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -67,7 +67,7 @@
   background: var(--activity);
 }
 .recent-lead h3 {
-  font: 700 clamp(26px, 8.5cqw, 36px)/1.08 var(--px);
+  font: 700 clamp(26px, 8cqw, 34px)/1.15 var(--display);
   margin: 8px 0 6px;
   color: var(--activity);
   font-variant-numeric: tabular-nums;
@@ -75,7 +75,7 @@
   overflow-wrap: anywhere;
 }
 .recent-lead p {
-  font: 400 14.5px/1.42 var(--ui);
+  font: 400 1rem/1.45 var(--ui);
   text-wrap: pretty;
 }
 .recent-modes,
@@ -102,7 +102,7 @@
   border: 0;
   border-radius: 0;
   color: var(--text);
-  font: 600 16px/1.15 var(--px);
+  font: 600 16px/1.15 var(--ui);
 }
 .recent-modes button {
   flex: 1;
@@ -258,7 +258,7 @@
   right: 8px;
 }
 #recent-open strong {
-  font: 600 16px/1.18 var(--px);
+  font: 600 16px/1.18 var(--ui);
 }
 #recent-open:disabled {
   opacity: 1;
@@ -340,7 +340,7 @@
 .recent-insights .recent-groups h3 {
   border: 0;
   padding: 0;
-  font: 700 21px/1.18 var(--px);
+  font: 700 21px/1.18 var(--display);
 }
 .recent-insights summary {
   min-height: 44px;
@@ -354,7 +354,7 @@
   font-size: 14.5px;
 }
 .recent-insights .rhythm-question .fine {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 .recent-insights .lag-scale,
@@ -446,7 +446,7 @@
 }
 .source-log b {
   display: block;
-  font: 600 17px/1.2 var(--px);
+  font: 600 17px/1.2 var(--ui);
 }
 .source-log small {
   display: block;
@@ -475,7 +475,7 @@
     gap: 0 6px;
   }
   .recent-context > span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .recent-lead {
     padding: 12px;
@@ -493,7 +493,7 @@
   }
   .recent-scale,
   .recent-axis {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @container (max-width: 259px) {
@@ -577,7 +577,7 @@
 #insight-month {
   border: 0;
   color: white;
-  font: 600 clamp(17px, 6cqw, 23px) var(--px);
+  font: 600 clamp(17px, 6cqw, 23px) var(--ui);
   width: 100%;
   margin: 0;
   text-align: center;
@@ -638,7 +638,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
 }
 #month-values .ic {
   background: var(--swatch);
@@ -648,7 +648,7 @@
   padding: 4px;
 }
 #month-values strong {
-  font: 700 30px/1.12 var(--px);
+  font: 700 30px/1.12 var(--display);
   text-align: right;
 }
 #month-values small {
@@ -794,7 +794,7 @@
 }
 .compare-report h3 {
   color: var(--record);
-  font: 700 clamp(21px, 7cqw, 28px)/1.08 var(--px);
+  font: 700 clamp(21px, 7cqw, 28px)/1.08 var(--display);
   text-wrap: balance;
 }
 .comparison-values button {
@@ -814,7 +814,7 @@
   grid-column: 1/-1;
 }
 .compare-report .comparison-values strong {
-  font: 700 32px/1.08 var(--px);
+  font: 700 32px/1.08 var(--display);
   font-variant-numeric: tabular-nums;
 }
 .compare-counts {
@@ -822,7 +822,7 @@
   border-block: 1px solid var(--line);
 }
 .compare-counts h4 {
-  font: 700 20px/1.2 var(--px);
+  font: 700 20px/1.2 var(--display);
   margin: 0;
 }
 .compare-counts p {

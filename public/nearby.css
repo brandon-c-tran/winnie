@@ -16,7 +16,7 @@
 .detail-place .spot-row {margin-top:10px;background:var(--sunk)}
 .spot-row > span:nth-child(2),.spot-log > span,.spot-pair b {flex:1;min-width:0}
 .spot-log .spot-photo {flex:none;display:flex;color:var(--muted)}
-.spot-row b,.spot-log b,.spot-pair b {font:600 17px/1.1 var(--px)}
+.spot-row b,.spot-log b,.spot-pair b {font:600 17px/1.1 var(--ui)}
 .spot-row small,.spot-log small {display:block;color:var(--muted);font:400 13px/1.35 var(--ui);margin-top:3px}
 .spot-glyph {width:36px;height:36px;display:grid;place-items:center;background:var(--walk);color:var(--ink)}
 .spot-row[data-nearby] .spot-glyph {background:var(--pee)}
@@ -40,7 +40,7 @@
 }
 #wrapped .city-stamp+.city-stamp {border-top:1px dashed var(--edge)}
 .city-stamp .stamp-text {min-width:0;flex:1}
-.stamp-text b {display:block;overflow-wrap:anywhere;font:600 16px/1.2 var(--px);color:var(--text)}
+.stamp-text b {display:block;overflow-wrap:anywhere;font:600 16px/1.2 var(--ui);color:var(--text)}
 .stamp-text small {display:block;font:400 13px/1.4 var(--ui);color:var(--muted)}
 .stamp-dates {display:grid;justify-items:end;gap:5px}
 .stamp-dates b {font:500 13px var(--ui);color:var(--text)}
@@ -56,7 +56,7 @@
 [data-chapter="spot"] .wrap-dog {background-position:0 0}
 .spot-pattern {container-type:inline-size;--pad:0px}
 #wrapped .spot-pattern {--pad:14px;padding-top:14px}
-.spot-pattern h3 {font:600 18px var(--px);padding-inline:var(--pad)}
+.spot-pattern h3 {font:600 18px var(--display);padding-inline:var(--pad)}
 .spot-pattern p {padding:6px var(--pad);font:400 14px/1.4 var(--ui)}
 .spot-pattern p b {font-weight:600}
 .spot-bars {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px var(--pad)}
@@ -69,7 +69,7 @@
   padding:0;
   border:none;
   background:none;
-  font:500 clamp(11px,3.9cqw,13px) var(--ui);
+  font:500 clamp(12px,3.9cqw,13px) var(--ui);
   color:var(--text);
 }
 .spot-bars button:disabled {opacity:1;color:var(--muted)}
@@ -81,7 +81,7 @@
   border-bottom:2px solid var(--line);
   gap:5px;
 }
-.spot-bin b {font:600 18px/1 var(--px)}
+.spot-bin b {font:600 18px/1 var(--ui)}
 .spot-bin i {
   width:min(42px,78%);
   height:calc(5px * var(--steps));

@@ -1,20 +1,20 @@
 // Delegated click handling for buttons rendered as HTML strings.
 // A button is matched by the first data attribute in BY_ATTRIBUTE it carries, otherwise by
 // its data-act name in ACTIONS. Handlers receive the button.
-import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.40";
-import { familyCopy } from "./family-copy.js?v=4.40";
-import { resetPhotos } from "./photo-display.js?v=4.40";
-import { mealPicker } from "./meal.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { viewDay } from "../time-zone.js?v=4.40";
+import { cameraOnPoop, setCameraOnPoop } from "./camera-option.js?v=4.41";
+import { familyCopy } from "./family-copy.js?v=4.41";
+import { resetPhotos } from "./photo-display.js?v=4.41";
+import { mealPicker } from "./meal.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { viewDay } from "../time-zone.js?v=4.41";
 import {
   closeDialog,
   finishDraftWrites,
   openDialog,
   safe,
   requestCloseDialog,
-} from "./ui.js?v=4.40";
-import { $, clock, dayKey, esc } from "./format.js?v=4.40";
+} from "./ui.js?v=4.41";
+import { $, clock, dayKey, esc } from "./format.js?v=4.41";
 import {
   earlierSheet,
   correctTimer,
@@ -25,22 +25,22 @@ import {
   routineSheet,
   moreCare,
   saveEarlier,
-} from "./logging.js?v=4.40";
-import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.40";
-import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.40";
-import { detail, confirmRemoval } from "./entries.js?v=4.40";
+} from "./logging.js?v=4.41";
+import { editForm, nextCareForm, placePicker, plan } from "./forms.js?v=4.41";
+import { confirmVisit, trainerSchedule } from "./trainer.js?v=4.41";
+import { detail, confirmRemoval } from "./entries.js?v=4.41";
 import {
   autoPlace,
   autoPlaceEnabled,
   sync,
-} from "./services.js?v=4.40";
-import { addPhotos, choosePhoto, download } from "./photos.js?v=4.40";
-import { review, settings, updatePushStatus } from "./settings.js?v=4.40";
-import { openHistory } from "./nav.js?v=4.40";
-import { render, roomObject } from "./today.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { QUALITY } from "../pantry.js?v=4.40";
-import { postcard, setRecapYear } from "./memories-view.js?v=4.40";
+} from "./services.js?v=4.41";
+import { addPhotos, choosePhoto, download } from "./photos.js?v=4.41";
+import { review, settings, updatePushStatus } from "./settings.js?v=4.41";
+import { openHistory } from "./nav.js?v=4.41";
+import { render, roomObject } from "./today.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { QUALITY } from "../pantry.js?v=4.41";
+import { postcard, setRecapYear } from "./memories-view.js?v=4.41";
 
 // Disable the button while an async handler runs, so a double tap can't repeat it.
 const busy = (fn) => async (b) => {

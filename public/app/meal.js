@@ -1,29 +1,29 @@
-import { sharedStatus } from "../sync-status.js?v=4.40";
+import { sharedStatus } from "../sync-status.js?v=4.41";
 import {
   careStamp,
   foodAge,
   hasClock,
   mealContext,
   mealMedLogs,
-} from "../care-context.js?v=4.40";
-import { elapsed } from "../care-state.js?v=4.40";
-import { mealHistory } from "./meal-history.js?v=4.40";
-import { mealRhythm } from "../meal-rhythm.js?v=4.40";
-import { normalizeFood, foodChoices } from "../everyday.js?v=4.40";
-import { rotation, lastEaten } from "../pantry.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.40";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { pantryNow, savePantry } from "./pantry-view.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { log } from "./logging.js?v=4.40";
-import { detail } from "./entries.js?v=4.40";
-import { review as reviewChanges } from "./settings.js?v=4.40";
+} from "../care-context.js?v=4.41";
+import { elapsed } from "../care-state.js?v=4.41";
+import { mealHistory } from "./meal-history.js?v=4.41";
+import { mealRhythm } from "../meal-rhythm.js?v=4.41";
+import { normalizeFood, foodChoices } from "../everyday.js?v=4.41";
+import { rotation, lastEaten } from "../pantry.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, esc, face, person, dateTime, careClock } from "./format.js?v=4.41";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { pantryNow, savePantry } from "./pantry-view.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { log } from "./logging.js?v=4.41";
+import { detail } from "./entries.js?v=4.41";
+import { review as reviewChanges } from "./settings.js?v=4.41";
 
-import { bindTimeField } from "./time-field.js?v=4.40";
-import { clocks } from "../time-zone.js?v=4.40";
+import { bindTimeField } from "./time-field.js?v=4.41";
+import { clocks } from "../time-zone.js?v=4.41";
 
 function repeatKey() {
   const { home, person } = sync.session;

@@ -173,7 +173,7 @@ test("clock swap holds the selected instant and shows which date belongs to each
   await expect(page.locator("#room-status")).toContainText("Sleep timer");
   await expect(page.locator("#hud-time")).toBeVisible();
   const entry = await page.evaluate(async () => {
-    const { facts } = await import("/app/services.js?v=4.40");
+    const { facts } = await import("/app/services.js?v=4.41");
     const row = facts().find((r) => r.type === "slumber");
     return [row.timezone, row.time];
   });
@@ -190,7 +190,7 @@ test("an instant crosses the year with the main clock while a date-only mileston
   await page.clock.setFixedTime(new Date("2027-01-02T11:00:00-06:00"));
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.40");
+    const { sync } = await import("/app/services.js?v=4.41");
     const base = {
       time: Date.parse("2027-01-01T00:20:00-06:00"),
       timezone: "America/Chicago",

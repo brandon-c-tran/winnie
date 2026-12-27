@@ -1,13 +1,13 @@
-import { entryHistory } from "../entry-history.js?v=4.40";
-import { durationLabel } from "../insights.js?v=4.40";
-import { recordDay } from "../lifetime.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { facts } from "./services.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { detail, entryClock } from "./entries.js?v=4.40";
-import { compareLog } from "./photo-history-view.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
+import { entryHistory } from "../entry-history.js?v=4.41";
+import { durationLabel } from "../insights.js?v=4.41";
+import { recordDay } from "../lifetime.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { facts } from "./services.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { detail, entryClock } from "./entries.js?v=4.41";
+import { compareLog } from "./photo-history-view.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
 
 const date = new Intl.DateTimeFormat("en-US", {
   day: "numeric",

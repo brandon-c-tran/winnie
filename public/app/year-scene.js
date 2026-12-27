@@ -1,12 +1,12 @@
 // One landscape per page, using the original 64px room poses. The scene
 // is decorative and entirely local. No event, place, or photo data enters it.
-import { FRAMES, stripeHappyInset } from "../room.js?v=4.40";
+import { FRAMES, stripeHappyInset } from "../room.js?v=4.41";
 import {
   roomSprite,
   harnessSprite,
   shirtSprite,
   sync,
-} from "./services.js?v=4.40";
+} from "./services.js?v=4.41";
 
 const skies = {
   dawn: [

@@ -2,7 +2,7 @@
 import { parse } from './vendor/exifr.mjs';
 import tzlookup from './vendor/tz-lookup.mjs';
 
-import { fixedOffsetInstant, wallInstants, wallTime } from "./time-zone.js?v=4.40";
+import { fixedOffsetInstant, wallInstants, wallTime } from "./time-zone.js?v=4.41";
 export { wallInstants, wallTime };
 export function captureInstant({timezone,wall,offset,capturedAt}) {
   const options=timezone ? wallInstants(wall,timezone) :

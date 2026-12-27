@@ -1,25 +1,25 @@
-import { track } from "./activity.js?v=4.40";
-import { bindEntryHistory } from "./entry-history-view.js?v=4.40";
-import { recordDay } from '../lifetime.js?v=4.40';
-import { isCarePhoto } from "../keepsakes.js?v=4.40";
-import { createReactionPicker } from "./reaction-picker.js?v=4.40";
-import { recollectionsHTML } from './recollections.js?v=4.40';
+import { track } from "./activity.js?v=4.41";
+import { bindEntryHistory } from "./entry-history-view.js?v=4.41";
+import { recordDay } from '../lifetime.js?v=4.41';
+import { isCarePhoto } from "../keepsakes.js?v=4.41";
+import { createReactionPicker } from "./reaction-picker.js?v=4.41";
+import { recollectionsHTML } from './recollections.js?v=4.41';
 // Entry rows, reactions, the entry detail sheet, and photo loading.
-import { overdue } from "../care-state.js?v=4.40";
-import { QUALITY } from "../pantry.js?v=4.40";
-import { placeLabel } from "../places.js?v=4.40";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
-import { photoCaption } from "../everyday.js?v=4.40";
-import { hydratePhotos } from "./photo-display.js?v=4.40";
+import { overdue } from "../care-state.js?v=4.41";
+import { QUALITY } from "../pantry.js?v=4.41";
+import { placeLabel } from "../places.js?v=4.41";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.41";
+import { photoCaption } from "../everyday.js?v=4.41";
+import { hydratePhotos } from "./photo-display.js?v=4.41";
 export { hydratePhotos };
-import { room, sync } from "./services.js?v=4.40";
-import { $, TYPES, esc, person, face } from "./format.js?v=4.40";
-import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.40";
-import { nearbyButton } from "./nearby.js?v=4.40";
-import { placeSummary } from "./forms.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.40";
-import { changeTime } from "./correction.js?v=4.40";
+import { room, sync } from "./services.js?v=4.41";
+import { $, TYPES, esc, person, face } from "./format.js?v=4.41";
+import { closeDialog, openDialog, safe, toast } from "./ui.js?v=4.41";
+import { nearbyButton } from "./nearby.js?v=4.41";
+import { placeSummary } from "./forms.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { canAdjustTime, hasClock, samePhotoTarget } from "../care-context.js?v=4.41";
+import { changeTime } from "./correction.js?v=4.41";
 
 // A reaction or keepsake switch updates in place. Advance the displayed
 // revision only if this was the sole change since the detail was opened.
@@ -147,7 +147,7 @@ function entryFacts(e, duration) {
 
 import {
   clocks, PACIFIC as homeZone, dateAt, labelDay, timeAt, validZone, zoneName, zoneTag,
-} from "../time-zone.js?v=4.40";
+} from "../time-zone.js?v=4.41";
 export const entryClock = (e, time = e.time, zone = e.timezone || homeZone) => {
   if (time === e.time && !hasClock(e)) return "Time not exact";
   const prefix = e.time_precision === "approx" ? "About " : "";

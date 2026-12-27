@@ -1,9 +1,9 @@
 // Keep each visible mark linked to precisely the entries that produced
 // it. Missing days are slots for navigation, never observations of zero.
-import { advanceDay } from "./care-plans.js?v=4.40";
-import { timeSummary, quantile } from "./insights.js?v=4.40";
-import { activityDay } from "./lifetime.js?v=4.40";
-import { logSummary } from "./log-summary.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.41";
+import { timeSummary, quantile } from "./insights.js?v=4.41";
+import { activityDay } from "./lifetime.js?v=4.41";
+import { logSummary } from "./log-summary.js?v=4.41";
 
 export const activities = {
   poop: "Poop",

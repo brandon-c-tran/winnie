@@ -1,12 +1,12 @@
 // The annual reader reuses Wrapped from Insights and Timeline. It never
 // changes the date or the selected chart in This week.
-import { $ } from "./format.js?v=4.40";
-import { setTab } from "./nav.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { sync } from "./services.js?v=4.40";
-import { previewCard, openCard } from "./year-card.js?v=4.40";
-import { html } from "./ui.js?v=4.40";
+import { $ } from "./format.js?v=4.41";
+import { setTab } from "./nav.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { sync } from "./services.js?v=4.41";
+import { previewCard, openCard } from "./year-card.js?v=4.41";
+import { html } from "./ui.js?v=4.41";
 
 export const stories = {
   milestones: ["star", "Milestones"],

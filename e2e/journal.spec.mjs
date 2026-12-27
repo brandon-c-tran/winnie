@@ -4,7 +4,7 @@ import { code, join, goMemories, goPhotos } from "./helpers.mjs";
 async function seed(page, info) {
   const errors = await join(page, code(info));
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.40");
+    const { sync } = await import("/app/services.js?v=4.41");
     const photo = await (await fetch("/photos/winnie-wall.jpg")).blob();
     const base = Date.parse("2025-12-25T07:30:00-08:00");
     sync.photo = async () => photo;
@@ -69,13 +69,22 @@ test("compare exact care pictures, navigate the associated meal, then return to 
   await expect(page.locator('#photo-items [data-photo^="care-"]')).toHaveCount(
     0,
   );
+  const captioned = page.locator('[data-browse-photo="green"]');
+  await expect(captioned).toHaveAccessibleName("25 A new tennis ball");
+  await expect(captioned).toHaveAccessibleDescription("Winnie, Dec 25, 2025");
+  await expect(page.locator('[data-browse-photo="yellow"]')).toHaveAccessibleName(
+    "Winnie, Nov 25, 2025",
+  );
   await page.locator("#photo-month").selectOption("2025-11");
   await expect(page.locator("#photo-count")).toHaveText("1 photo");
   await page.locator("#photo-newer").click();
   await expect(page.locator("#photo-count")).toHaveText("2 photos");
   await page.locator("#photo-collection").selectOption("care-photos");
   await expect(page.locator("#photo-count")).toHaveText("3 photos");
-  await page.locator('[data-browse-photo="care-2"]').click();
+  const care = page.locator('[data-browse-photo="care-2"]');
+  await expect(care).toHaveAccessibleName(/25 Firm 7:30 AM/);
+  await expect(care).toHaveAccessibleDescription(/Poop, Dec 25, 2025/);
+  await care.click();
   await expect(page.locator(".print-detail .detail-photo")).toHaveAttribute(
     "data-photo",
     "care-2",
@@ -118,7 +127,7 @@ test("compare exact care pictures, navigate the associated meal, then return to 
     "care-2",
   );
   await page.evaluate(async () => {
-    const { sync } = await import("/app/services.js?v=4.40");
+    const { sync } = await import("/app/services.js?v=4.41");
     await sync.change((d) => {
       d.snapshot.events.find((e) => e.id === "walk").photos.pop();
     });

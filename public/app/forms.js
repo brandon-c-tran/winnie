@@ -1,19 +1,19 @@
 // Entry, shared plan, and place forms.
-import { bindTimeField } from "./time-field.js?v=4.40";
-import { clocks, validZone, wallTime } from "../time-zone.js?v=4.40";
-import { watchMedLog } from "./med-log.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { walkOverlaps } from "../nearby.js?v=4.40";
-import { eventPosition, placeName, placeLabel } from "../places.js?v=4.40";
+import { bindTimeField } from "./time-field.js?v=4.41";
+import { clocks, validZone, wallTime } from "../time-zone.js?v=4.41";
+import { watchMedLog } from "./med-log.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { walkOverlaps } from "../nearby.js?v=4.41";
+import { eventPosition, placeName, placeLabel } from "../places.js?v=4.41";
 import {
   validPin,
   mapURL,
   canCaptureHere,
   capturePlace,
-} from "../care-state.js?v=4.40";
-import { GROOMING } from "../icons.js?v=4.40";
-import { normalizeFood } from "../everyday.js?v=4.40";
-import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.40";
+} from "../care-state.js?v=4.41";
+import { GROOMING } from "../icons.js?v=4.41";
+import { normalizeFood } from "../everyday.js?v=4.41";
+import { autoPlace, facts, fridge, sync, undoCreated } from "./services.js?v=4.41";
 import {
   $,
   TYPES,
@@ -22,7 +22,7 @@ import {
   dateTime,
   esc,
   uid,
-} from "./format.js?v=4.40";
+} from "./format.js?v=4.41";
 import {
   closeDialog,
   openDialog,
@@ -33,10 +33,10 @@ import {
   draftFields,
   applyDraftFields,
   persistDialogDraft,
-} from "./ui.js?v=4.40";
-import { render } from "./today.js?v=4.40";
-import { detail, eventLabel } from "./entries.js?v=4.40";
-import { state } from "./state.js?v=4.40";
+} from "./ui.js?v=4.41";
+import { render } from "./today.js?v=4.41";
+import { detail, eventLabel } from "./entries.js?v=4.41";
+import { state } from "./state.js?v=4.41";
 
 export function editForm(
   type = "note",

@@ -1,10 +1,10 @@
 // Toasts, the sheet (one <dialog>), error handling, and memoised HTML writes.
-import { track } from "./activity.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $ } from "./format.js?v=4.40";
-import { room, sync } from "./services.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { createDraftStore } from "../draft-store.js?v=4.40";
+import { track } from "./activity.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $ } from "./format.js?v=4.41";
+import { room, sync } from "./services.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { createDraftStore } from "../draft-store.js?v=4.41";
 
 // Once Today has scrolled past the room, a top confirmation would
 // land across the next tile. Fall back to the usual bottom placement.
@@ -14,6 +14,21 @@ if ("IntersectionObserver" in window) {
     { rootMargin: "-112px 0px 0px" },
   );
   roomVisibility.observe($("room-wrap"));
+}
+
+// Canvas exports do not inherit CSS. Use the same families as the page, even
+// when a locally bundled font is unavailable on the first offline load.
+export async function cardFonts() {
+  const root = getComputedStyle(document.documentElement);
+  const ui = root.getPropertyValue("--ui").trim() || "sans-serif";
+  const display = root.getPropertyValue("--display").trim() || ui;
+  const wordmark = root.getPropertyValue("--wordmark").trim() || display;
+  await Promise.allSettled([
+    document.fonts.load(`700 96px ${wordmark}`, "Winnie"),
+    document.fonts.load(`700 84px ${display}`),
+    document.fonts.load(`500 38px ${ui}`),
+  ]);
+  return { ui, display, wordmark };
 }
 
 let toastTimer;

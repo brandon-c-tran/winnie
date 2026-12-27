@@ -1,4 +1,4 @@
-import { validZone, wallInstants } from "./time-zone.js?v=4.40";
+import { validZone, wallInstants } from "./time-zone.js?v=4.41";
 // Shared boundary for photo metadata in the offline queue and API.
 export function validatePhotoMetadata(value) {
   if (value == null) return null;

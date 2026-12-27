@@ -1,11 +1,11 @@
 // Compare already saved records locally. Only recent, precise phone fixes
 // are strong enough for an individual spot or possible walk.
-import { advanceDay } from "./care-plans.js?v=4.40";
-import { replayDays } from "./replay.js?v=4.40";
-import { validPin } from "./care-state.js?v=4.40";
-import { localParts } from "./insights.js?v=4.40";
-import { usable } from "./lifetime.js?v=4.40";
-import { cityFor, distanceKm, eventPosition } from "./places.js?v=4.40";
+import { advanceDay } from "./care-plans.js?v=4.41";
+import { replayDays } from "./replay.js?v=4.41";
+import { validPin } from "./care-state.js?v=4.41";
+import { localParts } from "./insights.js?v=4.41";
+import { usable } from "./lifetime.js?v=4.41";
+import { cityFor, distanceKm, eventPosition } from "./places.js?v=4.41";
 
 const minute = 60000;
 const potty = (e) => e.type === "pee" || e.type === "poop";

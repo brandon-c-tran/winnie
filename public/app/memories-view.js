@@ -1,28 +1,28 @@
-import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.40';
-import { renderJournal } from "./journal-view.js?v=4.40";
-import { collectionsHTML } from './lifetime-view.js?v=4.40';
-import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.40';
-import { state } from './state.js?v=4.40';
+import { lifeTimelineHTML, bindLifeTimeline } from './life-timeline-view.js?v=4.41';
+import { renderJournal } from "./journal-view.js?v=4.41";
+import { collectionsHTML } from './lifetime-view.js?v=4.41';
+import { storyAlbumHTML, bindStoryAlbum, choosePostcard } from './story-album-view.js?v=4.41';
+import { state } from './state.js?v=4.41';
 // Memories: this week's postcard, on this day, milestones, and the year so far.
-import { memoryEvents } from "../keepsakes.js?v=4.40";
-import { placeLabel } from "../places.js?v=4.40";
+import { memoryEvents } from "../keepsakes.js?v=4.41";
+import { placeLabel } from "../places.js?v=4.41";
 import {
   milestones,
   weekStats,
   onThisDay,
   yearRecap,
-} from "../memories.js?v=4.40";
-import { cityFor } from "../places.js?v=4.40";
-import { icon, TYPES as TYPE_META } from "../icons.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { html, toast } from "./ui.js?v=4.40";
-import { hydratePhotos } from "./entries.js?v=4.40";
-import { download } from "./photos.js?v=4.40";
+} from "../memories.js?v=4.41";
+import { cityFor } from "../places.js?v=4.41";
+import { icon, TYPES as TYPE_META } from "../icons.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { cardFonts, html, toast } from "./ui.js?v=4.41";
+import { hydratePhotos } from "./entries.js?v=4.41";
+import { download } from "./photos.js?v=4.41";
 
 const DAY = 86400000;
-import { clocks, dateAt, labelDay, viewDay, shortDateAt } from "../time-zone.js?v=4.40";
-import { activityDay, recordDay, usable } from "../lifetime.js?v=4.40";
+import { clocks, dateAt, labelDay, viewDay, shortDateAt } from "../time-zone.js?v=4.41";
+import { activityDay, recordDay, usable } from "../lifetime.js?v=4.41";
 const photoDate = e => labelDay(e.photoDay || recordDay(e));
 const mainYear = () => Number(viewDay().slice(0,4));
 
@@ -160,7 +160,7 @@ const CARD = { w: 1080, h: 1350 };
 const COLORS = {
   ink: "#22264a",
   ground: "#eef1fb",
-  muted: "#59608c",
+  muted: "#475179",
   g: "rgba(92,122,214,0.55)",
 };
 async function photoImage(best) {
@@ -184,10 +184,7 @@ async function drawPostcard(week, range) {
   document
     .querySelectorAll('[data-act^="postcard-"]')
     .forEach((button) => (button.disabled = true));
-  await Promise.all([
-    document.fonts.load('700 80px "Pixelify Sans"'),
-    document.fonts.load('500 40px "Rubik"'),
-  ]).catch(() => {});
+  const fonts = await cardFonts();
   const photo = await photoImage(week.best);
   if (ticket !== drawing || !canvas.isConnected) {
     if (photo) URL.revokeObjectURL(photo.src);
@@ -204,9 +201,9 @@ async function drawPostcard(week, range) {
   c.fillStyle = COLORS.ground;
   c.fillRect(56, 56, CARD.w - 112, CARD.h - 112);
   c.fillStyle = COLORS.ink;
-  c.font = '700 96px "Pixelify Sans", monospace';
+  c.font = `700 96px ${fonts.wordmark}`;
   c.fillText("Winnie", 96, 165);
-  c.font = '500 36px "Rubik", sans-serif';
+  c.font = `500 36px ${fonts.ui}`;
   c.fillStyle = COLORS.muted;
   c.fillText(range, 96, 220);
   if (photo) {
@@ -218,7 +215,7 @@ async function drawPostcard(week, range) {
     URL.revokeObjectURL(photo.src);
   }
   c.fillStyle = COLORS.ink;
-  c.font = '500 36px "Rubik", sans-serif';
+  c.font = `500 36px ${fonts.ui}`;
   const words = week.caption.split(/\s+/);
   let line = "",
     y = 1110,
@@ -238,7 +235,7 @@ async function drawPostcard(week, range) {
   }
   if (line) c.fillText(line, 96, y, 888);
   c.fillStyle = COLORS.muted;
-  c.font = '500 30px "Rubik", sans-serif';
+  c.font = `500 30px ${fonts.ui}`;
   if (week.place) c.fillText(week.place, 96, 1260, 888);
   canvas.dataset.ready = String(!!photo);
   document

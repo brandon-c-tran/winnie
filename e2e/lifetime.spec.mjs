@@ -83,7 +83,7 @@ test("Texas photo imports distinguish both 1:30s and can change the photo time w
   await expect(page.locator("#dialog")).toBeHidden();
   await expect(page.locator("#sync-status")).toHaveText("Up to date");
   const read=()=>page.evaluate(async()=>{
-    const {sync}=await import("/app/services.js?v=4.40");
+    const {sync}=await import("/app/services.js?v=4.41");
     const e=sync.data.snapshot.events.find(e=>e.type==="moment");
     return [e?.time,e?.photos?.[0].metadata?.capturedAt];
   });

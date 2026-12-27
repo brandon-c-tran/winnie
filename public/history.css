@@ -58,7 +58,7 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%237581a4' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E")
     right 4px center / 10px 6px no-repeat;
   padding-right: 18px;
-  font: 600 17px var(--px);
+  font: 600 17px var(--ui);
 }
 #photo-dates button:disabled,
 .print-reader nav button:disabled {
@@ -174,7 +174,7 @@
   inset: 0 auto auto 0;
   min-width: 29px;
   padding: 3px 5px;
-  font: 600 16px/1.15 var(--px);
+  font: 600 16px/1.15 var(--ui);
   text-align: center;
   background: var(--ink);
   color: #fff;
@@ -228,11 +228,11 @@
   min-height: 44px;
 }
 .print-reader header h2 {
-  font: 700 22px var(--px);
+  font: 700 22px var(--display);
 }
 .print-reader nav {
   text-align: center;
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
 }
 .print-reader nav select {
   font: 400 16px var(--ui);
@@ -272,7 +272,7 @@
 }
 .print-detail figcaption > time {
   width: 100%;
-  font: 700 18px var(--px);
+  font: 700 18px var(--display);
 }
 .print-detail figcaption > span {
   color: var(--muted);
@@ -542,7 +542,7 @@
   background: var(--ink)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23ffe798' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E")
     right 8px center / 10px 6px no-repeat;
-  font: 700 clamp(17px, 5.5vw, 23px) var(--px);
+  font: 700 clamp(17px, 5.5vw, 23px) var(--ui);
 }
 .bay-window {
   position: relative;
@@ -596,7 +596,7 @@
   border: 0;
   background: var(--sunk);
   color: var(--text);
-  font: 600 17px/1 var(--px);
+  font: 600 17px/1 var(--ui);
 }
 .journal-grid button:active {
   box-shadow: inset 0 0 0 2px var(--text);
@@ -631,7 +631,7 @@
   position: relative;
   padding: 1px 4px 2px;
   background: var(--ink);
-  font: 600 14px/1 var(--px);
+  font: 600 14px/1 var(--ui);
 }
 .journal-grid .illustrated i {
   position: absolute;
@@ -673,7 +673,7 @@
   flex-wrap: wrap;
 }
 #journal-day h2 {
-  font: 700 24px var(--px);
+  font: 700 24px var(--display);
 }
 #journal-day h3 {
   margin-top: 12px;
@@ -780,7 +780,7 @@
   padding: 4px 6px;
   border: 0;
   min-height: 44px;
-  font: 600 17px var(--px);
+  font: 600 17px var(--ui);
   background: none;
   color: var(--pee);
 }
@@ -839,14 +839,14 @@
   color: var(--record);
 }
 .time-options strong {
-  font: 700 24px/1 var(--px);
+  font: 700 24px/1 var(--display);
   font-variant-numeric: tabular-nums;
 }
 .time-summary {
   padding: 15px 14px 0;
 }
 .time-summary h2 {
-  font: 700 21px/1.1 var(--px);
+  font: 700 21px/1.1 var(--display);
 }
 .time-summary p {
   font-size: 14px;
@@ -880,7 +880,7 @@
   transform: translateY(-50%);
   text-align: right;
   color: var(--muted);
-  font: 400 12px var(--ui);
+  font: 500 13px var(--ui);
 }
 .time-band {
   width: 100%;
@@ -913,7 +913,7 @@
 .time-dates {
   display: flex;
   justify-content: space-between;
-  font: 400 12px var(--ui);
+  font: 500 13px var(--ui);
   color: var(--muted);
   padding: 12px 0;
 }
@@ -950,7 +950,7 @@
   font-size: 13px;
 }
 #time-entry strong {
-  font: 700 16px var(--px);
+  font: 700 16px var(--ui);
 }
 #time-entry .ic,
 .logged-foods .ic {
@@ -966,7 +966,7 @@
   border-top: 1px solid var(--line);
 }
 .time-method summary {
-  font: 600 15px var(--px);
+  font: 600 15px var(--ui);
   min-height: 44px;
   padding: 12px 0;
   cursor: pointer;
@@ -983,7 +983,7 @@
 .logged-foods h3 {
   padding-block: 12px;
   border-top: 1px solid var(--line);
-  font: 700 18px var(--px);
+  font: 700 18px var(--display);
 }
 .logged-foods button {
   justify-content: space-between;
@@ -998,7 +998,7 @@
 @media (max-width: 360px) {
   #time-entry {
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
   }
   #time-entry .ic {
     display: none;
@@ -1023,13 +1023,13 @@
 }
 
 .time-options small {
-  font: 400 12px var(--ui);
+  font: 500 13px var(--ui);
 }
 .clock-table {
   margin-block: 18px;
 }
 .clock-table h2 {
-  font: 700 23px/1.2 var(--px);
+  font: 700 23px/1.2 var(--display);
 }
 .clock-table > p {
   margin-block: 8px 12px;
@@ -1045,7 +1045,7 @@
   padding-block: 4px;
 }
 .month-clocks > b {
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
   padding: 8px 0;
 }
 .month-clocks > span:first-child {
@@ -1071,12 +1071,12 @@
   color: var(--ink);
 }
 .clock-table [data-clock-source] b {
-  font: 700 17px var(--px);
+  font: 700 17px var(--ui);
 }
 .clock-table [data-clock-source] small,
 .clock-missing {
   color: var(--muted);
-  font: 400 12px var(--ui);
+  font: 500 13px var(--ui);
 }
 .clock-missing {
   background: none;
@@ -1116,7 +1116,7 @@
   box-shadow: 0 4px var(--drop);
 }
 .compare-report > h3 {
-  font: 700 21px var(--px);
+  font: 700 21px var(--display);
   padding: 12px 14px;
   background: var(--ink);
   color: white;
@@ -1166,7 +1166,7 @@
   flex-wrap: wrap;
   gap: 6px;
   justify-content: space-between;
-  font: 600 16px var(--px);
+  font: 600 16px var(--ui);
 }
 .compare-time header strong {
   font: 500 14px var(--ui);

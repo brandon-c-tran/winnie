@@ -1,27 +1,27 @@
-import { pairedStops, gapLabel } from "../paired-care.js?v=4.40";
-import { suspendForReplay } from "./ui.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { placeLabel } from "../places.js?v=4.40";
-import { $, esc, face, person } from "./format.js?v=4.40";
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.40";
-import { createRoom } from "../room.js?v=4.40";
+import { pairedStops, gapLabel } from "../paired-care.js?v=4.41";
+import { suspendForReplay } from "./ui.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { placeLabel } from "../places.js?v=4.41";
+import { $, esc, face, person } from "./format.js?v=4.41";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.41";
+import { createRoom } from "../room.js?v=4.41";
 import {
   illustration,
   orderedDay,
   replayDays,
   replayPhoto,
   untimed,
-} from "../replay.js?v=4.40";
+} from "../replay.js?v=4.41";
 import {
   facts,
   room,
   roomSprite,
   harnessSprite,
   shirtSprite,
-} from "./services.js?v=4.40";
-import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.40";
+} from "./services.js?v=4.41";
+import { detail, eventLabel, hydratePhotos } from "./entries.js?v=4.41";
 
-import { clocks, timeAt, zoneTag } from "../time-zone.js?v=4.40";
+import { clocks, timeAt, zoneTag } from "../time-zone.js?v=4.41";
 const date = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",

@@ -6,10 +6,10 @@ import {
   toileting,
   eraFor,
   destinationCollections,
-} from "./lifetime.js?v=4.40";
+} from "./lifetime.js?v=4.41";
 
-import { logSummary } from "./log-summary.js?v=4.40";
-import { viewDay } from "./time-zone.js?v=4.40";
+import { logSummary } from "./log-summary.js?v=4.41";
+import { viewDay } from "./time-zone.js?v=4.41";
 
 const median = (values) => {
   const a = values.toSorted((x, y) => x - y),

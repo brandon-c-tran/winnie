@@ -1,5 +1,5 @@
-import { hasClock } from "./care-context.js?v=4.40";
-import { clocks, timeAt, zoneTag } from "./time-zone.js?v=4.40";
+import { hasClock } from "./care-context.js?v=4.41";
+import { clocks, timeAt, zoneTag } from "./time-zone.js?v=4.41";
 import { getTimes } from "./vendor/suncalc.js";
 
 export function normalizeFood(value) {

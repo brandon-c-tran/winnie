@@ -1,10 +1,10 @@
-import { clocks, labelDay } from "../time-zone.js?v=4.40";
-import { activities } from "../recent.js?v=4.40";
-import { recentChart, selectionText } from "../recent-chart.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { openSources } from "./insight-source.js?v=4.40";
-import { html } from "./ui.js?v=4.40";
+import { clocks, labelDay } from "../time-zone.js?v=4.41";
+import { activities } from "../recent.js?v=4.41";
+import { recentChart, selectionText } from "../recent-chart.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { openSources } from "./insight-source.js?v=4.41";
+import { html } from "./ui.js?v=4.41";
 
 const choices = new Map();
 const entryCount = (n) => n + (n === 1 ? " entry" : " entries");

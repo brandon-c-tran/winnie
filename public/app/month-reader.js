@@ -1,7 +1,7 @@
-import { icon, typeColor, typeIcon } from "../icons.js?v=4.40";
-import { durationLabel } from "../insights.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { openSources } from "./insight-source.js?v=4.40";
+import { icon, typeColor, typeIcon } from "../icons.js?v=4.41";
+import { durationLabel } from "../insights.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { openSources } from "./insight-source.js?v=4.41";
 
 const stamp = (month, style = "short") =>
   new Date(month + "-15T12:00Z").toLocaleDateString("en-US", {

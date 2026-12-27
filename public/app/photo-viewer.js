@@ -1,5 +1,5 @@
-import { bounds, fit, focusAt, placement } from "../photo-zoom.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
+import { bounds, fit, focusAt, placement } from "../photo-zoom.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
 
 function controls(section, original, signal, switchPhoto) {
   const stage = section.querySelector(".zoom-stage");

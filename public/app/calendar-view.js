@@ -2,12 +2,12 @@ import {
   CALENDAR_KINDS,
   calendarMatch,
   calendarStats,
-} from "../calendar.js?v=4.40";
-import { clocks, convertedTime, partsAt, validZone, PACIFIC, viewDay } from "../time-zone.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.40";
-import { state } from "./state.js?v=4.40";
+} from "../calendar.js?v=4.41";
+import { clocks, convertedTime, partsAt, validZone, PACIFIC, viewDay } from "../time-zone.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { html, openDialog, closeDialog, safe, toast } from "./ui.js?v=4.41";
+import { state } from "./state.js?v=4.41";
 
 let period = "upcoming",
   kind = "",

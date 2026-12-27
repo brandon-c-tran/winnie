@@ -1,7 +1,7 @@
-import { clocks, dateAt, timeAt, zoneTag } from "../time-zone.js?v=4.40";
-import { $, esc } from "./format.js?v=4.40";
-import { sync } from "./services.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
+import { clocks, dateAt, timeAt, zoneTag } from "../time-zone.js?v=4.41";
+import { $, esc } from "./format.js?v=4.41";
+import { sync } from "./services.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
 
 const amount = (n) => n.toLocaleString("en-US");
 const stamp = (at) =>

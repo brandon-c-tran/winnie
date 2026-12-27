@@ -1,7 +1,7 @@
 // Care prompts use recorded events already visible on this device. A second
 // nearby log may be intentional, so it must always remain possible to save it.
-import { clocks, partsAt, viewDay as careDay, shortDateAt, timeAt, zoneTag, PACIFIC } from "./time-zone.js?v=4.40";
-import { advanceDay } from "./care-plans.js?v=4.40";
+import { clocks, partsAt, viewDay as careDay, shortDateAt, timeAt, zoneTag, PACIFIC } from "./time-zone.js?v=4.41";
+import { advanceDay } from "./care-plans.js?v=4.41";
 
 const minute = 60000;
 const unknown = new Set(["day", "date", "unknown", "interval"]);

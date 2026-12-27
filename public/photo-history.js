@@ -1,6 +1,6 @@
-import { isCarePhoto } from "./keepsakes.js?v=4.40";
-import { ageAt, recordDay, selectedPhotos, usable } from "./lifetime.js?v=4.40";
-import { hasClock } from "./care-context.js?v=4.40";
+import { isCarePhoto } from "./keepsakes.js?v=4.41";
+import { ageAt, recordDay, selectedPhotos, usable } from "./lifetime.js?v=4.41";
+import { hasClock } from "./care-context.js?v=4.41";
 
 const longDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",

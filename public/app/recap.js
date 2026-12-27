@@ -4,16 +4,16 @@ import {
   partnerLog,
   partnerOf,
   createRecapPosition,
-} from "../care-context.js?v=4.40";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
-import { $, esc, face, person, careClock } from "./format.js?v=4.40";
-import { detail, eventLabel } from "./entries.js?v=4.40";
-import { openDialog, html } from "./ui.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
+} from "../care-context.js?v=4.41";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.41";
+import { $, esc, face, person, careClock } from "./format.js?v=4.41";
+import { detail, eventLabel } from "./entries.js?v=4.41";
+import { openDialog, html } from "./ui.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
 
-import { clocks } from "../time-zone.js?v=4.40";
+import { clocks } from "../time-zone.js?v=4.41";
 let session,
   position,
   recent = [],

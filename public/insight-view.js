@@ -1,10 +1,10 @@
-import { activityDay } from "./lifetime.js?v=4.40";
-import { clocks, zoneName, labelDay } from "./time-zone.js?v=4.40";
-import { clockMinute, durationLabel as duration } from "./insights.js?v=4.40";
-import { icon } from "./icons.js?v=4.40";
-import { activities, recentProfile } from "./recent.js?v=4.40";
-import { recentChart } from "./recent-chart.js?v=4.40";
-import { esc } from "./app/format.js?v=4.40";
+import { activityDay } from "./lifetime.js?v=4.41";
+import { clocks, zoneName, labelDay } from "./time-zone.js?v=4.41";
+import { clockMinute, durationLabel as duration } from "./insights.js?v=4.41";
+import { icon } from "./icons.js?v=4.41";
+import { activities, recentProfile } from "./recent.js?v=4.41";
+import { recentChart } from "./recent-chart.js?v=4.41";
+import { esc } from "./app/format.js?v=4.41";
 
 const date = (day) =>
   new Date(day + "T12:00Z").toLocaleDateString("en-US", {

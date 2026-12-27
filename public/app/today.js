@@ -1,61 +1,61 @@
-import { sharedStatus } from "../sync-status.js?v=4.40";
+import { sharedStatus } from "../sync-status.js?v=4.41";
 // Today: the room's state, the log buttons, Also today, the day strip, and partner greetings.
-import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.40";
-import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.40";
-import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.40";
-import { fridgeState, onFridge } from "../fridge-model.js?v=4.40";
+import { mealShortcut, syncMealShortcut } from "./meal.js?v=4.41";
+import { cameraOnPoop, tileMark } from "./camera-option.js?v=4.41";
+import { careStates, careDay, advanceDay } from "../care-plans.js?v=4.41";
+import { fridgeState, onFridge } from "../fridge-model.js?v=4.41";
 import {
   latestCare,
   elapsed,
   openTimer,
   overdue,
   dayWindow,
-} from "../care-state.js?v=4.40";
-import { icon, typeIcon, typeColor } from "../icons.js?v=4.40";
+} from "../care-state.js?v=4.41";
+import { icon, typeIcon, typeColor } from "../icons.js?v=4.41";
 import { getTimes } from "../vendor/suncalc.js";
-import { weatherKind } from "../room.js?v=4.40";
+import { weatherKind } from "../room.js?v=4.41";
 import {
   cachedWeather,
   refreshWeather,
   weatherWords,
-} from "./weather.js?v=4.40";
-import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.40";
+} from "./weather.js?v=4.41";
+import { onThisDayToday, recentTrophies } from "./memories-view.js?v=4.41";
 import {
   recentMealGaps,
   durationLabel,
   localParts,
-} from "../insights.js?v=4.40";
-import { care, facts, fridge, room, sync } from "./services.js?v=4.40";
-import { setTab, showPhotos, daySelection } from "./nav.js?v=4.40";
-import { pantryHTML } from "./pantry-view.js?v=4.40";
-import { QUALITY } from "../pantry.js?v=4.40";
-import { finishTimer, log } from "./logging.js?v=4.40";
-import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.40";
-import { html, renderedHTML, toast } from "./ui.js?v=4.40";
-import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.40";
-import { legacyDiff } from "./settings.js?v=4.40";
-import { renderLastTimes, renderStory } from "./library.js?v=4.40";
-import { state } from "./state.js?v=4.40";
-import { ROUTINE, lastRoutine } from "../routine.js?v=4.40";
-import { suppliesHTML } from "./supplies-view.js?v=4.40";
-import { trainingHTML } from "./trainer.js?v=4.40";
-import { openGraduation } from "./room-memory-view.js?v=4.40";
-import { openCloset } from "./room-closet.js?v=4.40";
-import { chooseRoom, roomChoice } from "./room-design.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { activityDay } from "../lifetime.js?v=4.40";
-import { weekOf } from "../replay.js?v=4.40";
-import { refreshReplay } from "./replay.js?v=4.40";
-import { renderWrapped } from "./wrapped.js?v=4.40";
-import { timingComparison } from "../wrapped.js?v=4.40";
-import { refreshCards } from "./activity.js?v=4.40";
-import { renderNearby } from "./nearby.js?v=4.40";
-import { syncNavigation } from "./menu.js?v=4.40";
-import { updateRecap } from "./recap.js?v=4.40";
-import { careStamp, hasClock } from "../care-context.js?v=4.40";
+} from "../insights.js?v=4.41";
+import { care, facts, fridge, room, sync } from "./services.js?v=4.41";
+import { setTab, showPhotos, daySelection } from "./nav.js?v=4.41";
+import { pantryHTML } from "./pantry-view.js?v=4.41";
+import { QUALITY } from "../pantry.js?v=4.41";
+import { finishTimer, log } from "./logging.js?v=4.41";
+import { $, TYPES, face, clock, esc, person, when, careClock } from "./format.js?v=4.41";
+import { html, renderedHTML, toast } from "./ui.js?v=4.41";
+import { detail, entry, eventLabel, hydratePhotos } from "./entries.js?v=4.41";
+import { legacyDiff } from "./settings.js?v=4.41";
+import { renderLastTimes, renderStory } from "./library.js?v=4.41";
+import { state } from "./state.js?v=4.41";
+import { ROUTINE, lastRoutine } from "../routine.js?v=4.41";
+import { suppliesHTML } from "./supplies-view.js?v=4.41";
+import { trainingHTML } from "./trainer.js?v=4.41";
+import { openGraduation } from "./room-memory-view.js?v=4.41";
+import { openCloset } from "./room-closet.js?v=4.41";
+import { chooseRoom, roomChoice } from "./room-design.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { activityDay } from "../lifetime.js?v=4.41";
+import { weekOf } from "../replay.js?v=4.41";
+import { refreshReplay } from "./replay.js?v=4.41";
+import { renderWrapped } from "./wrapped.js?v=4.41";
+import { timingComparison } from "../wrapped.js?v=4.41";
+import { refreshCards } from "./activity.js?v=4.41";
+import { renderNearby } from "./nearby.js?v=4.41";
+import { syncNavigation } from "./menu.js?v=4.41";
+import { updateRecap } from "./recap.js?v=4.41";
+import { careStamp, hasClock } from "../care-context.js?v=4.41";
 
-import { clocks, PACIFIC, shortDateAt, timeAt, viewDay as dayKey, zoneTag } from "../time-zone.js?v=4.40";
-import { renderClocks, syncClocks } from "./clocks.js?v=4.40";
+import { clocks, PACIFIC, shortDateAt, timeAt, viewDay as dayKey, zoneTag } from "../time-zone.js?v=4.41";
+import { renderClocks, syncClocks } from "./clocks.js?v=4.41";
 const weekDay = new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"UTC"});
 const wallClock = minute => `${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,"0")} ${minute>=720?"PM":"AM"}`;
 let shownWeather = 0;
@@ -409,6 +409,11 @@ function tileClock(e, now) {
   if (!hasClock(e)) return "Today";
   return (e.time_precision === "approx" ? "≈" : "") + timeAt(e.time);
 }
+function tileTime(className, value) {
+  if (!value.startsWith("≈"))
+    return `<span class="${className}">${esc(value)}</span>`;
+  return `<span class="${className} approximate" role="img" aria-label="About ${esc(value.slice(1))}">${esc(value)}</span>`;
+}
 function renderToday(events, timers, running, now) {
   const last = events.find(
     (e) => e.time <= now && !["nap", "slumber", "walk"].includes(e.type),
@@ -453,8 +458,7 @@ function renderToday(events, timers, running, now) {
     // Visible words and values stay in the button's spoken name for
     // voice control. Describe the full timestamp even on a compact tile.
     const camera = type === "poop" && cameraOnPoop();
-    const estimate = tm.startsWith("≈") ? ` role="img" aria-label="About ${esc(tm.slice(1))}"` : "";
-    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-description="Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span>${camera ? '<span class="sr-only">Log and open camera</span>' : ""}</span><span class="tm"${estimate}>${tm}</span><span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
+    return `<button class="px tile${logged ? " logged" : ""}" style="--c:var(--${type})" data-log="${type}" aria-description="Last ${esc(accessible)}${l?.loggedBy ? ` by ${esc(person(l.loggedBy))}` : ""}${l?.pending ? ", not sent" : ""}"><span class="top">${icon(type)}<span class="nm">${TYPES[type][1]}</span><span class="act">${logged ? "Logged" : tileMark(type)}</span>${camera ? '<span class="sr-only">Log and open camera</span>' : ""}</span>${tileTime("tm", tm)}<span class="tile-footer">${l?.loggedBy ? face(l.loggedBy, "tile-face") : ""}<span><span class="meta">${meta}</span>${l?.pending ? '<span class="pending-dot">Not sent</span>' : ""}${l?.loggedBy ? `<span class="tile-person">${esc(person(l.loggedBy))}</span>` : ""}</span></span>${type === "poop" ? poopHint(events, latest, now) : ""}</button>`;
   };
   actionRow("care-actions", tile("pee") + tile("poop"));
   renderQuality(latest.poop);
@@ -473,7 +477,7 @@ function renderToday(events, timers, running, now) {
     [
       `<button class="px chip meal-chip" style="--c:var(--meal)" data-log="meal"${mealInfo.length ? ` aria-description="${esc(mealInfo.join(", "))}"` : ""}>
         <span class="meal-head">${icon("meal")}Meal<span class="act">+ Log</span></span>
-        <span class="meal-time">${esc(mealTime)}</span>
+        ${tileTime("meal-time", mealTime)}
         ${meal ? `<span class="meal-details${prior ? " previous-meal" : ""}">${face(meal.loggedBy,"tile-face")}<span>
           ${food ? `<strong>${esc(food)}</strong>` : ""}
           <span class="meal-byline">${servedBy ? `<span class="meal-person">${esc(servedBy)}</span>` : ""}<span>${mealContext}</span></span>

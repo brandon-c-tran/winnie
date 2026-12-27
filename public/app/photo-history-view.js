@@ -3,31 +3,31 @@ import {
   dateMatches,
   photoPeriod,
   previousMeal,
-} from "../photo-history.js?v=4.40";
-import { ageAt, recordDay, usable } from "../lifetime.js?v=4.40";
-import { isCarePhoto } from "../keepsakes.js?v=4.40";
-import { localParts } from "../insights.js?v=4.40";
-import { placeLabel } from "../places.js?v=4.40";
-import { QUALITY } from "../pantry.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { $, esc, face, person } from "./format.js?v=4.40";
+} from "../photo-history.js?v=4.41";
+import { ageAt, recordDay, usable } from "../lifetime.js?v=4.41";
+import { isCarePhoto } from "../keepsakes.js?v=4.41";
+import { localParts } from "../insights.js?v=4.41";
+import { placeLabel } from "../places.js?v=4.41";
+import { QUALITY } from "../pantry.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { $, esc, face, person } from "./format.js?v=4.41";
 import {
   detail,
   entryClock,
   eventLabel,
   hydratePhotos,
-} from "./entries.js?v=4.40";
-import { openReplay } from "./replay.js?v=4.40";
-import { dayPage } from "./journal-view.js?v=4.40";
-import { facts, sync } from "./services.js?v=4.40";
-import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.40";
-import { entryFrames } from "../entry-history.js?v=4.40";
-import { track } from "./activity.js?v=4.40";
-import { state } from "./state.js?v=4.40";
+} from "./entries.js?v=4.41";
+import { openReplay } from "./replay.js?v=4.41";
+import { dayPage } from "./journal-view.js?v=4.41";
+import { facts, sync } from "./services.js?v=4.41";
+import { html, openDialog, closeDialog, toast } from "./ui.js?v=4.41";
+import { entryFrames } from "../entry-history.js?v=4.41";
+import { track } from "./activity.js?v=4.41";
+import { state } from "./state.js?v=4.41";
 import {
   discoveryMatch,
   collectionPhotoIds,
-} from "./photo-discovery-view.js?v=4.40";
+} from "./photo-discovery-view.js?v=4.41";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -35,7 +35,7 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 const monthName = (key) => monthFormat.format(new Date(key + "-01T12:00Z"));
-import { labelDay as date } from "../time-zone.js?v=4.40";
+import { labelDay as date } from "../time-zone.js?v=4.41";
 const dayNumber = (day) => Number(day.slice(-2));
 const careName = (e) => {
   if (e.type === "poop") {
@@ -133,9 +133,14 @@ function tile({ event: e, photo: p, day, location }) {
   const headline = care
     ? careName(e)
     : (!isCarePhoto(e) && e.note) || location || "";
-  const label = care ? eventLabel(e) + ", " + entryClock(e) : "Winnie";
-  return `<button class="memory-card${care ? " care-photo-record" : ""}" data-browse-photo="${esc(p.id)}" aria-label="${esc(label)}, ${date(day)}${headline ? ", " + esc(headline) : ""}">
-    <span class="print-image"><img data-photo="${esc(p.id)}" alt="${esc(headline || label)}" loading="lazy">
+  // Voice control matches the visible day, caption, time and pending state in
+  // that order. Keep the complete date available even outside its month group.
+  const context = (care ? eventLabel(e) : "Winnie") + ", " + date(day);
+  const contextAttribute = headline || care || e.pending
+    ? "aria-description"
+    : "aria-label";
+  return `<button class="memory-card${care ? " care-photo-record" : ""}" data-browse-photo="${esc(p.id)}" ${contextAttribute}="${esc(context)}">
+    <span class="print-image"><img data-photo="${esc(p.id)}" alt="" loading="lazy">
     <time datetime="${esc(day)}">${dayNumber(day)}</time></span>
     <span class="photo-caption">${headline ? `<strong>${esc(headline)}</strong>` : ""}${care ? `<small>${esc(entryClock(e))}</small>` : ""}${e.pending ? '<span class="pending-dot">Not sent</span>' : ""}</span>
   </button>`;

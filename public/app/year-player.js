@@ -1,8 +1,8 @@
 // Playing is opt-in. Inspecting any part of a story leaves it paused,
 // including when a sheet or replay takes focus.
-import { $ } from "./format.js?v=4.40";
-import { icon } from "../icons.js?v=4.40";
-import { state } from "./state.js?v=4.40";
+import { $ } from "./format.js?v=4.41";
+import { icon } from "../icons.js?v=4.41";
+import { state } from "./state.js?v=4.41";
 
 const play = $("annual-play");
 const story = $("wrap-story");

@@ -6,9 +6,9 @@ export async function readerFixture(
 ) {
   await page.evaluate(
     async ({ photos, few }) => {
-      const { sync } = await import("/app/services.js?v=4.40");
-      const { cachePhoto } = await import("/app/photo-display.js?v=4.40");
-      const { wallInstants, CENTRAL } = await import("/time-zone.js?v=4.40");
+      const { sync } = await import("/app/services.js?v=4.41");
+      const { cachePhoto } = await import("/app/photo-display.js?v=4.41");
+      const { wallInstants, CENTRAL } = await import("/time-zone.js?v=4.41");
       const rows = [];
       function add(type, day, at, extras = {}) {
         const time = wallInstants(day + "T" + at, CENTRAL)[0];

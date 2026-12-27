@@ -1,10 +1,10 @@
 // The medication form reviews entries, never schedules or recommends care.
-import { sharedStatus } from "../sync-status.js?v=4.40";
-import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.40";
-import { sync, facts } from "./services.js?v=4.40";
-import { medRows } from "./meal-history.js?v=4.40";
+import { sharedStatus } from "../sync-status.js?v=4.41";
+import { nearbyMedLogs, recentMedLogs } from "../care-context.js?v=4.41";
+import { sync, facts } from "./services.js?v=4.41";
+import { medRows } from "./meal-history.js?v=4.41";
 
-import { clocks } from "../time-zone.js?v=4.40";
+import { clocks } from "../time-zone.js?v=4.41";
 
 // Keep the sheet up to date while either phone logs. Only an explicit tap
 // on the separate-entry control can acknowledge an overlapping log.
