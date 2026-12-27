@@ -133,9 +133,14 @@ function tile({ event: e, photo: p, day, location }) {
   const headline = care
     ? careName(e)
     : (!isCarePhoto(e) && e.note) || location || "";
-  const label = care ? eventLabel(e) + ", " + entryClock(e) : "Winnie";
-  return `<button class="memory-card${care ? " care-photo-record" : ""}" data-browse-photo="${esc(p.id)}" aria-label="${esc(label)}, ${date(day)}${headline ? ", " + esc(headline) : ""}">
-    <span class="print-image"><img data-photo="${esc(p.id)}" alt="${esc(headline || label)}" loading="lazy">
+  // Voice control matches the visible day, caption, time and pending state in
+  // that order. Keep the complete date available even outside its month group.
+  const context = (care ? eventLabel(e) : "Winnie") + ", " + date(day);
+  const contextAttribute = headline || care || e.pending
+    ? "aria-description"
+    : "aria-label";
+  return `<button class="memory-card${care ? " care-photo-record" : ""}" data-browse-photo="${esc(p.id)}" ${contextAttribute}="${esc(context)}">
+    <span class="print-image"><img data-photo="${esc(p.id)}" alt="" loading="lazy">
     <time datetime="${esc(day)}">${dayNumber(day)}</time></span>
     <span class="photo-caption">${headline ? `<strong>${esc(headline)}</strong>` : ""}${care ? `<small>${esc(entryClock(e))}</small>` : ""}${e.pending ? '<span class="pending-dot">Not sent</span>' : ""}</span>
   </button>`;
